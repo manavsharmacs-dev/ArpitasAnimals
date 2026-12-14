@@ -86,7 +86,8 @@ CHARACTERS = {
     # ---- Added by Manny (not in the design manual) ----
     "clover": character("Arpa", "Black-and-white Holstein cow with a pink nose, little horns and a tufted tail.", "Sweet, splashy, a bit silly",
         ["aquatic"], {"highland": "Shaggy ginger", "strawberry": "Pink with white spots", "chocolate": "Brown and white"},
-        {"swim": A(8, 120, True), "surface": A(4, 120), "leap": A(8, 90), "dive": A(6, 100), "splash": A(6, 90), "float": A(4, 180, True), "moo": A(4, 150)},
+        {"swim": A(8, 120, True), "surface": A(4, 120), "leap": A(8, 90), "dive": A(6, 100), "splash": A(6, 90), "float": A(4, 180, True), "moo": A(4, 150),
+         "abducted": A(6, 160, True), "drop": A(4, 90, True)},
         "Swims with the aquatic controller and leaps out of the water together with Bubbles (graph event friend_leap)."),
 }
 
@@ -110,12 +111,20 @@ EXTENSIONS = {
             {"key": "leap", "label": "Leap!", "hint": "Up and out of the water"},
             {"key": "moo", "label": "Moo", "hint": "She has opinions"},
             {"key": "float", "label": "Float", "hint": "A lazy drift"},
+            {"key": "ufo", "label": "Beam me up", "hint": "Call the UFO right now"},
+        ],
+        # On/off switches in her control panel. Graph states with "requires" only happen when it's on.
+        "toggles": [
+            {"key": "ufo_mode", "label": "UFO mode", "hint": "Every so often a UFO beams her up", "default": "on"},
         ],
         "graph": {
             "start": "swim",
             "nodes": {
                 "swim":    {"clip": "swim", "secs": [5, 12], "move": "swim", "follow": "dolphin",
-                            "next": {"leap": 10, "dive": 8, "surface": 8, "float": 14, "moo": 10, "happy": 6, "swim": 44}},
+                            "next": {"leap": 10, "dive": 8, "surface": 8, "float": 14, "moo": 10, "happy": 6, "ufo": 3, "swim": 44}},
+                # UFO mode: a saucer beams her up, she floats around in the beam, then gets dropped back in.
+                "ufo":     {"clip": "abducted", "secs": [8, 12], "move": "ufo", "requires": "ufo_mode", "next": {"drop": 1}},
+                "drop":    {"clip": "drop", "once": True, "move": "drop", "next": {"splash": 1}},
                 "float":   {"clip": "float", "secs": [5, 12], "blink": True, "next": {"swim": 3, "moo": 1}},
                 "surface": {"clip": "surface", "once": True, "move": "surface", "next": {"swim": 1}},
                 "leap":    {"clip": "leap", "once": True, "move": "leap", "next": {"splash": 4, "swim": 6}},
@@ -126,8 +135,8 @@ EXTENSIONS = {
                 "curious": {"clip": "curious", "once": True, "next": {"swim": 1}},
             },
             "events": {
-                "click": {"*": "moo"},
-                "startled": {"*": "dive"},
+                "click": {"ufo": "ufo", "drop": "drop", "*": "moo"},
+                "startled": {"ufo": "ufo", "drop": "drop", "*": "dive"},
                 "friend_leap": {"swim": "leap", "float": "leap"},
             },
         },
@@ -452,7 +461,7 @@ def build():
         spec["animations"].update(ext.get("extra_animations", {}))
         for k, v in ext.get("extra_skins", {}).items():
             spec["skins"][k] = {"description": v}
-        for k in ("implemented", "app", "actions", "graph"):
+        for k in ("implemented", "app", "actions", "toggles", "graph"):
             if k in ext:
                 spec[k] = ext[k]
         spec.setdefault("implemented", False)

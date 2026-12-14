@@ -53,6 +53,7 @@ namespace ArpitaApp
 
                 // The desktop: animals on the taskbar plus the dock
                 DesktopPreview(art, Path.Combine(dir, "08-desktop.png"));
+                UfoPreview(art, Path.Combine(dir, "33-ufo.png"));
 
                 // Atlas: his spotlight and his controls
                 var atlasState = new AppState { Selected = "atlas" };
@@ -159,6 +160,42 @@ namespace ArpitaApp
                     g.Clear(Color.Transparent);
                     ui.Paint(g);
                 }
+                bmp.Save(path, ImageFormat.Png);
+            }
+        }
+
+        /// <summary>Arpa's UFO mode: the saucer beaming her up out of the water while Manav swims below.</summary>
+        private static void UfoPreview(SpriteLibrary art, string path)
+        {
+            const int w = 900, h = 520, taskbar = 48;
+            using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb))
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                using (var b = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, w, h), Color.FromArgb(40, 96, 160), Color.FromArgb(120, 170, 220), 90f))
+                    g.FillRectangle(b, 0, 0, w, h);
+                using (var b = new SolidBrush(Color.FromArgb(235, 32, 32, 40))) g.FillRectangle(b, 0, h - taskbar, w, taskbar);
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
+
+                double floor = h - taskbar;
+                Action<string, string, double, double, double, bool> draw = (id, clip, x, baseY, at, face) =>
+                {
+                    PetInfo info = Roster.Find(id);
+                    SpriteSet set = art.Get(id);
+                    Frame f = art.Oriented(set.Get(clip).At(at), face);
+                    double sc = info.DesktopScale;
+                    float left = (float)(x - set.Anchor(f, face) * sc);
+                    float top = (float)(baseY - (set.GroundRow + 1) * sc);
+                    g.DrawImage(art.Raw(f), new RectangleF(left, top, (float)(f.W * sc), (float)(f.H * sc)));
+                };
+                draw("bubbles", "swim", 660, floor + 6, 0.3, false);
+
+                double cowX = 360, cowBase = floor - 170;
+                int s = 3, saucerY = 70;
+                int beamPx = (int)((cowBase + 20 - saucerY) / s) - (Ufo.SaucerH - Ufo.CenterY);
+                using (Bitmap u = Ufo.Render(beamPx, s, 1.3, out int uw, out int _))
+                    g.DrawImage(u, (float)(cowX - uw * s / 2), saucerY - Ufo.CenterY * s);
+                draw("clover", "abducted", cowX, cowBase, 0.5, true);
                 bmp.Save(path, ImageFormat.Png);
             }
         }

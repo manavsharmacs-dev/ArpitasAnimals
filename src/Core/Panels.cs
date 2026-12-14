@@ -83,6 +83,8 @@ namespace ArpitaCore
                 if (spec.Graph != null)
                     foreach (PanelAction a in spec.Actions)
                         items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = a.Key, Label = a.Label, Hint = a.Hint, NeedsOut = true });
+                foreach (PanelAction t in spec.Toggles)
+                    items.Add(new PanelItem { Kind = PanelItemKind.Toggle, Key = t.Key, Label = t.Label, Hint = t.Hint, Default = t.Default });
                 if (spec.HasSkins && spec.Implemented)
                     items.Add(new PanelItem
                     {

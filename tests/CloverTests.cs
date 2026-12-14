@@ -136,6 +136,65 @@ namespace ArpitaTests
         }
 
         [Test]
+        public static void UfoBeamsHerUpThenDropsHerBackInTheWater()
+        {
+            var arpa = Make("clover", 600);
+            var pets = new List<DesktopPet> { arpa };
+            double t = Run(pets, 0, 1);
+            double water = arpa.Pos.Y;
+            arpa.Trigger("ufo");
+            t = Run(pets, t, 0.2);
+            Assert.True(arpa.Ufo != null, "a saucer shows up");
+            double highest = 0; bool beamed = false, dropped = false, splashed = false;
+            Run(pets, t, 25, _ =>
+            {
+                highest = Math.Max(highest, arpa.Pos.Y - water);
+                if (arpa.Ufo != null && arpa.Ufo.Beam) beamed = true;
+                if (arpa.State == "drop") dropped = true;
+                if (dropped && arpa.State == "splash") splashed = true;
+                Assert.True(arpa.Pos.Y <= 768, "stays on screen: " + arpa.Pos.Y);
+                if (arpa.Ufo != null && arpa.Ufo.Beam) Assert.True(arpa.Ufo.Y > arpa.Pos.Y, "saucer above her");
+            });
+            Assert.True(beamed, "tractor beam switched on");
+            Assert.True(highest > 80, "floated up: " + highest);
+            Assert.True(dropped && splashed, "dropped back in with a splash");
+            Assert.True(arpa.Ufo == null, "saucer flew away");
+            Assert.Near(water, arpa.Pos.Y, 12);
+        }
+
+        [Test]
+        public static void ClickingHerMidAbductionDoesNotSnapHerDown()
+        {
+            var arpa = Make("clover", 600);
+            var pets = new List<DesktopPet> { arpa };
+            double t = Run(pets, 0, 1);
+            arpa.Trigger("ufo");
+            t = Run(pets, t, 5);
+            arpa.Hop();   // a click
+            Assert.Equal("ufo", arpa.State);
+        }
+
+        [Test]
+        public static void UfoModeSwitchControlsWhetherItHappensOnItsOwn()
+        {
+            int Abductions(string mode, double minutes)
+            {
+                var arpa = Make("clover", 600);
+                arpa.Setting = (k, d) => k == "ufo_mode" ? mode : d;
+                var pets = new List<DesktopPet> { arpa };
+                int n = 0; string last = "";
+                Run(pets, 0, minutes * 60, _ => { if (arpa.State == "ufo" && last != "ufo") n++; last = arpa.State; });
+                return n;
+            }
+            Assert.Equal(0, Abductions("off", 40), "never when UFO mode is off");
+            Assert.True(Abductions("on", 40) >= 1, "happens now and then when it's on");
+
+            List<PanelItem> items = Panels.For(Roster.Find("clover"));
+            Assert.True(items.Any(i => i.Kind == PanelItemKind.Toggle && i.Key == "ufo_mode" && i.Default == "on"), "UFO mode switch");
+            Assert.True(items.Any(i => i.Key == "ufo" && i.Label == "Beam me up"), "Beam me up button");
+        }
+
+        [Test]
         public static void StaysOnScreenAndInTheWater()
         {
             var clover = Make("clover", 300);

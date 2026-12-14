@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using OllyCore;
 
 namespace ArpitaCore
@@ -57,7 +58,17 @@ namespace ArpitaCore
             }
         }
 
-        public override bool WantsFastTicks => arriving || leaving || hopT >= 0 || node.Move != null;
+        public override bool WantsFastTicks => arriving || leaving || hopT >= 0 || node.Move != null || Ufo != null;
+
+        /// <summary>The animal's own panel settings (toggles like Arpa's "ufo_mode"); set by the app.</summary>
+        public Func<string, string, string> Setting = (key, fallback) => fallback;
+
+        /// <summary>A UFO hovering over this animal (Arpa's UFO mode), for the app to draw; null when none.
+        /// Points, y up: saucer centre, whether the tractor beam is on, and where the beam ends.</summary>
+        public sealed class UfoInfo { public double X, Y, BeamTo; public bool Beam; public double Time; }
+        public UfoInfo Ufo { get; private set; }
+        private double ufoLift, ufoX0, ufoFall, ufoDur;
+        private bool ufoLeaving;
 
         // ================= Commands =================
 
@@ -119,6 +130,8 @@ namespace ArpitaCore
             if (n.Move == "slide") targetX = double.NaN;
             clipLen = Sprites.Has(n.Clip) ? Sprites.Get(n.Clip).Frames.Length * Sprites.Get(n.Clip).SecondsPerFrame : 0.5;
             left = secs > 0 ? secs : n.Once ? clipLen : Rng.Range(n.MinSecs, Math.Max(n.MinSecs, n.MaxSecs));
+            if (n.Move == "ufo") { ufoDur = left; ufoX0 = Pos.X; ufoLift = 0; ufoLeaving = false; }
+            if (n.Move == "drop") ufoFall = 0;
             if (n.Move != "wander" && IsAquaticMove(n.Move) && !keepTarget) targetX = double.NaN;
             if (n.Move == "wander" && !keepTarget) targetX = double.NaN;
             if ((n.Move == "climb" || n.Move == "hop") && !keepTarget && !wasClimbing) { targetX = double.NaN; targetY = double.NaN; }
@@ -130,6 +143,28 @@ namespace ArpitaCore
             double total = 0;
             foreach (var kv in node.Next) total += Math.Max(0, kv.Value);
             if (total <= 0) { Enter(graph.Start); return; }
+            // States behind a switched-off toggle (e.g. UFO mode off) are skipped.
+            var allowed = new List<KeyValuePair<string, double>>();
+            foreach (var kv in node.Next)
+            {
+                if (graph.Nodes.TryGetValue(kv.Key, out GraphNode target) && target.Requires != null
+                    && Setting(target.Requires, "on") == "off") continue;
+                allowed.Add(kv);
+            }
+            if (allowed.Count != node.Next.Count)
+            {
+                total = 0;
+                foreach (var kv in allowed) total += Math.Max(0, kv.Value);
+                if (total <= 0) { Enter(graph.Start); return; }
+                double rr = Rng.Source.NextDouble() * total;
+                foreach (var kv in allowed)
+                {
+                    rr -= Math.Max(0, kv.Value);
+                    if (rr <= 0) { Enter(kv.Key); return; }
+                }
+                Enter(allowed[allowed.Count - 1].Key);
+                return;
+            }
             double r = Rng.Source.NextDouble() * total;
             foreach (var kv in node.Next)
             {
@@ -242,6 +277,36 @@ namespace ArpitaCore
                 Step(MathUtil.Clamp(targetX, minX, maxX), Info.RunSpeed * 0.55, dt);
                 if (k >= 1 || left <= 0) { targetX = double.NaN; Advance(); }
             }
+            else if (node.Move == "ufo")
+            {
+                // Saucer glides in, beam switches on, she floats up and drifts around in the beam.
+                motionT += dt;
+                double hover = Math.Min(floorY + 200, ctx.Screen.MaxY - 30);
+                double arrive = Math.Min(1, motionT / 1.4);
+                double rise = MathUtil.Clamp((motionT - 1.4) / 2.4, 0, 1);
+                double e = rise * rise * (3 - 2 * rise);
+                double top = hover - floorY - 70;                       // how high she floats (below the saucer)
+                ufoLift = Math.Max(0, top) * e;
+                double drift = motionT > 3.8 ? Math.Sin((motionT - 3.8) * 0.8) * 70 : 0;
+                double x = MathUtil.Clamp(ufoX0 + drift, minX, maxX);
+                Pos = new Vec(x, Pos.Y);
+                if (motionT > 3.8) FacingRight = Math.Cos((motionT - 3.8) * 0.8) >= 0;   // face the way she drifts
+                motionLift = ufoLift + (rise >= 1 ? Math.Sin(motionT * 2.2) * 3 : 0);
+                double saucerY = ctx.Screen.MaxY + 40 + (hover - ctx.Screen.MaxY - 40) * (1 - (1 - arrive) * (1 - arrive));
+                bool flicker = left < 0.7 && ((int)(left * 12)) % 2 == 0;
+                Ufo = new UfoInfo { X = x, Y = saucerY, Beam = motionT > 1.1 && !flicker, BeamTo = floorY + motionLift + 6 * Scale, Time = motionT };
+                if (left <= 0) Advance();
+            }
+            else if (node.Move == "drop")
+            {
+                // Beam off: she drops back into the water (gravity), and the saucer zooms away.
+                motionT += dt;
+                ufoFall += 900 * dt;
+                ufoLift = Math.Max(0, ufoLift - ufoFall * dt);
+                motionLift = ufoLift;
+                ufoLeaving = true;
+                if (ufoLift <= 0) Advance();
+            }
             else if (aquatic && (node.Move == "dive" || node.Move == "surface"))
             {
                 motionT += dt;
@@ -309,6 +374,13 @@ namespace ArpitaCore
                     if (CurrentClip != "blink") Play("blink");
                     if (nextBlink <= -blink.Frames.Length * blink.SecondsPerFrame) { Play(node.Clip); nextBlink = Rng.Range(2.5, 6); }
                 }
+            }
+
+            // The saucer leaves on its own once the beam is off.
+            if (ufoLeaving && Ufo != null)
+            {
+                Ufo = new UfoInfo { X = Ufo.X + 260 * dt, Y = Ufo.Y + 220 * dt, Beam = false, BeamTo = Ufo.BeamTo, Time = Ufo.Time + dt };
+                if (Ufo.Y > ctx.Screen.MaxY + 80) { Ufo = null; ufoLeaving = false; }
             }
 
             double nextY = floorY + lift + motionLift;

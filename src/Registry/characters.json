@@ -2528,6 +2528,16 @@
     "frames": 4,
     "frame_ms": 150,
     "loop": false
+   },
+   "abducted": {
+    "frames": 6,
+    "frame_ms": 160,
+    "loop": true
+   },
+   "drop": {
+    "frames": 4,
+    "frame_ms": 90,
+    "loop": true
    }
   },
   "implementation_notes": "Swims with the aquatic controller and leaps out of the water together with Bubbles (graph event friend_leap).",
@@ -2579,6 +2589,19 @@
     "key": "float",
     "label": "Float",
     "hint": "A lazy drift"
+   },
+   {
+    "key": "ufo",
+    "label": "Beam me up",
+    "hint": "Call the UFO right now"
+   }
+  ],
+  "toggles": [
+   {
+    "key": "ufo_mode",
+    "label": "UFO mode",
+    "hint": "Every so often a UFO beams her up",
+    "default": "on"
    }
   ],
   "graph": {
@@ -2599,7 +2622,28 @@
       "float": 14,
       "moo": 10,
       "happy": 6,
+      "ufo": 3,
       "swim": 44
+     }
+    },
+    "ufo": {
+     "clip": "abducted",
+     "secs": [
+      8,
+      12
+     ],
+     "move": "ufo",
+     "requires": "ufo_mode",
+     "next": {
+      "drop": 1
+     }
+    },
+    "drop": {
+     "clip": "drop",
+     "once": true,
+     "move": "drop",
+     "next": {
+      "splash": 1
      }
     },
     "float": {
@@ -2670,9 +2714,13 @@
    },
    "events": {
     "click": {
+     "ufo": "ufo",
+     "drop": "drop",
      "*": "moo"
     },
     "startled": {
+     "ufo": "ufo",
+     "drop": "drop",
      "*": "dive"
     },
     "friend_leap": {

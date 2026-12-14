@@ -25,6 +25,8 @@ namespace ArpitaCore
         public bool Blink;
         /// <summary>Optional: swim/wander near an animal with this tag (e.g. the cow stays near "dolphin").</summary>
         public string Follow;
+        /// <summary>Optional: a panel toggle key; this state only happens on its own while that toggle is on.</summary>
+        public string Requires;
         public List<KeyValuePair<string, double>> Next = new List<KeyValuePair<string, double>>();
     }
 
@@ -46,6 +48,7 @@ namespace ArpitaCore
     public sealed class PanelAction
     {
         public string Key, Label, Hint;
+        public string Default;   // toggles: "on" / "off"
     }
 
     /// <summary>A character from characters.json (the design manual's registry).</summary>
@@ -58,6 +61,7 @@ namespace ArpitaCore
         public Dictionary<string, AnimSpec> Animations = new Dictionary<string, AnimSpec>();
         public Graph Graph;                                      // null until implemented
         public List<PanelAction> Actions = new List<PanelAction>();
+        public List<PanelAction> Toggles = new List<PanelAction>();
         public Dictionary<string, object> App;                   // bio, stats, speeds… for the roster
 
         public bool HasSkins => Skins.Count > 1;
@@ -114,6 +118,15 @@ namespace ArpitaCore
                     var ad = Json.Obj(o);
                     spec.Actions.Add(new PanelAction { Key = Json.Str(Json.Get(ad, "key")), Label = Json.Str(Json.Get(ad, "label")), Hint = Json.Str(Json.Get(ad, "hint")) });
                 }
+                foreach (object o in Json.Arr(Json.Get(d, "toggles")) ?? new List<object>())
+                {
+                    var td = Json.Obj(o);
+                    spec.Toggles.Add(new PanelAction
+                    {
+                        Key = Json.Str(Json.Get(td, "key")), Label = Json.Str(Json.Get(td, "label")),
+                        Hint = Json.Str(Json.Get(td, "hint")), Default = Json.Str(Json.Get(td, "default")) ?? "on",
+                    });
+                }
                 spec.Graph = ParseGraph(Json.Obj(Json.Get(d, "graph")));
                 all[kv.Key] = spec;
             }
@@ -138,6 +151,7 @@ namespace ArpitaCore
                         Move = Json.Str(Json.Get(n, "move")),
                         Blink = Json.Bool(Json.Get(n, "blink")) ?? false,
                         Follow = Json.Str(Json.Get(n, "follow")),
+                        Requires = Json.Str(Json.Get(n, "requires")),
                         MinSecs = secs != null && secs.Count > 0 ? Json.Num(secs[0]) ?? 3 : 3,
                         MaxSecs = secs != null && secs.Count > 1 ? Json.Num(secs[1]) ?? 6 : 6,
                     };

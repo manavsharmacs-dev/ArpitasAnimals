@@ -152,3 +152,10 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 
 ## 2026-12-14 (Claude): renames
 - Display names changed at Manny's request: Mochi → **Twix**, Clover → **Arpa**, Bubbles → **Manav** (Arpa's bio updated to mention Manav). Ids (`mochi`, `clover`, `bubbles`) are unchanged, so saved settings, art and code paths keep working. Tests: 65 passed.
+
+## Arpa's UFO mode
+- Every so often (when the panel's **UFO mode** switch is on — default on) a pixel saucer with a little green alien glides in, switches on a see-through tractor beam, lifts Arpa ~120 pt out of the water and drifts her around for 8–12 s; the beam flickers, she tumbles back down into the water with a splash, and the saucer zooms off.
+- **Beam me up** button calls it any time (even with the switch off). Clicks don't interrupt an abduction.
+- Engine: registry `toggles` (panel switches) and node `requires` (state only happens on its own while that switch is on); GraphPet moves `ufo`/`drop` + `GraphPet.Ufo` info; `src/App/Ufo.cs` draws the saucer/beam in its own click-through window.
+- Art: new `abducted` (legs dangling, swaying) and `drop` (upside-down tumble) clips.
+- Tests: 68 passed (beam-up → drop → splash, clicks mid-abduction, switch off = never).

@@ -176,6 +176,12 @@ CLIPS = {
     "splash": [dict(splash=2, wave=0), dict(splash=4, wave=1, eyes="happy"), dict(splash=5, wave=2, eyes="happy", mouth=True), dict(splash=4, wave=3),
                dict(splash=2, wave=4), dict(splash=1, wave=5)],
     "float": [dict(sink=3, eyes="closed", wave=0), dict(sink=3, eyes="closed", wave=1, tail=1), dict(sink=4, eyes="closed", wave=2), dict(sink=3, eyes="closed", wave=3)],
+    # UFO mode: floating in the tractor beam (no water around her), then tumbling back down
+    "abducted": [dict(in_water=False, legs_out=True, rot=6, eyes="wide"), dict(in_water=False, legs_out=True, rot=3, eyes="wide", tail=1),
+                 dict(in_water=False, legs_out=True, rot=-3, eyes="happy"), dict(in_water=False, legs_out=True, rot=-6, eyes="happy", tail=1),
+                 dict(in_water=False, legs_out=True, rot=-3, eyes="wide", mouth=True), dict(in_water=False, legs_out=True, rot=3, eyes="wide", tail=1)],
+    "drop": [dict(in_water=False, legs_out=True, rot=160, eyes="wide"), dict(in_water=False, legs_out=True, rot=195, eyes="wide", mouth=True),
+             dict(in_water=False, legs_out=True, rot=165, eyes="wide"), dict(in_water=False, legs_out=True, rot=200, eyes="wide", mouth=True)],
     "moo": [dict(head_dy=-1, mouth=True, eyes="closed", extra=moo(1)), dict(head_dy=-2, mouth=True, eyes="closed", extra=moo(2)),
             dict(head_dy=-2, mouth=True, eyes="closed", extra=moo(2)), dict(eyes="happy")],
 }

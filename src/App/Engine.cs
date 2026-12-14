@@ -108,7 +108,12 @@ namespace ArpitaApp
                     pet = atlas;
                 }
                 else if (Registry.Find(id)?.Graph != null)
-                    pet = new GraphPet(info, art.Get(id), () => state.SizeOf(info.Id), x, Registry.Find(id));
+                {
+                    var gp = new GraphPet(info, art.Get(id), () => state.SizeOf(info.Id), x, Registry.Find(id));
+                    string pid = info.Id;
+                    gp.Setting = (key, def) => state.SettingsFor(pid).TryGetValue(key, out object v) && v is string sv ? sv : def;
+                    pet = gp;
+                }
                 else pet = new StandInPet(info, art.Get(id), () => state.SizeOf(info.Id), x);
                 pets.Add(pet);
                 views[pet] = new PetView(this, pet);
@@ -331,7 +336,36 @@ namespace ArpitaApp
 
             public void SetOnTop(bool v) { win.SetOnTop(v); bubbleWin?.SetOnTop(v); }
             public void ReassertZOrder() { win.ReassertZOrder(); bubbleWin?.ReassertZOrder(); }
-            public void Hide() { win.HideWindow(); bubbleWin?.HideWindow(); bubbleKey = null; lastFrame = null; }
+            public void Hide() { win.HideWindow(); bubbleWin?.HideWindow(); ufoWin?.HideWindow(); bubbleKey = null; lastFrame = null; }
+
+            // ---- UFO (Arpa's UFO mode): saucer + see-through beam in its own click-through window ----
+            private LayeredWindow ufoWin;
+            private bool ufoShown;
+
+            private void RenderUfo(Rectangle primary, double dpi)
+            {
+                var gp = pet as GraphPet;
+                GraphPet.UfoInfo u = gp?.Ufo;
+                if (u == null)
+                {
+                    if (ufoShown) { ufoWin.HideWindow(); ufoShown = false; }
+                    return;
+                }
+                if (ufoWin == null)
+                {
+                    ufoWin = new LayeredWindow(true) { Text = "UFO" };
+                    ufoWin.SetOnTop(engine.state.AlwaysOnTop);
+                }
+                double k = 3 * dpi;                                   // chunky pixels, a bit bigger than the animals
+                int s = Math.Max(1, (int)Math.Round(k));
+                int cx = (int)Math.Round(primary.X + u.X * dpi);
+                int cy = (int)Math.Round(primary.Bottom - u.Y * dpi);
+                int beamEnd = (int)Math.Round(primary.Bottom - u.BeamTo * dpi);
+                int beamPx = u.Beam ? Math.Max(0, (beamEnd - cy) / s - (Ufo.SaucerH - Ufo.CenterY)) : 0;
+                using (Bitmap b = Ufo.Render(beamPx, k, u.Time, out int w, out int _))
+                    ufoWin.SetContent(b, cx - w * s / 2, cy - Ufo.CenterY * s);
+                ufoShown = true;
+            }
 
             private string bubbleKey;
             private Size bubbleSize;
@@ -406,6 +440,7 @@ namespace ArpitaApp
                     lastPos = new Point(left, top);
                 }
                 if (pet is AtlasPet) RenderBubble(left, top, scale, primary, dpi);
+                if (pet is GraphPet) RenderUfo(primary, dpi);
             }
 
             private void ClearCache()
@@ -420,6 +455,8 @@ namespace ArpitaApp
                 win.Dispose();
                 bubbleWin?.HideWindow();
                 bubbleWin?.Dispose();
+                ufoWin?.HideWindow();
+                ufoWin?.Dispose();
                 menu.Dispose();
                 ClearCache();
             }
