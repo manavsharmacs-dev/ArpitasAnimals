@@ -258,3 +258,4 @@ When Manny's session with you ends, make sure that:
 - Bandit was the next unfinished implementation after Bubbles; the current owner session authorized autonomous continuation past the earlier Sheldon-approval note.
 - Completed Bandit after that note: screen-edge climb movement in `GraphPet`, scurry behavior, drawn-only props, four skins, tests and screenshots. The preview was generated at `/tmp/bandit_preview.png` and inspected.
 - Next unfinished companions: Noodle, Mochi, Gilly, Sprout, Pebble, Pudding and Tater. Continue in the order in `PROGRESS.md` and keep pushing validated small commits.
+- Bandit’s remote validation is green in run `49229871420`: 47 tests passed, the Windows build and screenshots succeeded, the smoke test passed, and Pages deployed.

@@ -49,6 +49,7 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Added original pixel art for all 13 registry clips, default/cinnamon/albino/midnight skins, drawn-only rummage box and snack props, panel actions, screenshot coverage and regression tests.
 - Files touched: `tools/registry/characters.py`, `src/Registry/characters.json`, `tools/bandit_art.py`, `src/App/Art/bandit.json`, `src/App/Art/bandit/*.png`, `src/Core/GraphPet.cs`, `src/App/ArpitasAnimals.csproj`, `src/App/MainUi.cs`, `src/App/Screenshots.cs`, `tests/BanditTests.cs`, `tests/PlatformTests.cs`, `tests/SheldonTests.cs`, `README.md`, `PROGRESS.md`.
 - Validation: Bandit art preview generated at `/tmp/bandit_preview.png` and inspected; registry, graph targets, palette coverage and all 13 PNG dimensions passed; `git diff --check` passed. The local .NET suite is unavailable because `dotnet` is not installed; CI validation will follow the push.
+- Remote validation: GitHub Actions run `49229871420` passed 47 tests, 0 failures, built the Windows app, rendered screenshots, passed the 20-second smoke test and deployed GitHub Pages.
 - Decision: implemented climbing on the screen edge rather than reading window contents or adding window-side geometry, preserving the safety rules and avoiding platform-specific APIs.
 
 ## Open questions for Claude
