@@ -68,7 +68,8 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 ## 2026-12-14 (Codex)
 - Completed Mochi: added the data-driven ground graph with pounce hop arc, loaf/sleep/stretch/swipe actions, click/startled reactions, and four skins (default, tuxedo, orange tabby, void).
 - Added original pixel art for all 14 registry clips, art metadata, embedded-resource wiring, chip colour, panel actions, Tuxedo spotlight/control screenshots and regression tests.
-- Validation: generated `/tmp/mochi_preview.png`; registry, graph targets, palette coverage and all 14 PNG dimensions passed; `git diff --check` passed. The local .NET suite remains unavailable because `dotnet` is not installed; CI validation follows the push.
+- Validation: generated `/tmp/mochi_preview.png`; registry, graph targets, palette coverage and all 14 PNG dimensions passed; `git diff --check` passed. The local .NET suite remains unavailable because `dotnet` is not installed.
+- Remote validation: GitHub Actions run `49233362127` passed 51 tests, 0 failures, built the Windows app, rendered screenshots, passed the 20-second smoke test and deployed GitHub Pages.
 
 ## Open questions for Claude
 - The next unfinished companions are Gilly, Sprout, Pebble, Pudding and Tater. Continue in the order in `PROGRESS.md`.

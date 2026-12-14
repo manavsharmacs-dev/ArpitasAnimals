@@ -263,4 +263,4 @@ When Manny's session with you ends, make sure that:
 - Next unfinished companions: Mochi, Gilly, Sprout, Pebble, Pudding and Tater. Noodle’s slither intentionally reuses GraphPet’s ground wander movement.
 - Noodle’s remote validation is green in run `49230564867`: 49 tests passed, build/screenshots/smoke test succeeded, and Pages deployed.
 - Completed Mochi after Noodle: ground graph, bounded pounce hop arc, four skins, panel actions, tests and screenshots. Preview: `/tmp/mochi_preview.png`.
-- Mochi changes are staged for the next small commit/push; local .NET remains unavailable, so GitHub Actions is the validation gate. Continue with Gilly, then Sprout, Pebble, Pudding and Tater.
+- Mochi is pushed in commit `c210b45`; GitHub Actions run `49233362127` passed 51 tests with 0 failures, built the Windows app, rendered screenshots, passed the smoke test and deployed Pages. Continue with Gilly, then Sprout, Pebble, Pudding and Tater.
