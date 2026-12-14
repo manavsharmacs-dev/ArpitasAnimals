@@ -102,6 +102,7 @@ EXTENSIONS = {
             "scale": 2.0, "walk_speed": 12, "run_speed": 45, "call_hint": "Walks over... very slowly",
         },
         "extra_animations": {"hidden": A(1, 400, True)},
+        "extra_skins": {"pink": "Rose shell with a blush rim"},
         "actions": [
             {"key": "retract", "label": "Hide in his shell", "hint": "He'll peek out when he's ready"},
             {"key": "nibble", "label": "Snack time", "hint": "A little leaf"},
@@ -136,6 +137,8 @@ def build():
         spec = json.loads(json.dumps(spec))
         ext = EXTENSIONS.get(key, {})
         spec["animations"].update(ext.get("extra_animations", {}))
+        for k, v in ext.get("extra_skins", {}).items():
+            spec["skins"][k] = {"description": v}
         for k in ("implemented", "app", "actions", "graph"):
             if k in ext:
                 spec[k] = ext[k]

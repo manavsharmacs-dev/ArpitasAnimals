@@ -122,6 +122,9 @@
    },
    "galaxy": {
     "description": "Indigo shell with stars"
+   },
+   "pink": {
+    "description": "Rose shell with a blush rim"
    }
   },
   "animations": {

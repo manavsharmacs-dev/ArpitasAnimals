@@ -10,12 +10,12 @@ namespace ArpitaTests
     public static class RegistryTests
     {
         [Test]
-        public static void RegistryHasElevenCompanionsWithFourSkinsEach()
+        public static void RegistryHasElevenCompanionsWithAtLeastFourSkinsEach()
         {
             Assert.Equal(11, Registry.All.Count);
             foreach (CompanionSpec s in Registry.All.Values)
             {
-                Assert.Equal(4, s.Skins.Count, s.Id);
+                Assert.True(s.Skins.Count >= 4, s.Id + " needs default + 3 skins");
                 Assert.Equal("default", s.Skins[0], s.Id);
                 foreach (string common in new[] { "idle", "sleep", "happy", "curious", "startled", "pet_reaction" })
                     Assert.True(s.Animations.ContainsKey(common), s.Id + " missing " + common);
@@ -258,7 +258,7 @@ namespace ArpitaTests
             Assert.True(items.Any(i => i.Key == "retract" && i.Kind == PanelItemKind.Action && !i.ComingSoon));
             Assert.True(items.Any(i => i.Key == "nibble"));
             PanelItem look = items.Single(i => i.Key == Panels.SkinSetting);
-            Assert.Equal("Default,Moss,Desert,Galaxy", string.Join(",", look.Options));
+            Assert.Equal("Default,Moss,Desert,Galaxy,Pink", string.Join(",", look.Options));
             // Existing animals keep their panels.
             Assert.False(Panels.For(Roster.Find("zorro")).Any(i => i.Key == Panels.SkinSetting));
         }
