@@ -1,119 +1,134 @@
 #!/usr/bin/env python3
-"""Tater the capybara. The near feet meet row 47, just above the ground anchor."""
+"""
+Tater the capybara (manual pp. 23-24): realistic style like Zorro/Bruno, kept cute.
+Barrel body, big blocky head with a blunt square snout, tiny round ears and high-set eyes,
+short stocky legs, coarse speckled fur. Citrus hat is an accessory (berry in Strawberry).
+
+    python3 tools/tater_art.py [--preview]
+"""
 import sys
+from pixelkit import rgb, sparkle, heart, write_character, load_registry, GROUND
+from realkit import Figure, poly, ell, capsule, eye
 
-from PIL import Image, ImageDraw
-from pixelkit import load_registry, write_character
+OUT = rgb("#3b2418")
+F0, F1, F2, F3 = rgb("#8a5a34"), rgb("#b07a48"), rgb("#c99662"), rgb("#d9ab78")   # fur ramp
+S0, S1, S2 = rgb("#5e4130"), rgb("#76533c"), rgb("#8a654a")                       # snout ramp
+L0, L1 = rgb("#6e4a2e"), rgb("#8f623c")                                           # far legs
+EYE, SHINE = rgb("#1e1410"), rgb("#f3e6d6")
+NOSE = rgb("#2e1d14")
+HAT, HATD, LEAF = rgb("#e8892c"), rgb("#c06a1e"), rgb("#5d9a3b")
+GRASS, GRASSD = rgb("#7cb04a"), rgb("#5a8a34")
+MOUTH = rgb("#a0585a")
 
-INK, SHADOW, COAT, LIGHT, MUZZLE = "#50382e", "#ad7651", "#d5a069", "#eac28d", "#986747"
-FRUIT, GLEAM, LEAF = "#ef983e", "#ffe29c", "#689350"
-PALETTES = {"default": {}}
-for skin, colors in {
-    "yuzu": ("#5a422a", "#bc8d43", "#e7b958", "#ffdb84", "#a37542", "#efc92d", "#fff4aa"),
-    "cocoa": ("#382725", "#744c40", "#986951", "#bd9274", "#69473c", "#cf793a", "#ffd38a"),
-    "strawberry": ("#58383c", "#bb8078", "#e5ac97", "#f6cabb", "#aa7268", "#dc5163", "#ffe0a2"),
-}.items():
-    PALETTES[skin] = dict(zip((INK, SHADOW, COAT, LIGHT, MUZZLE, FRUIT, GLEAM), colors))
 
-# Each track is a short loop or expression with an explicit anticipation and release.
-TRACKS = {
-    "idle": [0, 0, 1, 0], "sleep": [0, 1, 1, 0],
-    "happy": [0, 1, 3, 2, 1, 0], "curious": [0, 1, 2, 1],
-    "startled": [0, 3, 2, 0], "pet_reaction": [0, 1, 2, 3],
-    "blink": [0, 1, 2], "waddle": [0, 1, 2, 3, 4, 5, 6, 7],
-    "lounge": [0, 1, 2, 1], "nibble": [0, 1, 2, 3, 4, 5],
-    "social_perch": [0, 1, 2, 1], "wake": [0, 1, 2, 3, 4, 5],
+def m(c):
+    return "#%02x%02x%02x" % c[:3]
+
+
+PALETTES = {
+    "default": {},
+    "yuzu": {m(F0): "#a0712a", m(F1): "#c8973e", m(F2): "#ddb458", m(F3): "#ebc872", m(L0): "#86601f", m(L1): "#a87e34",
+             m(S0): "#6e4b2a", m(S1): "#8a6236", m(S2): "#9c7444", m(HAT): "#f2cd3a", m(HATD): "#c9a222"},
+    "cocoa": {m(F0): "#3f281c", m(F1): "#5c3b2a", m(F2): "#714a35", m(F3): "#835a42", m(L0): "#33211a", m(L1): "#4a3124",
+              m(S0): "#2e1e16", m(S1): "#3c281e", m(S2): "#4a3226"},
+    "strawberry": {m(F0): "#9c6a5c", m(F1): "#c08a78", m(F2): "#d6a28e", m(F3): "#e4b6a2", m(L0): "#86584c", m(L1): "#a8786a",
+                   m(S0): "#704c44", m(S1): "#8a6056", m(S2): "#9c7064", m(HAT): "#d8434f", m(HATD): "#a82a38", m(LEAF): "#4f9a3a"},
 }
 
+FUR = [F0, F1, F2, F3]
+SNOUT = [S0, S1, S2]
+FAR = [L0, L1, L1]
 
-def frame(clip, phase):
-    image = Image.new("RGBA", (60, 50))
-    pen = ImageDraw.Draw(image)
-    resting = clip in ("sleep", "lounge") or (clip == "wake" and phase < 3)
-    rear = clip == "social_perch"
-    stride = (0, 1, 2, 1, 0, -1, -2, -1)[phase] if clip == "waddle" else 0
-    lift = phase if clip in ("happy", "startled") else 0
-    bottom = 47 - lift
-    top = 30 if resting else 24
-    if clip == "idle" or clip == "sleep":
-        top += phase
-    if clip == "waddle":
-        top += abs(stride) // 2
-    top -= lift
 
-    def oval(box, fill, edge=None):
-        pen.ellipse(box, fill=fill, outline=edge)
+def draw(walk=None, lying=0, head_dy=0, head_dx=0, eyes="open", mouth=False, hat=True, grass=False, bob=0, extra=None):
+    """walk: phase 0..7 or None; lying: 0 standing .. 2 lying flat; head_dy/dx: head offset (nibble lowers it)."""
+    fig = Figure(OUT)
+    drop = [0, 3, 5][lying] + bob
+    by = 36 + drop
 
-    for x, step, near in ((18, -stride, False), (35, stride, False),
-                          (14, stride, True), (32, -stride, True)):
-        x += step
-        y = bottom - (0 if near else 2)
-        oval((x, y - 7, x + (8 if resting else 6), y), SHADOW if near else MUZZLE, INK)
-    oval((6, top, 41, bottom - (1 if resting else 4)), COAT, INK)
-    pen.arc((7, top + 1, 40, bottom - (2 if resting else 5)), 20, 135, SHADOW, width=2)
-    pen.line([(11, top + 6), (14, top + 4), (19, top + 3)], fill=LIGHT)
-    # The broad rump faces the viewer in the perch loop. Its crown stays fixed at (22,24).
-    if rear:
-        oval((7, 25, 31, 45), COAT)
-        pen.arc((7, 26, 31, 44), 42, 138, SHADOW, width=2)
-
-    hx = 31 + (phase if clip == "curious" else 0)
-    hy = top - (3 if resting else 6)
-    if clip in ("lounge", "social_perch", "pet_reaction"):
-        hy += phase // 2
-    if clip == "nibble":
-        hy += (3, 5, 4, 5, 3, 2)[phase]
-    if clip == "wake" and phase < 3:
-        hy -= phase
-    if clip == "wake" and phase in (3, 4):
-        hy -= 5 - phase
-
-    def head_oval(box, fill, edge=None):
-        x, y, r, b = box
-        oval((hx + x, hy + y, hx + r, hy + b), fill, edge)
-
-    head_oval((7, -2, 12, 4), SHADOW, INK)
-    head_oval((-4, 0, 16, 19), COAT, INK)
-    head_oval((-3, -2, 3, 5), SHADOW, INK)
-    pen.point((hx, hy), fill=LIGHT)
-    # A little mandarin doubles as a seeded berry through the strawberry palette.
-    head_oval((2, -7, 10, 0), FRUIT, INK)
-    pen.line((hx + 6, hy - 7, hx + 9, hy - 9), fill=LEAF, width=2)
-    pen.point([(hx + 4, hy - 4), (hx + 7, hy - 2)], fill=GLEAM)
-
-    if rear:
-        head_oval((10, 8, 17, 15), MUZZLE, INK)
-        pen.point((hx + 16, hy + 10), fill=INK)
-        head_oval((-3, 2, 13, 17), COAT)
-        pen.arc((hx - 2, hy + 2, hx + 14, hy + 18), 32, 135, SHADOW)
+    # legs (stocky, short). Far pair first, darker.
+    def legs(phase):
+        swing = [0, 1, 2, 1, 0, -1, -2, -1][phase] if phase is not None else 0
+        return [(15 - swing, 0), (35 + swing, 0)], [(18 + swing, 1), (38 - swing, 1)]
+    near, far = legs(walk)
+    if lying < 2:
+        for (x, lift) in far:
+            top = by + 4
+            foot = GROUND - (1 if walk is not None and lift and walk in (1, 2, 5, 6) else 0)
+            fig.add(poly([(x, top), (x + 4, top), (x + 4.5, foot), (x - 0.5, foot)]), FAR, tex=0.05, seed=3)
+    # body: barrel + higher, rounder rump
+    body = ell(25.5, by + 0.5, 15.5, 8.5) | ell(14, by - 0.5, 7.5, 8.5)
+    fig.add(body, FUR, light=0.22, dark=0.72, tex=0.08, seed=7)
+    if lying < 2:
+        for (x, lift) in near:
+            top = by + 4
+            foot = GROUND - (1 if walk is not None and walk in (3, 4, 7, 0) and lift == 0 and walk % 4 == 3 else 0)
+            fig.add(poly([(x, top), (x + 4.5, top), (x + 5, foot + 0.5), (x - 0.5, foot + 0.5)]), FUR, light=0.0, dark=0.75, tex=0.05, seed=5)
+            fig.pattern(x, foot, ["....."], {})
+    # head: blocky with a blunt square snout
+    hx, hy = 40 + head_dx, 25 + drop + head_dy
+    neck = poly([(33, by - 6), (hx + 1, hy + 2), (hx + 3, hy + 11), (35, by + 4)])
+    fig.add(neck, FUR, light=0.2, dark=0.75, tex=0.07, seed=9)
+    head = poly([(hx - 1, hy + 2), (hx + 2, hy - 0.5), (hx + 8, hy - 0.5), (hx + 11, hy + 2), (hx + 13.5, hy + 4),
+                 (hx + 14, hy + 9), (hx + 12, hy + 11.5), (hx + 4, hy + 12), (hx, hy + 10)])
+    fig.add(head, FUR, light=0.28, dark=0.75, tex=0.06, seed=11)
+    snout = poly([(hx + 8, hy + 3), (hx + 11.5, hy + 2.5), (hx + 14, hy + 4.5), (hx + 14.5, hy + 9.5), (hx + 12.5, hy + 12), (hx + 8, hy + 11.5)])
+    fig.add(snout, SNOUT, light=0.3, dark=0.7, tex=0.08, seed=13)
+    # tiny round ears
+    ear = ell(hx + 2.5, hy - 0.5, 1.8, 1.6)
+    fig.add(ear, SNOUT, light=0.0, dark=0.6, tex=0, seed=2)
+    # face
+    eye(fig, hx + 6, hy + 3, EYE, SHINE, kind=eyes, size=2)
+    fig.dot(hx + 13, hy + 5, NOSE); fig.dot(hx + 13, hy + 6, NOSE)
+    if mouth:
+        fig.pattern(hx + 11, hy + 9, ["MM", ".M"], {"M": MOUTH})
     else:
-        jaw = int(clip == "nibble" and phase % 2 == 1)
-        head_oval((7, 8, 20, 17 + jaw), MUZZLE, INK)
-        pen.line((hx + 17, hy + 10, hx + 19, hy + 10), fill=INK)
-        pen.line((hx + 15, hy + 15 + jaw, hx + 19, hy + 14 + jaw), fill=INK)
-        closed = resting or clip == "pet_reaction" or (clip == "blink" and phase == 1)
-        if closed:
-            pen.line([(hx + 6, hy + 6), (hx + 7, hy + 7), (hx + 9, hy + 6)], fill=INK)
-        else:
-            head_oval((7, 5, 9, 8 if clip == "startled" else 7), INK)
-            if clip in ("startled", "curious"):
-                pen.point((hx + 8, hy + 5), fill="white")
+        fig.dot(hx + 12, hy + 10, S0)
+    # citrus hat (accessory)
+    if hat:
+        fig.pattern(hx + 3, hy - 4, [".LL.", "HHHH", "HHHD", ".DD."], {"H": HAT, "D": HATD, "L": LEAF})
+    if grass:
+        gx = hx + 13
+        fig.pattern(gx, GROUND - 4, ["G..G.", "G.GG.", "GGDGG", "DGDGD"], {"G": GRASS, "D": GRASSD})
+    cv = fig.paint()
+    if extra:
+        extra(cv)
+    return cv.image()
 
-    if clip == "nibble":
-        x, y = hx + 18, hy + 15 + jaw
-        length = 7 - phase
-        pen.line((x, y, x + length, y - length), fill=LEAF)
-        oval((x + length - 2, y - length - 1, x + length, y - length + 1), LEAF)
-    if clip == "sleep":
-        x, y = 49 + phase, 18 - phase * 2
-        pen.line([(x, y), (x+3, y), (x, y+3), (x+3, y+3)], fill=MUZZLE)
-    if clip == "pet_reaction":
-        x, y = 48 + phase, 17 - phase * 2
-        pen.polygon([(x, y), (x+2,y+1), (x+4,y), (x+5,y+2), (x+2,y+5), (x-1,y+2)], fill="#cf6266")
-    return image
 
+def zz(n):
+    def f(cv):
+        for i in range(n):
+            cv.pattern(46 + i * 4, 20 - i * 5, ["ZZZ", ".Z.", "ZZZ"], {"Z": rgb("#6a5a9a")})
+    return f
+
+
+def bird(cv):
+    """A tiny friend perched on his back (social perch)."""
+    cv.pattern(22, 27, [".OO..", "OYYO.", "OYYYO", ".OOKO"], {"O": rgb("#3a2a20"), "Y": rgb("#f4cf4a"), "K": rgb("#e0883a")})
+
+
+CLIPS = {
+    "idle": [dict(), dict(bob=0, head_dy=0), dict(head_dy=1), dict(head_dy=1)],
+    "blink": [dict(eyes="closed"), dict(eyes="closed"), dict(eyes="open")],
+    "sleep": [dict(lying=2, eyes="closed", head_dy=2, extra=zz(1)), dict(lying=2, eyes="closed", head_dy=2, extra=zz(2)),
+              dict(lying=2, eyes="closed", head_dy=2, extra=zz(3)), dict(lying=2, eyes="closed", head_dy=2, extra=zz(2))],
+    "happy": [dict(eyes="happy"), dict(eyes="happy", head_dy=-1, extra=lambda cv: sparkle(cv, 54, 16)), dict(eyes="happy", head_dy=-2),
+              dict(eyes="happy", head_dy=-1, extra=lambda cv: sparkle(cv, 30, 18)), dict(eyes="happy"), dict(eyes="happy", head_dy=1)],
+    "curious": [dict(head_dy=-1), dict(head_dy=-2, head_dx=1, eyes="wide"), dict(head_dy=-2, head_dx=1, eyes="wide"), dict(head_dy=-1)],
+    "startled": [dict(eyes="wide", head_dy=-2), dict(eyes="wide", head_dy=-3, bob=-2), dict(eyes="wide", head_dy=-2, bob=-1), dict(eyes="wide")],
+    "pet_reaction": [dict(eyes="closed", extra=lambda cv: heart(cv, 50, 12)), dict(eyes="closed", head_dy=1, extra=lambda cv: heart(cv, 52, 10)),
+                     dict(eyes="closed", head_dy=1, extra=lambda cv: heart(cv, 54, 8)), dict(eyes="happy")],
+    "waddle": [dict(walk=i, bob=(1 if i % 4 in (1, 2) else 0)) for i in range(8)],
+    "lounge": [dict(lying=1, head_dy=1), dict(lying=1, head_dy=1, eyes="closed"), dict(lying=1, head_dy=2), dict(lying=1, head_dy=1)],
+    "nibble": [dict(head_dy=4, head_dx=1, grass=True), dict(head_dy=5, head_dx=1, grass=True, mouth=True), dict(head_dy=5, head_dx=1, grass=True),
+               dict(head_dy=5, head_dx=1, grass=True, mouth=True), dict(head_dy=4, head_dx=1, grass=True), dict(head_dy=1, eyes="happy")],
+    "social_perch": [dict(lying=1, head_dy=1, extra=bird), dict(lying=1, head_dy=1, eyes="closed", extra=bird),
+                     dict(lying=1, head_dy=1, extra=bird), dict(lying=1, head_dy=1, eyes="happy", extra=bird)],
+    "wake": [dict(lying=2, eyes="closed", head_dy=2), dict(lying=1, eyes="closed", head_dy=1), dict(lying=1, eyes="closed", mouth=True, head_dy=-1),
+             dict(lying=1, eyes="closed", mouth=True, head_dy=-2), dict(eyes="open", head_dy=-1), dict()],
+}
 
 if __name__ == "__main__":
-    clips = {name: [frame(name, p) for p in phases] for name, phases in TRACKS.items()}
-    write_character("tater", clips, PALETTES, load_registry(), anchor_x=30.5,
-                    preview="--preview" in sys.argv)
+    write_character("tater", {n: [draw(**f) for f in fs] for n, fs in CLIPS.items()}, PALETTES, load_registry(),
+                    anchor_x=28.5, preview="--preview" in sys.argv)

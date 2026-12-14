@@ -53,3 +53,9 @@ Each new animal is drawn by its own `tools/<id>_art.py`, using `tools/pixelkit.p
 
 ## Art pass (2026-12-14, Claude)
 Redrawn: Gilly, Mochi, Bandit, Pudding, Noodle. Signature-motion pass: Bubbles (leap, flip, dive), Pebble (belly slide, spin). Remaining polish candidates: Sprout, Pebble's flippers, Tater, and Mochi's leg length.
+
+## Realistic pass (2026-12-14, Claude)
+Tater, Pudding, Pebble, Sprout, Bandit and Bubbles redrawn in the Zorro/Bruno realistic style via `tools/realkit.py`.
+
+## Next requested
+- **Cow:** swims, and jumps out of the water together with Bubbles. Needs a 16th roster slot (the grid is full at 15). See WORKLOG.

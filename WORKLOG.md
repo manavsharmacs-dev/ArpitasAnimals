@@ -119,3 +119,22 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 
 ## Open questions for Claude
 - Still simple, but fine for now: Sprout, Pebble's body (no flippers), Tater. Mochi's legs could be a touch shorter.
+
+## 2026-12-14 (Claude): realistic redesign of six companions
+- Manny asked for Tater, Pudding, Pebble, Sprout, Bandit and Bubbles to look more realistic but still cute, matching Zorro and Bruno (Olly and Quacky are fine).
+- Added `tools/realkit.py`, the Zorro/Bruno recipe: real silhouettes built from parts; a 3–4 tone ramp per part (light band on top, darker underside); subtle deterministic fur texture; one dark outline around the whole silhouette; small eyes with a single shine pixel. Every colour sits in a ramp, so skins stay exact colour maps.
+- Redrew all six on it, with the same clips and frame counts as the registry, and every skin re-authored:
+  - **Tater:** capybara. Barrel body, blocky head, blunt square snout, tiny ears, stocky legs; citrus hat accessory (berry in Strawberry); a little bird on his back for `social_perch`.
+  - **Pudding:** harbor seal. Torpedo body, dog-like muzzle, big eyes, ear hole (no flap), whisker pads, spots, clawed fore-flipper, hind flippers.
+  - **Pebble:** penguin. Upright, dark back and head, white front, flipper, beak, webbed feet; gold neck patch in Emperor (marker colour); belly slide tips onto his tummy.
+  - **Sprout:** frog. Bulging golden eyes on top of the head, eardrum, long mouth line, folded back leg, webbed feet, throat pouch that balloons on croak, back blotches, sprout accessory.
+  - **Bandit:** raccoon. Hunched back, grizzled fur, pointed snout, black mask with white brows and muzzle, white-rimmed ears, dark paws, banded tail.
+  - **Bubbles:** bottlenose dolphin. Melon and short beak, smile line, swept-back dorsal fin, flipper, flukes, countershading, smooth skin.
+- Site idle strips for Pebble, Pudding and Tater refreshed from the new art.
+- Tests: 59 passed, 0 failed. Gift site renders in Chromium at laptop and phone sizes with no errors.
+
+## Requested next (from Manny)
+- **A cow that swims around and jumps out of the water with the dolphin.** Needs:
+  - a registry entry (`tools/registry/characters.py`), using the aquatic controller like Bubbles and Gilly
+  - a joint-jump social behaviour (when Bubbles leaps, the cow sometimes leaps alongside)
+  - a 16th roster slot, because the select screen's 5×3 grid is full: grow the grid, or add paging/scrolling

@@ -2,12 +2,17 @@
  "cellW": 60,
  "cellH": 50,
  "groundY": 48,
- "anchorX": 30.5,
+ "anchorX": 26.5,
  "anims": {
   "idle": {
    "frames": 4,
    "seconds": 0.18,
    "loop": true
+  },
+  "blink": {
+   "frames": 3,
+   "seconds": 0.09,
+   "loop": false
   },
   "sleep": {
    "frames": 4,
@@ -32,11 +37,6 @@
   "pet_reaction": {
    "frames": 4,
    "seconds": 0.12,
-   "loop": false
-  },
-  "blink": {
-   "frames": 3,
-   "seconds": 0.09,
    "loop": false
   },
   "scoot": {
@@ -73,25 +73,34 @@
  "palettes": {
   "default": {},
   "harbor_gray": {
-   "#e6d3bc": "#9b9da8",
-   "#fff1dd": "#dedee5",
-   "#a98b82": "#686b78",
-   "#f7e5c8": "#f1eee4",
-   "#c19b91": "#7b7b8c"
+   "#a6927e": "#6f727e",
+   "#cbb79f": "#9799a5",
+   "#e0cfb8": "#b6b8c2",
+   "#efe2cf": "#cdcfd6",
+   "#8c7766": "#555866",
+   "#8a7564": "#5c5e6a",
+   "#a8917e": "#777a86",
+   "#f3e8d8": "#dcdde3"
   },
   "snow_white": {
-   "#e6d3bc": "#f2f0e8",
-   "#fff1dd": "#ffffff",
-   "#a98b82": "#c9d1d6",
-   "#f7e5c8": "#fffdf1",
-   "#c19b91": "#b9c5ca"
+   "#a6927e": "#c9c9c2",
+   "#cbb79f": "#e6e5de",
+   "#e0cfb8": "#f3f2ec",
+   "#efe2cf": "#fbfaf6",
+   "#8c7766": "#d4d8d8",
+   "#8a7564": "#b8bdbd",
+   "#a8917e": "#d0d4d4",
+   "#f3e8d8": "#ffffff"
   },
   "chocolate": {
-   "#e6d3bc": "#986f5c",
-   "#fff1dd": "#e0b99e",
-   "#a98b82": "#66483f",
-   "#f7e5c8": "#f3d0ad",
-   "#c19b91": "#795345"
+   "#a6927e": "#5f4234",
+   "#cbb79f": "#7e5a47",
+   "#e0cfb8": "#95705a",
+   "#efe2cf": "#a8826a",
+   "#8c7766": "#4a3328",
+   "#8a7564": "#4e3629",
+   "#a8917e": "#664737",
+   "#f3e8d8": "#c8a387"
   }
  }
 }

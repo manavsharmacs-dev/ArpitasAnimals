@@ -1,163 +1,167 @@
 #!/usr/bin/env python3
 """
-Bandit the raccoon (manual pp. 9-10), redrawn: chubby side view facing right on the shared grid.
-Signature features: black eye mask on a light face, round ears with light rims, big bushy ringed
-tail, dark "glove" paws. Climb stands up and reaches (the engine moves him up the screen edge).
-Rummage, carry and snack use drawn props only (no real files).
+Bandit the raccoon (manual pp. 9-10): realistic style like Zorro/Bruno, kept cute.
+Hunched back (rump higher than shoulders), grizzled grey fur, pointed snout, black mask with
+white brows and muzzle, white-rimmed ears, dark hand-like paws, bushy ringed tail.
+Climb stands up and reaches; rummage/carry/snack use drawn props only (no real files).
 
     python3 tools/bandit_art.py [--preview]
 """
 import sys
-from pixelkit import Canvas, ellipse_mask, interior, rgb, sparkle, heart, write_character, load_registry, GROUND
+from pixelkit import rgb, sparkle, heart, write_character, load_registry, GROUND
+from realkit import Figure, poly, ell, capsule, eye
 
-OUT = rgb("#2B2430")
-FUR = rgb("#8A8796")      # (skin-mapped)
-HI = rgb("#B9B3C0")       # face / light fur  (skin-mapped)
-SHD = rgb("#5F5A6C")      # far legs          (skin-mapped)
-CRM = rgb("#F1E4C7")      # muzzle / belly    (skin-mapped)
-MASK = rgb("#4B4658")     # mask, paws        (skin-mapped)
-PNK = rgb("#E9A5B3")
-EYE = rgb("#211A24")
-WHT = rgb("#FFFFFF")
-TAIL = rgb("#706B7D")     # tail rings        (skin-mapped)
-BOX = rgb("#C58955")
-BOXD = rgb("#8B5737")
-APPLE = rgb("#D85E69")
-LEAF = rgb("#62A85B")
-SOCK = rgb("#F2A7C3")     # a "found" sock popping out of the box
+OUT = rgb("#221c22")
+F0, F1, F2, F3 = rgb("#5e5a64"), rgb("#7e7a86"), rgb("#9c98a3"), rgb("#b9b5bf")   # grizzled fur
+MK = rgb("#26222a")                                                             # mask, rings, paws
+WH0, WH1 = rgb("#d8d4d6"), rgb("#f2eff0")                                       # brows, muzzle, ear rims
+LG0, LG1 = rgb("#3a3640"), rgb("#4c4852")                                       # lower legs
+EYE, SHINE = rgb("#0c0a0e"), rgb("#ffffff")
+NOSE = rgb("#141014")
+BOX, BOXD, BOXL = rgb("#c58955"), rgb("#8b5737"), rgb("#ddb07a")
+APPLE, LEAF, SOCK = rgb("#d85e69"), rgb("#62a85b"), rgb("#f2a7c3")
+
+
+def m(c):
+    return "#%02x%02x%02x" % c[:3]
+
 
 PALETTES = {
     "default": {},
-    "cinnamon": {"#8a8796": "#b27862", "#b9b3c0": "#d8a18a", "#5f5a6c": "#824c3c", "#4b4658": "#653b35", "#706b7d": "#945746", "#f1e4c7": "#ffe6be"},
-    "albino": {"#8a8796": "#eee8e6", "#b9b3c0": "#fffafa", "#5f5a6c": "#cbbec2", "#4b4658": "#b7a1aa", "#706b7d": "#d7c8ca", "#f1e4c7": "#fff4db", "#e9a5b3": "#f19aa8"},
-    "midnight": {"#8a8796": "#3f3a58", "#b9b3c0": "#655d82", "#5f5a6c": "#28253e", "#4b4658": "#211d35", "#706b7d": "#36304d", "#f1e4c7": "#d8d0e1", "#e9a5b3": "#d58aa9"},
+    "cinnamon": {m(F0): "#7a4632", m(F1): "#9c5e42", m(F2): "#b87654", m(F3): "#cf9270", m(MK): "#4a2a20",
+                 m(LG0): "#5a3426", m(LG1): "#6e4232", m(WH0): "#ecd8c0", m(WH1): "#fff0dc"},
+    "albino": {m(F0): "#cfc6c6", m(F1): "#e2dbda", m(F2): "#efe9e8", m(F3): "#f8f4f3", m(MK): "#e6b4bc",
+               m(LG0): "#d8c4c4", m(LG1): "#e4d4d4", m(EYE): "#b0404e", m(NOSE): "#d88a96"},
+    "midnight": {m(F0): "#2a2638", m(F1): "#3c3650", m(F2): "#4e4766", m(F3): "#62597c", m(MK): "#14121c",
+                 m(LG0): "#1e1a28", m(LG1): "#2a2536", m(WH0): "#b4a8d0", m(WH1): "#cfc4e6"},
 }
 
-# Quadruped poses (feet on GROUND) and upright poses.
-POSES = {
-    'stand':  dict(body=(25, 39, 11, 7), head=(41, 31), legs=[(17, 0), (32, 0)], tail=(0, 0), up=False),
-    'step1':  dict(body=(25, 39, 11, 7), head=(41, 31), legs=[(16, 1), (34, 0)], tail=(0, -1), up=False),
-    'step2':  dict(body=(25, 39, 11, 7), head=(41, 31), legs=[(18, 0), (31, 1)], tail=(0, 1), up=False),
-    'low1':   dict(body=(25, 41, 12, 6), head=(42, 35), legs=[(14, 1), (36, 1)], tail=(-1, 0), up=False),
-    'low2':   dict(body=(25, 41, 12, 6), head=(42, 36), legs=[(20, 0), (30, 0)], tail=(-1, 1), up=False),
-    'dig':    dict(body=(23, 38, 11, 7), head=(39, 40), legs=[(16, 0), (32, 0)], tail=(1, -1), up=False),
-    'situp':  dict(body=(27, 36, 8, 10), head=(30, 22), legs=[], tail=(0, 0), up=True),
-    'climb1': dict(body=(27, 34, 7, 11), head=(28, 20), legs=[], tail=(0, 1), up=True, arms='left'),
-    'climb2': dict(body=(27, 33, 7, 11), head=(28, 19), legs=[], tail=(0, -1), up=True, arms='right'),
-}
+FUR = [F0, F1, F2, F3]
+LEGS = [LG0, LG1, LG1]
+WHITE = [WH0, WH1, WH1]
 
 
-def draw(p='stand', dy=0, eyes='open', prop=None, mouth=False, arms=None, extra=None):
-    P = POSES[p]
-    cv = Canvas()
-    bx, by, bw, bh = P['body']
-    by += dy
-    hx, hy = P['head']
-    hy += dy
-    up = P['up']
-
-    # ---- bushy ringed tail (behind) ----
-    tx0, ty0 = (bx - bw + 1, by - 1) if not up else (bx - 5, by + 6)
-    wag_x, wag_y = P['tail']
-    tail = set()
-    centres = []
-    for i in range(9):
-        t = i / 8.0
-        if up:
-            cx, cy = tx0 - 3 - i * 1.2 + wag_y * t, ty0 + 2 - i * 0.2
+def tail(fig, base, upright=False, wag=0):
+    """Bushy tail with dark rings: a chain of discs from the rump."""
+    bx, by = base
+    discs = []
+    for i in range(10):
+        t = i / 9
+        if upright:
+            x, y = bx - 2 - i * 1.3, by + 1 - i * 0.15 + wag * t
         else:
-            cx, cy = tx0 - 2 - i * 1.4 + wag_x * t, ty0 - 1 - i * 1.0 + wag_y * t * 2
-        centres.append((cx, cy))
-        tail |= ellipse_mask(cx, cy, 3.2 - t * 0.8, 3.2 - t * 0.8)
-    cv.fill(tail, FUR, OUT)
-    tin = interior(tail)
-    for (x, y) in tin:                               # alternating dark rings along the tail
-        i = min(range(len(centres)), key=lambda k: (centres[k][0] - x) ** 2 + (centres[k][1] - y) ** 2)
-        if i in (2, 3, 6, 7) or i == 8:
-            cv.set(x, y, MASK)
+            x, y = bx - 1 - i * 1.25, by + 1 + i * 0.55 - wag * t * 2 - t * t * 3
+        discs.append((x, y, 3.3 - t * 1.1))
+    allm = set()
+    for (x, y, r) in discs:
+        allm |= ell(x, y, r, r)
+    fig.add(allm, FUR, light=0.25, dark=0.7, tex=0.08, seed=21)
+    # rings: narrow dark bands across the tail, plus a dark tip
+    for i, (x, y, r) in enumerate(discs):
+        if i in (2, 4, 6, 8):
+            band = {(px, py) for (px, py) in allm if abs(px - x) <= 0.6}
+            fig.add(band, [MK, MK, MK], flat=True, tex=0)
+    tx, ty, tr = discs[-1]
+    fig.add(ell(tx, ty, tr, tr) & allm, [MK, MK, MK], flat=True, tex=0)
 
-    # ---- legs ----
-    def leg(x, lift, color, top):
-        foot = GROUND - lift
-        for y in range(top, foot + 1):
-            for d in range(4):
-                edge = d in (0, 3) or y == foot
-                cv.set(x + d, y, OUT if edge else (MASK if y >= foot - 2 else color))
-    if not up:
-        for (x, lift) in P['legs']:
-            leg(x + 2, lift, SHD, by + 2)
 
-    # ---- body ----
-    body = ellipse_mask(bx + 0.5, by + 0.5, bw, bh)
-    if up:   # hind feet under an upright body
-        by = GROUND - 2 - bh + (by - P['body'][1])
-        cv.pattern(bx - 6, GROUND - 3, ['OOOOO', 'OMMMO', 'OMMMO', 'OOOOO'], {'O': OUT, 'M': MASK})
-        cv.pattern(bx + 2, GROUND - 3, ['OOOOO', 'OMMMO', 'OMMMO', 'OOOOO'], {'O': OUT, 'M': MASK})
-    cv.fill(body, FUR, OUT)
-    bin_ = interior(body)
-    for (x, y) in ellipse_mask(bx + (2 if not up else 1), by + (3 if not up else 1), bw - 4, bh - 3) & bin_:
-        if (not up and y >= by + 2) or up:
-            cv.set(x, y, CRM)
-    if not up:
-        for (x, lift) in P['legs']:
-            leg(x, lift, FUR, by + 2)
+def head(fig, hx, hy, eyes="open", mouth=False, look_down=False):
+    """Raccoon head facing right: rounded skull, pointed snout, mask, brows, ears."""
+    skull = ell(hx + 0.5, hy + 0.5, 5.5, 5)
+    snout = poly([(hx + 2, hy - 1), (hx + 10, hy + 2.5), (hx + 10, hy + 4), (hx + 2, hy + 5)])
+    ears = ell(hx - 2.5, hy - 4.5, 2, 2.2) | ell(hx + 1.5, hy - 5, 2, 2.2)
+    fig.add(ears, FUR, light=0.0, dark=0.5, tex=0, seed=31, rim=WH1)
+    fig.add(skull, FUR, light=0.3, dark=0.75, tex=0.07, seed=33)
+    fig.add(snout, WHITE, light=0.3, dark=0.8, tex=0, seed=35)
+    # mask: dark band through the eyes, tapering onto the snout
+    mask = poly([(hx - 4, hy - 1), (hx + 2, hy - 1.5), (hx + 6, hy + 0.5), (hx + 6, hy + 2.5), (hx + 1, hy + 3), (hx - 4, hy + 2)])
+    fig.add(mask & (skull | snout), [MK, MK, MK], flat=True, tex=0)
+    # white brow above the mask
+    brow = poly([(hx - 3, hy - 3), (hx + 3, hy - 3.2), (hx + 5, hy - 1.5), (hx - 3, hy - 1.5)])
+    fig.add(brow & skull, WHITE, flat=True, tex=0)
+    # eye inside the mask (shine shows it), nose at the snout tip
+    if eyes == "closed":
+        fig.dot(hx + 2, hy + 1, WH0); fig.dot(hx + 3, hy + 1, WH0)
+    elif eyes == "happy":
+        fig.dot(hx + 2, hy + 1, WH1); fig.dot(hx + 3, hy + 0, WH1); fig.dot(hx + 4, hy + 1, WH1)
+    else:
+        fig.dot(hx + 2, hy + 0, EYE); fig.dot(hx + 3, hy + 0, EYE); fig.dot(hx + 2, hy + 1, EYE); fig.dot(hx + 3, hy + 1, EYE)
+        fig.dot(hx + 3, hy + 0, SHINE)
+        if eyes == "wide":
+            fig.dot(hx + 2, hy - 1, EYE); fig.dot(hx + 3, hy - 1, EYE)
+    fig.dot(hx + 10, hy + 2, NOSE); fig.dot(hx + 10, hy + 3, NOSE); fig.dot(hx + 9, hy + 2, NOSE)
+    if mouth:
+        fig.dot(hx + 7, hy + 5, rgb("#c06070")); fig.dot(hx + 8, hy + 5, rgb("#c06070"))
 
-    # ---- props behind the head ----
-    if prop == 'box' and p == 'dig':
-        cv.pattern(41, 37, ["OOOOOOOOOOOO", "OBBBBBBBBBBO", "OBDBBBBBBDBO", "OBBBBBBBBBBO", "OBDBBBBBBDBO", "OBBBBBBBBBBO", "OBBBBBBBBBBO", "OBBBBBBBBBBO", "OOOOOOOOOOOO"],
-                   {'O': OUT, 'B': BOX, 'D': BOXD})
 
-    # ---- head ----
-    head = ellipse_mask(hx + 0.5, hy + 0.5, 8, 7)
-    ear = ['.OOO.', 'OHHHO', 'OFFFO']
-    cv.pattern(hx - 7, hy - 8, ear, {'O': OUT, 'H': HI, 'F': FUR})
-    cv.pattern(hx + 1, hy - 8, ear, {'O': OUT, 'H': HI, 'F': FUR})
-    cv.fill(head, FUR, OUT)
-    hin = interior(head)
-    # light face, then the dark bandit mask band across the eyes
-    for (x, y) in hin:
-        if y >= hy - 3:
-            cv.set(x, y, HI)
-    cv.pattern(hx - 1, hy - 6, ['M', 'M'], {'M': MASK}, clip=hin)                      # forehead stripe
-    cv.pattern(hx - 6, hy - 2, ['MMMM..MMMMMM', 'MMMMMMMMMMMM', '.MMM....MMM.'], {'M': MASK}, clip=hin)
-    cv.pattern(hx + 2, hy + 2, ['.CCCCCC', 'CCCCCCC', '.CCCCC.'], {'C': CRM}, clip=hin)  # muzzle
-    if eyes in ('open', 'wide', 'sly'):
-        e = {'open': ['WE', 'EE'], 'wide': ['WEE', 'EEE'], 'sly': ['EE', 'WE']}[eyes]
-        cv.pattern(hx + 3, hy - 2, e, {'E': EYE, 'W': WHT}, clip=hin)
-        cv.pattern(hx - 3, hy - 2, ['WE', 'EE'] if eyes != 'sly' else ['EE', 'WE'], {'E': EYE, 'W': WHT}, clip=hin)
-    elif eyes == 'closed':
-        cv.pattern(hx + 3, hy - 1, ['WW'], {'W': HI}, clip=hin)
-        cv.pattern(hx - 3, hy - 1, ['WW'], {'W': HI}, clip=hin)
-    elif eyes == 'happy':
-        cv.pattern(hx + 3, hy - 2, ['.W.', 'W.W'], {'W': WHT}, clip=hin)
-        cv.pattern(hx - 3, hy - 2, ['.W', 'W.'], {'W': WHT}, clip=hin)
-    cv.pattern(hx + 7, hy + 1, ['EE', 'EE'], {'E': EYE})                               # nose
-    cv.pattern(hx + 4, hy + 4, ['E.E', '.E.'] if not mouth else ['EEE', 'EPE'], {'E': EYE, 'P': PNK}, clip=hin)
-    cv.pattern(hx - 5, hy + 2, ['P'], {'P': PNK}, clip=hin)
+def quad(fig, step=None, low=0, head_dy=0, eyes="open", mouth=False, wag=0, box_on_back=False):
+    """On all fours, facing right. step: 0..7 walk phase; low: crouch (scurry / rummage)."""
+    g = GROUND
+    sw = [0, 1, 2, 1, 0, -1, -2, -1][step] if step is not None else 0
+    rump_y = 31 + low
+    sh_y = 37 + low
+    # far legs (darker)
+    for (x0, s) in ((16, -sw), (34, sw)):
+        fig.add(poly([(x0 + 2, sh_y + 2), (x0 + 5, sh_y + 2), (x0 + 5 + s * 0.5, g), (x0 + 2 + s * 0.5, g)]), LEGS, light=0, dark=0.8, tex=0, seed=41)
+    tail(fig, (11, rump_y + 2), wag=wag)
+    # body: hunched (rump higher than the shoulders)
+    body = ell(18.5, rump_y + 4.5, 8.5, 7) | ell(29, sh_y + 3.5, 8, 5.5) | poly([(14, rump_y - 1), (30, sh_y - 1.5), (34, sh_y + 7), (14, rump_y + 10)])
+    fig.add(body, FUR, light=0.22, dark=0.72, tex=0.13, seed=43)
+    # near legs with dark hand-like paws
+    for (x0, s) in ((14, sw), (32, -sw)):
+        leg = poly([(x0, sh_y + 3), (x0 + 4, sh_y + 3), (x0 + 4 + s * 0.5, g), (x0 + s * 0.5, g)])
+        fig.add(leg, LEGS, light=0, dark=0.85, tex=0.04, seed=45, rim=OUT)
+        fig.add(poly([(x0 + s * 0.5 - 0.5, g - 1), (x0 + 5 + s * 0.5, g - 1), (x0 + 5.5 + s * 0.5, g + 0.5), (x0 - 0.5 + s * 0.5, g + 0.5)]), [MK, MK, MK], flat=True, tex=0)
+    head(fig, 38, 34 + low + head_dy, eyes=eyes, mouth=mouth)
+    neck = poly([(33, sh_y - 1), (38, 32 + low + head_dy), (40, 38 + low + head_dy), (34, sh_y + 6)])
+    fig.add(neck, FUR, light=0.2, dark=0.75, tex=0.1, seed=47)
+    head(fig, 38, 34 + low + head_dy, eyes=eyes, mouth=mouth)
 
-    # ---- arms (upright poses): dark glove paws ----
-    which = arms or P.get('arms')
-    if up:
-        reach = ['.OOO.', 'OMMMO', 'OMMMO', 'OFFFO', 'OFFFO', 'OFFFO', 'OFFFO', 'OFFFO', '.OFO.']
-        bent = ['OOOOO', 'OFFMO', 'OOOOO']
-        if which == 'left':
-            cv.pattern(hx + 6, hy - 9, reach, {'O': OUT, 'M': MASK, 'F': FUR})
-            cv.pattern(hx + 4, hy + 9, bent, {'O': OUT, 'F': FUR, 'M': MASK})
-        elif which == 'right':
-            cv.pattern(hx - 9, hy - 9, reach, {'O': OUT, 'M': MASK, 'F': FUR})
-            cv.pattern(hx + 4, hy + 7, bent, {'O': OUT, 'F': FUR, 'M': MASK})
-        else:   # paws held together in front (peek / snack)
-            cv.pattern(hx + 5, hy + 9, ['OOOO', 'OMMO', 'OOOO'], {'O': OUT, 'M': MASK})
 
-    # ---- props in front ----
-    if prop == 'apple':
-        cv.pattern(hx + 7, hy + 5, ['..L.', '.AAA', 'AAWA', 'AAAA', '.AA.'], {'A': APPLE, 'L': LEAF, 'W': WHT})
-    if prop == 'bitten':
-        cv.pattern(hx + 7, hy + 5, ['..L.', '.AA.', 'AAW.', 'AAA.', '.AA.'], {'A': APPLE, 'L': LEAF, 'W': WHT})
-    if prop == 'box' and p != 'dig':      # carried on his back
-        cv.pattern(bx - 6, by - bh - 6, ["OOOOOOOOOO", "OBBBBBBBBO", "OBDBBBBDBO", "OBBBBBBBBO", "OOOOOOOOOO"], {'O': OUT, 'B': BOX, 'D': BOXD})
-    if prop == 'sock':
-        cv.pattern(45, 30, ['.SS', 'SSS', 'SS.', 'S..'], {'S': SOCK})
+def upright(fig, reach=None, eyes="open", mouth=False, paws="front", wag=0, dy=0):
+    """Standing on hind legs (climb / peek / snack). reach: 'left' or 'right' arm up."""
+    g = GROUND + dy
+    tail(fig, (22, g - 3), upright=True, wag=wag)
+    fig.add(poly([(23, g - 4), (28, g - 4), (29, g + 0.5), (22, g + 0.5)]), LEGS, light=0, tex=0)       # haunches/feet
+    body = ell(27.5, g - 11.5, 6.5, 10) | ell(28.5, g - 19, 5, 6)
+    fig.add(body, FUR, light=0.18, dark=0.8, tex=0.13, seed=51)
+    belly = ell(30, g - 10, 3.5, 7.5) & body
+    fig.add(belly, [F2, F3, F3], light=0, dark=0.9, tex=0.05, seed=53)
+    hx, hy = 28, g - 27
+    head(fig, hx, hy, eyes=eyes, mouth=mouth)
+    # arms with dark hands
+    if reach in ("left", "right"):
+        ax = 30 if reach == "left" else 25
+        arm = capsule(ax, g - 20, ax + (2 if reach == "left" else -1), g - 33, 1.6, 1.3)
+        fig.add(arm, FUR, light=0.1, dark=0.8, tex=0.05, seed=55, rim=OUT)
+        fig.add(ell(ax + (2 if reach == "left" else -1), g - 34, 1.6, 1.6), [MK, MK, MK], flat=True, tex=0)
+        other = capsule(31, g - 18, 34, g - 13, 1.4, 1.2)
+        fig.add(other, FUR, light=0.1, dark=0.8, tex=0, seed=57, rim=OUT)
+        fig.add(ell(34.5, g - 12.5, 1.4, 1.4), [MK, MK, MK], flat=True, tex=0)
+    else:
+        arm = capsule(31, g - 19, 35, g - 15, 1.5, 1.3)
+        fig.add(arm, FUR, light=0.1, dark=0.8, tex=0.04, seed=55, rim=OUT)
+        fig.add(ell(35.5, g - 14.5, 1.6, 1.5), [MK, MK, MK], flat=True, tex=0)
+
+
+def draw(pose="quad", prop=None, extra=None, **kw):
+    fig = Figure(OUT)
+    if pose == "quad":
+        quad(fig, **kw)
+    else:
+        upright(fig, **kw)
+    cv = fig.paint()
+    if prop == "box":           # head-first in a cardboard box (drawn in front of his head)
+        cv.pattern(41, 36, ["OOOOOOOOOOOO", "OLLLLLLLLLLO", "OBBBBBBBBBBO", "OBDBBBBBBDBO", "OBBBBBBBBBBO", "OBDBBBBBBDBO", "OBBBBBBBBBBO", "OBBBBBBBBBBO", "OBBBBBBBBBBO", "OOOOOOOOOOOO"],
+                   {"O": OUT, "B": BOX, "D": BOXD, "L": BOXL})
+    if prop == "carry":         # box carried on his back
+        cv.pattern(15, 25, ["OOOOOOOOOO", "OLLLLLLLLO", "OBBBBBBBBO", "OBDBBBBDBO", "OOOOOOOOOO"], {"O": OUT, "B": BOX, "D": BOXD, "L": BOXL})
+    if prop == "apple":
+        cv.pattern(35, 30, ["..L.", ".AAA", "AAWA", "AAAA", ".AA."], {"A": APPLE, "L": LEAF, "W": rgb("#ffffff")})
+    if prop == "bitten":
+        cv.pattern(35, 30, ["..L.", ".AA.", "AAW.", "AAA.", ".AA."], {"A": APPLE, "L": LEAF, "W": rgb("#ffffff")})
+    if prop == "sock":
+        cv.pattern(36, 9, [".SS", "SSS", "SS.", "S.."], {"S": SOCK})
     if extra:
         extra(cv)
     return cv.image()
@@ -166,38 +170,36 @@ def draw(p='stand', dy=0, eyes='open', prop=None, mouth=False, arms=None, extra=
 def zz(n):
     def f(cv):
         for i in range(n):
-            cv.pattern(48 + i * 4, 24 - i * 5, ['ZZZ', '.Z.', 'ZZZ'], {'Z': rgb('#6A5A9A')})
+            cv.pattern(46 + i * 4, 24 - i * 5, ["ZZZ", ".Z.", "ZZZ"], {"Z": rgb("#6a5a9a")})
     return f
 
 
 def bang(cv):
-    cv.pattern(52, 14, ['OO', 'OO', 'OO', '..', 'OO'], {'O': OUT})
+    cv.pattern(50, 16, ["OO", "OO", "OO", "..", "OO"], {"O": OUT})
 
 
 CLIPS = {
-    "idle": [dict(), dict(eyes='sly'), dict(), dict(eyes='sly')],
-    "sleep": [dict(p='low2', eyes='closed', extra=zz(1)), dict(p='low2', eyes='closed', extra=zz(2)), dict(p='low2', eyes='closed', extra=zz(3)), dict(p='low2', eyes='closed', extra=zz(2))],
-    "happy": [dict(p='situp', eyes='happy', extra=lambda cv: sparkle(cv, 44, 10)), dict(p='situp', eyes='happy', dy=-2), dict(p='situp', eyes='happy', extra=lambda cv: sparkle(cv, 20, 12)),
-              dict(p='situp', eyes='happy', dy=-2), dict(p='situp', eyes='happy'), dict(eyes='happy')],
-    "curious": [dict(eyes='wide'), dict(p='situp', eyes='wide', extra=bang), dict(p='situp', eyes='wide', extra=bang), dict(eyes='wide')],
-    "startled": [dict(eyes='wide', extra=bang), dict(p='situp', eyes='wide', dy=-2), dict(p='situp', eyes='wide'), dict(eyes='wide')],
-    "pet_reaction": [dict(p='situp', eyes='happy', extra=lambda cv: heart(cv, 40, 6)), dict(p='situp', eyes='happy', extra=lambda cv: heart(cv, 42, 4)),
-                     dict(p='situp', eyes='happy', extra=lambda cv: heart(cv, 44, 2)), dict(p='situp', eyes='happy')],
-    "blink": [dict(eyes='sly'), dict(eyes='closed'), dict(eyes='sly')],
-    "scurry": [dict(p='low1'), dict(p='low2', dy=-1), dict(p='low1'), dict(p='low2', dy=-1),
-               dict(p='low1'), dict(p='low2', dy=-1), dict(p='low1'), dict(p='low2', dy=-1)],
-    "climb": [dict(p='climb1'), dict(p='climb1', dy=-1), dict(p='climb2'), dict(p='climb2', dy=-1),
-              dict(p='climb1'), dict(p='climb1', dy=-1), dict(p='climb2'), dict(p='climb2', dy=-1)],
-    "peek": [dict(p='low2', eyes='closed'), dict(p='low2', eyes='sly'), dict(p='situp', eyes='wide'), dict(p='situp', eyes='sly')],
-    "rummage": [dict(p='dig', prop='box'), dict(p='dig', prop='box', dy=1), dict(p='dig', prop='box'), dict(p='dig', prop='box', dy=1, extra=bang),
-                dict(p='situp', eyes='happy', prop='sock'), dict(p='situp', eyes='sly', prop='sock'), dict(p='dig', prop='box'), dict(p='dig', prop='box', dy=1)],
-    "carry": [dict(p='step1', prop='box', eyes='sly'), dict(p='stand', prop='box', dy=-1, eyes='sly'), dict(p='step2', prop='box', eyes='sly'),
-              dict(p='stand', prop='box', eyes='sly'), dict(p='step1', prop='box', eyes='sly'), dict(p='stand', prop='box', dy=-1, eyes='sly')],
-    "snack": [dict(p='situp', prop='apple', eyes='wide'), dict(p='situp', prop='apple', mouth=True), dict(p='situp', prop='bitten', eyes='happy'),
-              dict(p='situp', prop='bitten', mouth=True), dict(p='situp', prop='bitten', eyes='happy'), dict(p='situp', eyes='happy')],
+    "idle": [dict(), dict(wag=1), dict(head_dy=1), dict(wag=-1)],
+    "blink": [dict(eyes="closed"), dict(eyes="closed"), dict()],
+    "sleep": [dict(low=4, head_dy=3, eyes="closed", extra=zz(1)), dict(low=4, head_dy=3, eyes="closed", extra=zz(2)),
+              dict(low=4, head_dy=3, eyes="closed", extra=zz(3)), dict(low=4, head_dy=3, eyes="closed", extra=zz(2))],
+    "happy": [dict(pose="up", eyes="happy", extra=lambda c: sparkle(c, 42, 12)), dict(pose="up", eyes="happy", dy=-2, mouth=True), dict(pose="up", eyes="happy", wag=1, extra=lambda c: sparkle(c, 16, 14)),
+              dict(pose="up", eyes="happy", dy=-2, mouth=True), dict(pose="up", eyes="happy"), dict(eyes="happy")],
+    "curious": [dict(eyes="wide"), dict(pose="up", eyes="wide", extra=bang), dict(pose="up", eyes="wide", extra=bang), dict(eyes="wide")],
+    "startled": [dict(eyes="wide", extra=bang), dict(pose="up", eyes="wide", dy=-2), dict(pose="up", eyes="wide"), dict(eyes="wide")],
+    "pet_reaction": [dict(pose="up", eyes="happy", extra=lambda c: heart(c, 38, 6)), dict(pose="up", eyes="happy", extra=lambda c: heart(c, 40, 4)),
+                     dict(pose="up", eyes="happy", wag=1, extra=lambda c: heart(c, 42, 2)), dict(pose="up", eyes="happy")],
+    "scurry": [dict(step=i, low=2, wag=(1 if i % 2 else -1)) for i in range(8)],
+    "climb": [dict(pose="up", reach="left"), dict(pose="up", reach="left", dy=-1), dict(pose="up", reach="right"), dict(pose="up", reach="right", dy=-1),
+              dict(pose="up", reach="left"), dict(pose="up", reach="left", dy=-1), dict(pose="up", reach="right"), dict(pose="up", reach="right", dy=-1)],
+    "peek": [dict(low=4, head_dy=2, eyes="closed"), dict(low=3, head_dy=1), dict(pose="up", eyes="wide"), dict(pose="up")],
+    "rummage": [dict(low=2, head_dy=3, prop="box"), dict(low=2, head_dy=4, prop="box", wag=1), dict(low=2, head_dy=3, prop="box", wag=-1), dict(low=2, head_dy=4, prop="box", extra=bang),
+                dict(pose="up", eyes="happy", prop="sock"), dict(pose="up", prop="sock", mouth=True), dict(low=2, head_dy=3, prop="box"), dict(low=2, head_dy=4, prop="box", wag=1)],
+    "carry": [dict(step=i, prop="carry") for i in (0, 1, 2, 4, 5, 6)],
+    "snack": [dict(pose="up", prop="apple", eyes="wide"), dict(pose="up", prop="apple", mouth=True), dict(pose="up", prop="bitten", eyes="happy"),
+              dict(pose="up", prop="bitten", mouth=True), dict(pose="up", prop="bitten", eyes="happy"), dict(pose="up", eyes="happy")],
 }
 
-
 if __name__ == "__main__":
-    clips = {name: [draw(**dict(frame)) for frame in frames] for name, frames in CLIPS.items()}
-    write_character("bandit", clips, PALETTES, load_registry(), anchor_x=30.5, preview="--preview" in sys.argv)
+    clips = {n: [draw(**dict(f)) for f in fs] for n, fs in CLIPS.items()}
+    write_character("bandit", clips, PALETTES, load_registry(), anchor_x=27.5, preview="--preview" in sys.argv)
