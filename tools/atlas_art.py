@@ -33,6 +33,37 @@ BD = (38, 64, 118, 255)    # book cover shadow / outline
 PG = (250, 246, 234, 255)  # pages
 
 
+def rgb_hex(c):
+    """Return the six-digit colour form consumed by SpriteLibrary."""
+    return "#{:02X}{:02X}{:02X}".format(c[0], c[1], c[2])
+
+
+# Atlas predates the registry skin system, but his existing pixels already use
+# named flat colours. Recolouring those exact colours keeps every animation's
+# geometry, timing and anchors identical across skins.
+PALETTES = {
+    "default": {},
+    "snowy": {
+        rgb_hex(O): "#4A4F5A", rgb_hex(D): "#737A88", rgb_hex(B): "#BFC6D2",
+        rgb_hex(L): "#E3E7ED", rgb_hex(C): "#FFF7E8", rgb_hex(P): "#F3A9B8",
+        rgb_hex(K): "#6B526B", rgb_hex(F): "#8A6A55", rgb_hex(BL): "#6C83B0",
+        rgb_hex(BD): "#4D6088",
+    },
+    "midnight": {
+        rgb_hex(O): "#241C2B", rgb_hex(D): "#392C4A", rgb_hex(B): "#4D3D69",
+        rgb_hex(L): "#75618E", rgb_hex(C): "#DED7E9", rgb_hex(P): "#E09AAE",
+        rgb_hex(K): "#8B5E76", rgb_hex(F): "#65495B", rgb_hex(BL): "#5F4B85",
+        rgb_hex(BD): "#342A52",
+    },
+    "sakura": {
+        rgb_hex(O): "#4A2930", rgb_hex(D): "#7B4A58", rgb_hex(B): "#B76C83",
+        rgb_hex(L): "#E8A6AB", rgb_hex(C): "#FFF0D0", rgb_hex(P): "#FFB0B8",
+        rgb_hex(K): "#8A5660", rgb_hex(F): "#A9736A", rgb_hex(BL): "#8A6F9E",
+        rgb_hex(BD): "#5E4C70",
+    },
+}
+
+
 class Canvas:
     def __init__(self):
         self.px = [[T] * CELL_W for _ in range(CELL_H)]
@@ -300,7 +331,8 @@ def main():
     root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "App", "Art")
     out_dir = os.path.join(root, "atlas")
     os.makedirs(out_dir, exist_ok=True)
-    meta = {"cellW": CELL_W, "cellH": CELL_H, "groundY": GROUND, "anchorX": CX - 0.5, "anims": {}}
+    meta = {"cellW": CELL_W, "cellH": CELL_H, "groundY": GROUND, "anchorX": CX - 0.5,
+            "palettes": PALETTES, "anims": {}}
     sheets = []
     for name, (spf, frames) in CLIPS.items():
         imgs = [frame(**dict(f)) for f in frames]

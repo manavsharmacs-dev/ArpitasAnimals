@@ -180,6 +180,34 @@ namespace ArpitaTests
         }
 
         [Test]
+        public static void AtlasArtHasEveryRegistryClipAndPalette()
+        {
+            CompanionSpec spec = Registry.Find("atlas");
+            string dir = null;
+            string d = AppContext.BaseDirectory;
+            for (int i = 0; i < 8 && d != null; i++, d = Path.GetDirectoryName(d))
+            {
+                string p = Path.Combine(d, "src", "App", "Art");
+                if (Directory.Exists(p)) { dir = p; break; }
+            }
+            Assert.True(dir != null, "src/App/Art");
+            var meta = Json.Obj(Json.Parse(File.ReadAllText(Path.Combine(dir, "atlas.json"))));
+            Assert.Equal(60, (int)Json.Num(Json.Get(meta, "cellW")).Value);
+            Assert.Equal(50, (int)Json.Num(Json.Get(meta, "cellH")).Value);
+            var anims = Json.Obj(Json.Get(meta, "anims"));
+            foreach (var a in spec.Animations)
+            {
+                Assert.True(anims.ContainsKey(a.Key), "no art for " + a.Key);
+                Assert.Equal(a.Value.Frames, (int)Json.Num(Json.Get(Json.Obj(anims[a.Key]), "frames")).Value, a.Key);
+                byte[] png = File.ReadAllBytes(Path.Combine(dir, "atlas", a.Key + ".png"));
+                Assert.Equal(60 * a.Value.Frames, (png[16] << 24) | (png[17] << 16) | (png[18] << 8) | png[19], a.Key + " strip width");
+                Assert.Equal(50, (png[20] << 24) | (png[21] << 16) | (png[22] << 8) | png[23], a.Key + " strip height");
+            }
+            var palettes = Json.Obj(Json.Get(meta, "palettes"));
+            foreach (string skin in spec.Skins) Assert.True(palettes.ContainsKey(skin), "no palette for " + skin);
+        }
+
+        [Test]
         public static void GlidesInLandsAndStaysOnScreen()
         {
             var atlas = Make(600);

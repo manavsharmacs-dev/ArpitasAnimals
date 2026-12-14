@@ -93,6 +93,11 @@ CHARACTERS = {
 #   actions: extra buttons in the animal's control panel -> graph state.
 # ---------------------------------------------------------------------------------------------
 EXTENSIONS = {
+    # Atlas keeps his hand-written flight/perching controller. This flag only
+    # exposes the registry skins and Look picker; deliberately no app/graph.
+    "atlas": {
+        "implemented": True,
+    },
     "sheldon": {
         "implemented": True,
         "app": {

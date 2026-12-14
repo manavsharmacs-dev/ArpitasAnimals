@@ -101,7 +101,7 @@
    "three_quarter_front",
    "three_quarter_back"
   ],
-  "implemented": false
+  "implemented": true
  },
  "sheldon": {
   "name": "Sheldon",

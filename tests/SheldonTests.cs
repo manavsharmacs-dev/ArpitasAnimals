@@ -54,6 +54,18 @@ namespace ArpitaTests
             st.SettingsFor("sheldon")[Panels.SkinSetting] = "Rainbow";   // unknown → default
             Assert.Equal("default", Panels.SkinOf(st, "sheldon"));
         }
+
+        [Test]
+        public static void AtlasUsesHandWrittenControllerWithRegistrySkins()
+        {
+            CompanionSpec atlas = Registry.Find("atlas");
+            Assert.True(atlas.Implemented);
+            Assert.True(atlas.HasSkins);
+            Assert.True(atlas.Graph == null, "Atlas must keep AtlasPet");
+            Assert.Equal(4, atlas.Skins.Count);
+            Assert.True(Panels.For(Roster.Find("atlas")).Any(i => i.Key == Panels.SkinSetting));
+            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon", string.Join(",", Roster.All.Select(p => p.Id)));
+        }
     }
 
     public static class SheldonTests
