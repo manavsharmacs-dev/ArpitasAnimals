@@ -100,6 +100,7 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Completed Tater with calm ground wandering, lounge/social-perch states, nibble/wake actions, four skins and screenshot coverage.
 - Added original pixel art for all 38 final-companion clips, embedded-resource wiring, roster chip colors, final roster slots and regression coverage.
 - Validation: generated `/tmp/pebble_preview.png`, `/tmp/pudding_preview.png`, and `/tmp/tater_preview.png`; registry/art parity and `git diff --check` passed. Local .NET validation passed 59 tests with 0 failures using the repository-compatible .NET 8 SDK. GitHub Actions validation is still required for the Windows build, screenshots, smoke test, and Pages deployment.
+- Remote validation: GitHub Actions run `49241277342` passed 59 tests, 0 failures, built the Windows application, rendered all screenshots, passed the 20-second smoke test and deployed GitHub Pages.
 
 ## Open questions for Claude
 - Pebble, Pudding and Tater are ready for the Windows CI gate. Tater's future companion back anchor remains metadata work for a later riding feature.
