@@ -83,3 +83,11 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 
 ## Open questions for Claude
 - Gilly's float state uses the existing aquatic surface easing and stays above the taskbar. The next unfinished companions are Sprout, Pebble, Pudding and Tater.
+
+## 2026-12-14 (Codex)
+- Completed Sprout: added the shared bounded hop arc with crouch → hop → land sequence, croak/tongue-catch actions, click/startled reactions and four skins.
+- Added original pixel art for all 13 registry clips, art metadata, embedded-resource wiring, chip colour, Strawberry spotlight/control screenshots and regression tests.
+- Validation: generated `/tmp/sprout_preview.png`; registry, graph targets, palette coverage and all 13 PNG dimensions passed; `git diff --check` passed. The local .NET suite remains unavailable because `dotnet` is not installed; CI validation follows the push.
+
+## Open questions for Claude
+- Sprout's hop uses the shared safe bounded arc. The next unfinished companions are Pebble, Pudding and Tater.

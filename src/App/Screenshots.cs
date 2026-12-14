@@ -124,6 +124,16 @@ namespace ArpitaApp
                 Shot(new MainUi(giModel, art), 0.1, Path.Combine(dir, "21-gilly.png"));
                 Shot(new MainUi(giModel, art, "gilly"), 0.1, Path.Combine(dir, "22-gilly-controls.png"));
                 art.SkinOf = id => "default";
+
+                // Sprout, wearing her Strawberry skin
+                var spState = new AppState { Selected = "sprout" };
+                spState.Out.Add("sprout");
+                spState.SettingsFor("sprout")[Panels.SkinSetting] = "Strawberry";
+                art.SkinOf = id => Panels.SkinOf(spState, id);
+                var spModel = new SelectModel(spState);
+                Shot(new MainUi(spModel, art), 0.1, Path.Combine(dir, "23-sprout.png"));
+                Shot(new MainUi(spModel, art, "sprout"), 0.1, Path.Combine(dir, "24-sprout-controls.png"));
+                art.SkinOf = id => "default";
             }
         }
 

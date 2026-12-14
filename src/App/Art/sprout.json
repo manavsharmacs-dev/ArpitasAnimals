@@ -1,0 +1,94 @@
+{
+ "cellW": 60,
+ "cellH": 50,
+ "groundY": 48,
+ "anchorX": 30.5,
+ "anims": {
+  "idle": {
+   "frames": 4,
+   "seconds": 0.18,
+   "loop": true
+  },
+  "sleep": {
+   "frames": 4,
+   "seconds": 0.25,
+   "loop": true
+  },
+  "happy": {
+   "frames": 6,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "curious": {
+   "frames": 4,
+   "seconds": 0.15,
+   "loop": false
+  },
+  "startled": {
+   "frames": 4,
+   "seconds": 0.1,
+   "loop": false
+  },
+  "pet_reaction": {
+   "frames": 4,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "blink": {
+   "frames": 3,
+   "seconds": 0.09,
+   "loop": false
+  },
+  "crouch": {
+   "frames": 3,
+   "seconds": 0.1,
+   "loop": false
+  },
+  "hop": {
+   "frames": 6,
+   "seconds": 0.09,
+   "loop": false
+  },
+  "land": {
+   "frames": 3,
+   "seconds": 0.1,
+   "loop": false
+  },
+  "croak": {
+   "frames": 4,
+   "seconds": 0.15,
+   "loop": false
+  },
+  "tongue_catch": {
+   "frames": 6,
+   "seconds": 0.085,
+   "loop": false
+  },
+  "peek": {
+   "frames": 4,
+   "seconds": 0.15,
+   "loop": false
+  }
+ },
+ "palettes": {
+  "default": {},
+  "strawberry": {
+   "#8fcb78": "#E58B86",
+   "#c7ed9c": "#FFC8B5",
+   "#4f925c": "#B95A5C",
+   "#fff0c8": "#FFF0D4"
+  },
+  "blueberry": {
+   "#8fcb78": "#86A9D8",
+   "#c7ed9c": "#C4D7F2",
+   "#4f925c": "#4E6DAD",
+   "#fff0c8": "#FFF0D4"
+  },
+  "golden": {
+   "#8fcb78": "#E8C45B",
+   "#c7ed9c": "#FFF0A1",
+   "#4f925c": "#B38A2C",
+   "#fff0c8": "#FFF4D8"
+  }
+ }
+}

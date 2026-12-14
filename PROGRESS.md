@@ -39,7 +39,8 @@ Each new animal is drawn by its own `tools/<id>_art.py`, using `tools/pixelkit.p
 | 05 | Noodle (ball python) | Done. Ground slither controller, constant-length body, no-blink behavior, four skins, tongue/raise-head/coil actions and screenshot coverage. |
 | 06 | Mochi (cat) | Done. Shared ground graph plus pounce hop arc, tabby/tuxedo/orange/void skins, panel actions and screenshot coverage. |
 | 07 | Gilly (axolotl) | Done. Reuses the aquatic controller with slow swimming, floating, gill-wiggle and bubble actions, four skins and screenshot coverage. |
-| 08–11 | Sprout, Pebble, Pudding, Tater | Not started. Tater can use the ground controller as-is. Pudding reuses the aquatic one. Sprout needs hop. Pebble needs slide. |
+| 08 | Sprout (frog) | Done. Shared bounded hop arc with crouch/land sequence, strawberry/blueberry/golden skins, panel actions and screenshot coverage. |
+| 09–11 | Pebble, Pudding, Tater | Not started. Tater can use the ground controller as-is. Pudding reuses the aquatic one. Pebble needs slide. |
 
 ## Known gaps / fine-tuning later
 - Sheldon: the head could be a little bigger (chibi), and peek → hidden snaps rather than easing. "Come here" while he's hidden makes him walk immediately, without emerging first.

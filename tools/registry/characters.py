@@ -253,6 +253,36 @@ EXTENSIONS = {
             "events": {"click": {"*": "happy"}, "startled": {"*": "startled"}},
         },
     },
+    "sprout": {
+        "implemented": True,
+        "app": {
+            "species": "Silly Frog",
+            "bio": "A relaxed little frog who crouches, hops after imaginary bugs and croaks hello.",
+            "accent": "FF8FCB78", "stats": [4, 4, 4, 5, 3], "tags": ["frog", "hoppy"],
+            "scale": 2.0, "walk_speed": 24, "run_speed": 68, "call_hint": "Hops over to you",
+        },
+        "actions": [
+            {"key": "hop", "label": "Big hop!", "hint": "Boing"},
+            {"key": "croak", "label": "Croak hello", "hint": "Ribbit"},
+            {"key": "tongue_catch", "label": "Catch an insect", "hint": "Got it!"},
+        ],
+        "graph": {
+            "start": "idle",
+            "nodes": {
+                "idle":        {"clip": "idle", "secs": [3, 8], "blink": True,
+                                "next": {"hop": 22, "sleep": 8, "crouch": 12, "croak": 10, "tongue_catch": 9, "idle": 39}},
+                "sleep":       {"clip": "sleep", "secs": [12, 28], "next": {"idle": 1}},
+                "crouch":      {"clip": "crouch", "once": True, "next": {"hop": 1}},
+                "hop":         {"clip": "hop", "once": True, "move": "hop", "next": {"land": 1}},
+                "land":        {"clip": "land", "once": True, "next": {"idle": 1}},
+                "croak":       {"clip": "croak", "once": True, "next": {"idle": 1}},
+                "tongue_catch": {"clip": "tongue_catch", "once": True, "next": {"idle": 1}},
+                "peek":        {"clip": "peek", "once": True, "next": {"idle": 1}},
+                "happy":       {"clip": "happy", "once": True, "next": {"idle": 1}},
+            },
+            "events": {"click": {"*": "happy"}, "startled": {"*": "hop"}},
+        },
+    },
     "sheldon": {
         "implemented": True,
         "app": {

@@ -2,7 +2,7 @@
 
 A gift for Arpita: a little Windows app full of desktop pets. Pick animals from a character-select screen and they come out to play along the taskbar.
 
-**The animals:** Olly the orangutan, Quacky the duck, Zorro and Bruno the dogs, Atlas the owl, Sheldon the turtle, Bubbles the dolphin, Bandit the raccoon, Noodle the ball python, Mochi the cat, and Gilly the axolotl. There's room for 15. Progress on the rest is tracked in [PROGRESS.md](PROGRESS.md).
+**The animals:** Olly the orangutan, Quacky the duck, Zorro and Bruno the dogs, Atlas the owl, Sheldon the turtle, Bubbles the dolphin, Bandit the raccoon, Noodle the ball python, Mochi the cat, Gilly the axolotl, and Sprout the frog. There's room for 15. Progress on the rest is tracked in [PROGRESS.md](PROGRESS.md).
 
 ## What it does
 
