@@ -261,3 +261,4 @@ When Manny's session with you ends, make sure that:
 - Bandit’s remote validation is green in run `49229871420`: 47 tests passed, the Windows build and screenshots succeeded, the smoke test passed, and Pages deployed.
 - Completed Noodle after Bandit: ground slither graph, constant-length body, no blink, four skins, tests and screenshots. Preview: `/tmp/noodle_preview.png`.
 - Next unfinished companions: Mochi, Gilly, Sprout, Pebble, Pudding and Tater. Noodle’s slither intentionally reuses GraphPet’s ground wander movement.
+- Noodle’s remote validation is green in run `49230564867`: 49 tests passed, build/screenshots/smoke test succeeded, and Pages deployed.

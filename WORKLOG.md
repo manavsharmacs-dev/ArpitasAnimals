@@ -59,6 +59,7 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Completed Noodle: added a ground-controlled slither graph, no-blink registry behavior, constant-length wavy body art, banana/piebald/lavender skins, tongue/raise-head/coil actions, screenshots and tests.
 - Files touched: `tools/registry/characters.py`, `src/Registry/characters.json`, `tools/noodle_art.py`, `src/App/Art/noodle.json`, `src/App/Art/noodle/*.png`, `src/App/ArpitasAnimals.csproj`, `src/App/MainUi.cs`, `src/App/Screenshots.cs`, `tests/NoodleTests.cs`, `tests/PlatformTests.cs`, `tests/SheldonTests.cs`, `README.md`, `PROGRESS.md`.
 - Validation: Noodle preview generated at `/tmp/noodle_preview.png` and inspected; registry, graph targets, no-blink rule, palette coverage and all 12 PNG dimensions passed; `git diff --check` passed. CI validation will follow the push.
+- Remote validation: GitHub Actions run `49230564867` passed 49 tests, 0 failures, built the Windows app, rendered screenshots, passed the 20-second smoke test and deployed GitHub Pages.
 - Decision: reused the existing ground `wander` movement for slithering, keeping body length and animation timing data-driven without adding a new controller.
 
 ## Open questions for Claude
