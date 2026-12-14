@@ -14,7 +14,7 @@ namespace ArpitaCore
     /// </summary>
     public sealed class GraphPet : DesktopPet
     {
-        private readonly CompanionSpec spec;
+        private readonly bool amphibious;
         private readonly Graph graph;
         private readonly bool aquatic;
         private GraphNode node;
@@ -28,12 +28,13 @@ namespace ArpitaCore
         private double startleCooldown;
         private double motionT;
         private double targetY;
+        private double slideSpeed;
 
         public GraphPet(PetInfo info, SpriteSet sprites, Func<double> size, double startX, CompanionSpec spec) : base(info, sprites, size)
         {
-            this.spec = spec;
             graph = spec.Graph ?? throw new ArgumentException(spec.Id + " has no behaviour graph");
             aquatic = HasController(spec, "aquatic");
+            amphibious = aquatic && HasController(spec, "ground");
             Pos = new Vec(startX, 0);
             FacingRight = Rng.Bool();
             Enter(graph.Start);
@@ -83,9 +84,13 @@ namespace ArpitaCore
         {
             if (leaving) return;
             targetX = x;
-            // Coming out of his shell first if he's hiding.
-            if (graph.Nodes.ContainsKey("walk")) Enter("walk", keepTarget: true, secs: 60);
-            else if (graph.Nodes.ContainsKey("swim")) Enter("swim", keepTarget: true, secs: 60);
+            foreach (GraphNode candidate in graph.Nodes.Values)
+                if (candidate.Move == "wander" || candidate.Move == "swim")
+                {
+                    Enter(candidate.Name, keepTarget: true, secs: 60);
+                    return;
+                }
+            if (graph.Nodes.ContainsKey("hop")) Enter("hop", keepTarget: true);
         }
 
         public override void Leave(PetContext ctx)
@@ -106,6 +111,7 @@ namespace ArpitaCore
             Play(n.Clip);
             ClipTime = 0;
             motionT = 0;
+            if (n.Move == "slide") targetX = double.NaN;
             clipLen = Sprites.Has(n.Clip) ? Sprites.Get(n.Clip).Frames.Length * Sprites.Get(n.Clip).SecondsPerFrame : 0.5;
             left = secs > 0 ? secs : n.Once ? clipLen : Rng.Range(n.MinSecs, Math.Max(n.MinSecs, n.MaxSecs));
             if (n.Move != "wander" && IsAquaticMove(n.Move) && !keepTarget) targetX = double.NaN;
@@ -136,7 +142,8 @@ namespace ArpitaCore
             ClipTime += dt;
             double half = WidthPt / 2;
             double minX = ctx.Screen.MinX + half, maxX = Math.Max(minX, ctx.Screen.MaxX - half);
-            double floorY = aquatic ? ctx.FloorY + 34 : ctx.FloorY;
+            bool inWater = aquatic && (!amphibious || IsAquaticMove(node.Move) || node.Clip == "splash");
+            double floorY = inWater ? ctx.FloorY + 34 : ctx.FloorY;
 
             double lift = 0;
             if (arriving)
@@ -235,6 +242,18 @@ namespace ArpitaCore
                 motionLift = 4 * k * (1 - k) * 22;
                 Step(targetX, Info.RunSpeed * 0.55, dt);
                 if (k >= 1 || left <= 0) { targetX = double.NaN; Advance(); }
+            }
+            else if (!aquatic && node.Move == "slide")
+            {
+                if (double.IsNaN(targetX))
+                {
+                    double span = 180 + 140 * Info.Stats[0] / 5.0;
+                    targetX = MathUtil.Clamp(Pos.X + (Rng.Bool() ? span : -span), minX, maxX);
+                    slideSpeed = Math.Max(Info.RunSpeed * 1.55, 52);
+                }
+                bool arrived = Step(targetX, Math.Max(8, slideSpeed), dt);
+                slideSpeed = Math.Max(0, slideSpeed - 70 * dt);
+                if (arrived || slideSpeed <= 8 || left <= 0) { targetX = double.NaN; Advance(); }
             }
             else if (node.Move == "wander")
             {

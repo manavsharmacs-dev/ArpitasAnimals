@@ -283,6 +283,89 @@ EXTENSIONS = {
             "events": {"click": {"*": "happy"}, "startled": {"*": "hop"}},
         },
     },
+    "pebble": {
+        "implemented": True,
+        "app": {
+            "species": "Determined Penguin",
+            "bio": "A clumsy little penguin who waddles, belly-slides and flaps with great determination.",
+            "accent": "FF536B86", "stats": [4, 4, 3, 3, 4], "tags": ["penguin", "slide"],
+            "scale": 2.0, "walk_speed": 22, "run_speed": 72, "call_hint": "Waddles over to you",
+        },
+        "actions": [
+            {"key": "belly_slide", "label": "Belly slide", "hint": "Wheee!"},
+            {"key": "spin", "label": "Do a spin", "hint": "Careful!"},
+            {"key": "snow_play", "label": "Play in the snow", "hint": "A tiny flurry"},
+        ],
+        "graph": {
+            "start": "idle",
+            "nodes": {
+                "idle":        {"clip": "idle", "secs": [3, 8], "blink": True,
+                                "next": {"waddle": 26, "sleep": 8, "belly_slide": 12, "spin": 8, "flap": 8, "snow_play": 10, "idle": 28}},
+                "sleep":       {"clip": "sleep", "secs": [14, 30], "next": {"idle": 1}},
+                "waddle":      {"clip": "waddle", "secs": [4, 10], "move": "wander", "next": {"idle": 1}},
+                "belly_slide": {"clip": "belly_slide", "secs": [2, 2], "move": "slide", "next": {"spin": 2, "idle": 3}},
+                "spin":        {"clip": "spin", "once": True, "next": {"idle": 1}},
+                "flap":        {"clip": "flap", "once": True, "next": {"idle": 1}},
+                "snow_play":   {"clip": "snow_play", "once": True, "next": {"idle": 1}},
+                "curious":     {"clip": "curious", "once": True, "next": {"idle": 1}},
+                "happy":       {"clip": "happy", "once": True, "next": {"idle": 1}},
+            },
+            "events": {"click": {"*": "happy"}, "startled": {"*": "flap"}},
+        },
+    },
+    "pudding": {
+        "implemented": True,
+        "app": {
+            "species": "Spotted Seal", "bio": "Pudding scoots along the taskbar and balances a ball on her nose.",
+            "accent": "FFE6D3BC", "stats": [3, 5, 4, 3, 4], "tags": ["seal"],
+            "scale": 2, "walk_speed": 24, "run_speed": 65, "call_hint": "Scoots over to you",
+        },
+        "actions": [
+            {"key": "balance_ball", "label": "Balance a ball", "hint": "Right on her nose"},
+            {"key": "clap", "label": "Clap flippers", "hint": "An encore"},
+            {"key": "float", "label": "Go for a float", "hint": "A quiet swim"},
+        ],
+        "graph": {
+            "start": "idle",
+            "nodes": {
+                "idle": {"clip": "idle", "secs": [4, 9], "blink": True, "next": {"scoot": 4, "float": 2, "balance_ball": 2, "sleep": 1}},
+                "scoot": {"clip": "scoot", "move": "wander", "secs": [4, 9], "next": {"idle": 1}},
+                "float": {"clip": "float", "move": "swim", "secs": [5, 10], "next": {"surface": 1}},
+                "surface": {"clip": "surface", "move": "surface", "once": True, "next": {"splash": 1}},
+                "splash": {"clip": "splash", "once": True, "next": {"idle": 1}},
+                "clap": {"clip": "clap", "once": True, "next": {"idle": 1}},
+                "balance_ball": {"clip": "balance_ball", "once": True, "next": {"clap": 1}},
+                "sleep": {"clip": "sleep", "secs": [12, 28], "next": {"idle": 1}},
+            },
+            "events": {"click": {"*": "clap"}, "startled": {"*": "scoot"}},
+        },
+    },
+    "tater": {
+        "implemented": True,
+        "app": {
+            "species": "Sleepy Capybara", "bio": "Tater takes slow walks and enjoys sharing a quiet spot with friends.",
+            "accent": "FFE0AE79", "stats": [1, 5, 1, 2, 5], "tags": ["capybara"],
+            "scale": 2, "walk_speed": 15, "run_speed": 48, "call_hint": "Waddles over slowly",
+        },
+        "actions": [
+            {"key": "lounge", "label": "Lounge", "hint": "A sunny spot"},
+            {"key": "nibble", "label": "Have a snack", "hint": "A little nibble"},
+            {"key": "social_perch", "label": "Settle beside friends", "hint": "Room for company"},
+        ],
+        "graph": {
+            "start": "idle",
+            "nodes": {
+                "idle": {"clip": "idle", "secs": [4, 10], "blink": True, "next": {"waddle": 3, "lounge": 6, "social_perch": 2, "nibble": 2}},
+                "waddle": {"clip": "waddle", "move": "wander", "secs": [5, 12], "next": {"idle": 1}},
+                "lounge": {"clip": "lounge", "secs": [12, 30], "next": {"sleep": 1, "idle": 2}},
+                "sleep": {"clip": "sleep", "secs": [16, 32], "next": {"wake": 1}},
+                "wake": {"clip": "wake", "once": True, "next": {"idle": 1}},
+                "nibble": {"clip": "nibble", "once": True, "next": {"idle": 1}},
+                "social_perch": {"clip": "social_perch", "secs": [8, 20], "next": {"idle": 1}},
+            },
+            "events": {"click": {"sleep": "wake", "*": "nibble"}, "startled": {"*": "wake"}},
+        },
+    },
     "sheldon": {
         "implemented": True,
         "app": {

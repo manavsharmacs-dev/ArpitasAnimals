@@ -133,6 +133,16 @@ namespace ArpitaApp
                 var spModel = new SelectModel(spState);
                 Shot(new MainUi(spModel, art), 0.1, Path.Combine(dir, "23-sprout.png"));
                 Shot(new MainUi(spModel, art, "sprout"), 0.1, Path.Combine(dir, "24-sprout-controls.png"));
+                foreach (var pet in new[] { (id: "pebble", skin: "Snow", slot: 25), (id: "pudding", skin: "Chocolate", slot: 27), (id: "tater", skin: "Yuzu", slot: 29) })
+                {
+                    var selected = new AppState { Selected = pet.id };
+                    selected.Out.Add(pet.id);
+                    selected.SettingsFor(pet.id)[Panels.SkinSetting] = pet.skin;
+                    art.SkinOf = id => Panels.SkinOf(selected, id);
+                    var companion = new SelectModel(selected);
+                    Shot(new MainUi(companion, art), 0.1, Path.Combine(dir, pet.slot + "-" + pet.id + ".png"));
+                    Shot(new MainUi(companion, art, pet.id), 0.1, Path.Combine(dir, (pet.slot + 1) + "-" + pet.id + "-controls.png"));
+                }
                 art.SkinOf = id => "default";
             }
         }

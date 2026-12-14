@@ -92,3 +92,14 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 
 ## Open questions for Claude
 - Sprout's hop uses the shared safe bounded arc. The next unfinished companions are Pebble, Pudding and Tater.
+
+## 2026-12-14 (Codex)
+- Took over the remaining companion work sequentially after stopping the parallel agents.
+- Completed Pebble with a shared friction-based belly-slide controller, waddle/spin/flap/snow behavior, four skins and screenshot coverage.
+- Completed Pudding with amphibious ground scoot and aquatic float/surface movement, balance-ball/clap actions, four skins and screenshot coverage.
+- Completed Tater with calm ground wandering, lounge/social-perch states, nibble/wake actions, four skins and screenshot coverage.
+- Added original pixel art for all 38 final-companion clips, embedded-resource wiring, roster chip colors, final roster slots and regression coverage.
+- Validation: generated `/tmp/pebble_preview.png`, `/tmp/pudding_preview.png`, and `/tmp/tater_preview.png`; registry/art parity and `git diff --check` passed. Local .NET validation passed 59 tests with 0 failures using the repository-compatible .NET 8 SDK. GitHub Actions validation is still required for the Windows build, screenshots, smoke test, and Pages deployment.
+
+## Open questions for Claude
+- Pebble, Pudding and Tater are ready for the Windows CI gate. Tater's future companion back anchor remains metadata work for a later riding feature.

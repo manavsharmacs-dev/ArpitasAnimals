@@ -1,0 +1,97 @@
+{
+ "cellW": 60,
+ "cellH": 50,
+ "groundY": 48,
+ "anchorX": 30.5,
+ "anims": {
+  "idle": {
+   "frames": 4,
+   "seconds": 0.18,
+   "loop": true
+  },
+  "sleep": {
+   "frames": 4,
+   "seconds": 0.25,
+   "loop": true
+  },
+  "happy": {
+   "frames": 6,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "curious": {
+   "frames": 4,
+   "seconds": 0.15,
+   "loop": false
+  },
+  "startled": {
+   "frames": 4,
+   "seconds": 0.1,
+   "loop": false
+  },
+  "pet_reaction": {
+   "frames": 4,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "blink": {
+   "frames": 3,
+   "seconds": 0.09,
+   "loop": false
+  },
+  "waddle": {
+   "frames": 8,
+   "seconds": 0.13,
+   "loop": true
+  },
+  "hop": {
+   "frames": 6,
+   "seconds": 0.1,
+   "loop": false
+  },
+  "belly_slide": {
+   "frames": 6,
+   "seconds": 0.09,
+   "loop": true
+  },
+  "spin": {
+   "frames": 8,
+   "seconds": 0.09,
+   "loop": false
+  },
+  "flap": {
+   "frames": 4,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "snow_play": {
+   "frames": 6,
+   "seconds": 0.15,
+   "loop": false
+  }
+ },
+ "palettes": {
+  "default": {},
+  "emperor": {
+   "#536b86": "#4A4A52",
+   "#91a8bc": "#98939A",
+   "#324560": "#303039",
+   "#fff3d1": "#F7E8B4",
+   "#e99a4a": "#D89A39"
+  },
+  "snow": {
+   "#536b86": "#DCEAF0",
+   "#91a8bc": "#FFFFFF",
+   "#324560": "#A7C6D2",
+   "#fff3d1": "#FFFDF2",
+   "#e99a4a": "#E9A35B"
+  },
+  "cherry": {
+   "#536b86": "#D88CA5",
+   "#91a8bc": "#F2BBCB",
+   "#324560": "#A95778",
+   "#fff3d1": "#FFF0D4",
+   "#e99a4a": "#D77B53"
+  }
+ }
+}
