@@ -64,7 +64,9 @@ namespace ArpitaCore
                 Id = "zorro", Name = "Zorro", Species = "Little White Pup",
                 Bio = "Zoomies! Steals Bruno's toys, starts play fights, and lives for belly rubs.",
                 Accent = 0xFFFFF2C8, Stats = new[] { 5, 4, 5, 3, 1 },
-                Tags = new[] { "dog" }, Chases = new[] { "bird" }, DesktopScale = 2, WalkSpeed = 55, RunSpeed = 210,
+                Tags = new[] { "dog" }, DesktopScale = 2, WalkSpeed = 55, RunSpeed = 210,
+                // Zorro chases everyone who walks or swims (they each get away in their own style).
+                Chases = new[] { "bird", "cat", "raccoon", "penguin", "frog", "capybara", "turtle", "snake", "seal", "primate", "dolphin", "cow", "axolotl" },
             },
             new PetInfo
             {

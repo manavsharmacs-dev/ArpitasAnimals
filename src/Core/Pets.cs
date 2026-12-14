@@ -17,6 +17,8 @@ namespace ArpitaCore
         public IReadOnlyList<DesktopPet> Pets = new DesktopPet[0];
         /// <summary>Window tops a flier can perch on (only gathered while one is out).</summary>
         public IReadOnlyList<Surface> Perches = new Surface[0];
+        /// <summary>Day/night, snow, homes, treats and parties (shared by everyone).</summary>
+        public World World = new World();
     }
 
     public enum PetActivity { Arriving, Idle, Walking, Sitting, Sleeping, Chasing, Fleeing, Coming, Leaving, Flying, Studying }
@@ -72,9 +74,116 @@ namespace ArpitaCore
         /// <summary>True while moving: the platform then ticks at full speed;
         /// otherwise it drops to a slow, battery-friendly rate.</summary>
         public abstract bool WantsFastTicks { get; }
-        public abstract PetActivity Activity { get; }
+        /// <summary>What it's doing (an errand, if it's on one, else its own behaviour).</summary>
+        public PetActivity Activity => Errand != null ? Errand.Activity : OwnActivity;
+        protected abstract PetActivity OwnActivity { get; }
 
+        /// <summary>The animal's own behaviour, one step.</summary>
         public abstract void Update(double dt, PetContext ctx);
+
+        // ================= Errands =================
+        // Shared jobs that take over any animal for a while (going home, sheltering from snow,
+        // eating a treat, marching in a parade...). While one runs, the animal's own behaviour waits.
+
+        /// <summary>The errand it's on right now, or null.</summary>
+        public Errand Errand { get; private set; }
+
+        /// <summary>Starts an errand (ignored while arriving or leaving). Returns true if it started.</summary>
+        public bool Give(Errand e)
+        {
+            if (Done || OwnActivity == PetActivity.Leaving || OwnActivity == PetActivity.Arriving) return false;
+            Errand = e;
+            e.Begin(this);
+            return true;
+        }
+
+        /// <summary>Stops the current errand; the animal goes back to its own behaviour.</summary>
+        public void EndErrand()
+        {
+            if (Errand == null) return;
+            Errand = null;
+            Settle();
+        }
+
+        /// <summary>One step: the errand if there is one, else the animal's own behaviour.</summary>
+        public void Tick(double dt, PetContext ctx)
+        {
+            if (Errand != null && (Done || OwnActivity == PetActivity.Leaving)) Errand = null;
+            if (Errand != null)
+            {
+                ClipTime += dt;
+                if (!Errand.Step(this, dt, ctx)) EndErrand();
+                return;
+            }
+            Update(dt, ctx);
+        }
+
+        /// <summary>After an errand: go back to a calm, normal state.</summary>
+        protected virtual void Settle() { }
+
+        /// <summary>Where its feet rest when standing still (swimmers float a bit higher, in their water).</summary>
+        public virtual double RestY(PetContext ctx) => ctx.FloorY;
+
+        /// <summary>Lives in the water (swims instead of walking).</summary>
+        public virtual bool Swims => false;
+
+        /// <summary>Plays the first of these clips that it has (errands use this; every animal names things differently).</summary>
+        public string Show(params string[] clips)
+        {
+            foreach (string c in clips) if (c != null && Sprites.Has(c)) { Play(c); return c; }
+            Play("idle");
+            return "idle";
+        }
+
+        public bool HasClip(string c) => Sprites.Has(c);
+
+        /// <summary>Where a friend can sit on its back: height of the top of its body above its feet,
+        /// near the middle of it (a turtle's shell, a floating cow's back), in points.</summary>
+        public double BackHeightPt()
+        {
+            Frame f = CurrentFrame;
+            int[] b = f.OpaqueBounds();
+            if (b == null) return 0;
+            int cx = b[0] + b[2] / 2, top = f.H;
+            for (int x = Math.Max(0, cx - 3); x <= Math.Min(f.W - 1, cx + 3); x++)
+                for (int y = 0; y < f.H; y++)
+                    if ((f.Px[y * f.W + x] >> 24) != 0) { if (y < top) top = y; break; }
+            if (top >= f.H) top = b[1];
+            return (Sprites.GroundRow + 1 - top) * Scale;
+        }
+
+        /// <summary>Offset from its feet to the middle of its body, along x (points), facing included.</summary>
+        public double BodyCenterOffsetPt()
+        {
+            Frame f = CurrentFrame;
+            int[] b = f.OpaqueBounds();
+            if (b == null) return 0;
+            double a = double.IsNaN(Sprites.AnchorX) ? f.W / 2.0 : Sprites.AnchorX;
+            double d = (b[0] + b[2] / 2.0 - a) * Scale;
+            return FacingRight ? d : -d;
+        }
+
+        /// <summary>Moves toward x along the ground; true once there.</summary>
+        public bool MoveTo(double x, double speed, double dt, PetContext ctx, double near = 2)
+        {
+            double half = WidthPt / 2;
+            x = MathUtil.Clamp(x, ctx.Screen.MinX + half, Math.Max(ctx.Screen.MinX + half, ctx.Screen.MaxX - half));
+            double d = x - Pos.X;
+            if (Math.Abs(d) <= near) return true;
+            FacingRight = d > 0;
+            Pos = new Vec(Pos.X + Math.Sign(d) * Math.Min(Math.Abs(d), speed * dt), Pos.Y);
+            return Math.Abs(x - Pos.X) <= near;
+        }
+
+        /// <summary>Its walking clip (or swimming, for swimmers).</summary>
+        public string MoveClip(bool fast) => Swims ? "swim"
+            : FirstClip(fast ? new[] { "run", "scurry", "waddle", "slither", "scoot", "walk", "hop" } : new[] { "walk", "waddle", "scurry", "slither", "scoot", "run", "hop" });
+
+        public string FirstClip(params string[] clips)
+        {
+            foreach (string c in clips) if (Sprites.Has(c)) return c;
+            return "idle";
+        }
 
         // Commands from the control panel / clicks
         public abstract void CallTo(double x);
@@ -121,6 +230,7 @@ namespace ArpitaCore
         private DesktopPet chaseTarget;
         private double hopT = -1;
         private double arriveT;
+        private double chaseRest;
         private const double HopSeconds = 0.4;
 
         public StandInPet(PetInfo info, SpriteSet sprites, Func<double> size, double startX) : base(info, sprites, size)
@@ -130,7 +240,13 @@ namespace ArpitaCore
             FacingRight = Rng.Bool();
         }
 
-        public override PetActivity Activity => activity;
+        protected override PetActivity OwnActivity => activity;
+
+        protected override void Settle()
+        {
+            if (activity != PetActivity.Leaving) { activity = PetActivity.Idle; timer = Rng.Range(1, 3); chaseTarget = null; }
+            Play("idle");
+        }
 
         public override bool WantsFastTicks =>
             hopT >= 0 || activity == PetActivity.Arriving || activity == PetActivity.Walking ||
@@ -297,7 +413,8 @@ namespace ArpitaCore
             }
             // Spot something to chase? Energetic animals do it more often.
             // (A rate per second, so it doesn't depend on how fast the platform is ticking.)
-            if (Info.Chases.Length > 0 && Rng.Chance((0.03 + 0.12 * Energy) * dt))
+            chaseRest -= dt;
+            if (Info.Chases.Length > 0 && chaseRest <= 0 && Rng.Chance((0.03 + 0.12 * Energy) * dt))
             {
                 DesktopPet prey = NearestWithTag(this, ctx.Pets, Info.Chases, 500);
                 if (prey != null)
@@ -305,6 +422,7 @@ namespace ArpitaCore
                     activity = PetActivity.Chasing;
                     chaseTarget = prey;
                     timer = 2.5 + 2 * Energy;
+                    chaseRest = Info.Chases.Length > 2 ? Rng.Range(14, 30) : 0;   // Zorro catches his breath between chases
                     return true;
                 }
             }

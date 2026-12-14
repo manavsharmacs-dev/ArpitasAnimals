@@ -47,7 +47,15 @@ namespace ArpitaCore
 
         public string State => node.Name;
 
-        public override PetActivity Activity
+        public override bool Swims => aquatic && !amphibious;
+        public override double RestY(PetContext ctx) => Swims ? ctx.FloorY + 34 : ctx.FloorY;
+
+        protected override void Settle()
+        {
+            if (!leaving) Enter(graph.Start);
+        }
+
+        protected override PetActivity OwnActivity
         {
             get
             {

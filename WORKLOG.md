@@ -159,3 +159,29 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Engine: registry `toggles` (panel switches) and node `requires` (state only happens on its own while that switch is on); GraphPet moves `ufo`/`drop` + `GraphPet.Ufo` info; `src/App/Ufo.cs` draws the saucer/beam in its own click-through window.
 - Art: new `abducted` (legs dangling, swaying) and `drop` (upside-down tumble) clips.
 - Tests: 68 passed (beam-up → drop → splash, clicks mid-abduction, switch off = never).
+
+## 2026-12-14 (Manny): future feature ideas
+- API integration direction: make real-world info optional, fetch it asynchronously and infrequently, cache a small result set locally, and let an animal speak a grounded line from the cache. Keep a source link/attribution; use offline fallback. Potential sources: GNews for a daily topical headline (free tier is non-commercial and delayed), Open-Meteo for weather reactions (no key for non-commercial use), NASA APOD for Atlas's daily space postcard, and iNaturalist for occasional wildlife observations near a user-chosen area.
+- Sprout news idea: fetch a handful of animal/nature/science stories about once a day, then pick an unused headline for an occasional short line. Don't make a network request for every speech event.
+- Manny likes **Inky the octopus** as a potential aquatic companion. The red-panda, hedgehog and sea-turtle concepts were rejected as too close to existing animals.
+- New functionality-first candidates for the other three optional slots (two land, two aquatic total; proposals only):
+  - **Inky (aquatic):** a reef scout that can reveal a recent real-world marine/coastal wildlife observation from iNaturalist and save a small discovery journal with source links, distinct from Atlas's general fact delivery.
+  - **Mica, a firefly (land):** a day/night companion using sunrise and sunset data to glow at dusk and optionally begin a quiet wind-down mode.
+  - **Timber, a beaver (land):** an opt-in read-only calendar companion that builds a tiny dam as the next event approaches and gives a quiet time-to-event reminder; calendar sign-in makes this the higher-effort/privacy-sensitive idea.
+  - **Luna, a moon jelly (aquatic):** a tide clock using a chosen NOAA coastal station; glow and vertical drift follow the tide, with a small next-high/low-tide readout. NOAA station coverage makes this most suitable for a coastal location.
+- Preserve the earlier lightweight API approach: fetch asynchronously and infrequently, cache results, show source links, and fall back offline. Avoid requests on every idle/animation tick.
+
+## The living world (day/night, Christmas, homes, treats, friends, mischief)
+- **Sun & moon:** 20 minutes of day, 20 of night (follows the real clock). A pixel sun with a little face, then a crescent moon with twinkling stars, arc across the sky *behind her apps* (on the desktop). At night the animals go home to sleep; Atlas the owl does the opposite (awake at night, dozy by day).
+- **Christmas (every December, switchable):** Santa hats on everyone, Christmas lights on the homes, snow showers (~5 min of every 9). Snow settles on the taskbar (not under windows or taskbar icons) and on the homes' roofs. When it snows they run for shelter — their own home, under an open window, or by a taskbar app icon. Pebble plays in it; Twix hisses at the sky first; Tater soaks in his hot spring.
+- **Homes on the taskbar:** doggie bed (Zorro & Bruno share), cat tree (Twix sleeps on top), **Club Arpita** (Manav, Arpa, Gilly, Pudding), hot spring (Tater), igloo (Pebble), sunny rock (Sheldon & Noodle), lily pond (Sprout), trash can (Bandit), hammock (Olly), nest (Quacky). Art: `tools/homes_art.py`.
+- **Treats:** dock → Treats → drag one onto the desktop. It falls to the taskbar; the animal who loves it most comes running (hearts!). Bone, fish, banana, strawberry, lettuce, cookie.
+- **Best friends:** the dogs nap together in their bed; Gilly rides on Sheldon's shell; Quacky rides on Arpa while she floats.
+- **Mischief:** Manav swims up to someone and sprays them with water hearts (each reacts their own way); Twix stalks a dog, hisses and swipes — the dog yelps and runs (sometimes Zorro chases her instead); Zorro chases everyone who walks or swims, and each escapes in style (Sheldon hides in his shell, Sprout hops, Pebble belly-slides, swimmers dive, Tater doesn't care).
+- **Tater is semiaquatic:** new `soak` clip — up to his chin in his hot spring.
+- **Party!** (dock): everyone lines up and marches across the screen, swimmers leaping, confetti.
+- **Postcard** (dock): saves a picture of the animals right now (drawn fresh, not a screenshot) to Pictures\Arpita's Animals and opens it.
+- Settings: Sun and moon / Christmas / Homes switches.
+- Engine: shared **errands** (`src/Core/Errands.cs`) that can take over any animal; `World` + `Director` (`src/Core/World.cs`, `Director.cs`); Windows drawing in `src/App/WorldViews.cs`, `Postcard.cs`, `TreatTray.cs`.
+- Tests: 87 passed (19 new in `tests/WorldTests.cs`).
+- Not yet: love notes (on hold). Merged on top of the Ocean World prototype (58d942d) without touching it.

@@ -129,6 +129,35 @@ CLIPS = {
              dict(lying=1, eyes="closed", mouth=True, head_dy=-2), dict(eyes="open", head_dy=-1), dict()],
 }
 
+WATER, WATER2, WATERD, FOAM = rgb("#7cc7c9"), rgb("#9fdcd6"), rgb("#4f9ea6"), rgb("#e4f6f2")
+
+
+def soak(phase, eyes="closed"):
+    """Semiaquatic: up to his chin in warm water, eyes shut, citrus hat on (frame = ripple phase)."""
+    from PIL import Image
+    body = draw(lying=1, head_dy=0, eyes=eyes)
+    out = Image.new("RGBA", body.size)
+    sink = 5
+    out.paste(body.crop((0, 0, body.width, body.height - sink)), (0, sink))
+    level = GROUND - 8                 # the water line
+    px = out.load()
+    for x in range(out.width):
+        for y in range(level, out.height):
+            px[x, y] = (0, 0, 0, 0)
+    # the water around him: a slim wavy band with a light rim and little ripples
+    import math
+    for x in range(6, 56):
+        top = level + (1 if math.sin((x + phase * 3) * 0.7) > 0.55 else 0)
+        for y in range(top, level + 5):
+            px[x, y] = WATER2 if y == top else WATERD if y >= level + 3 else WATER
+    for x in (12 + phase * 2 % 8, 44 - phase * 2 % 8):
+        px[x, level] = FOAM
+        px[x + 1, level] = FOAM
+    return out
+
+
+CLIPS["soak"] = [soak(i, "closed" if i != 2 else "open") for i in range(4)]
+
 if __name__ == "__main__":
-    write_character("tater", {n: [draw(**f) for f in fs] for n, fs in CLIPS.items()}, PALETTES, load_registry(),
+    write_character("tater", {n: (fs if n == "soak" else [draw(**f) for f in fs]) for n, fs in CLIPS.items()}, PALETTES, load_registry(),
                     anchor_x=28.5, preview="--preview" in sys.argv)

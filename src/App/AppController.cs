@@ -22,6 +22,7 @@ namespace ArpitaApp
         private readonly Icon icon;
         private readonly Engine engine;
         private readonly Dock dock;
+        private readonly TreatTray treats;
         private readonly NotifyIcon tray;
         private readonly MainUi mainUi, panelUi;
         private readonly UiWindow mainWin, panelWin;
@@ -63,7 +64,20 @@ namespace ArpitaApp
             if (state.DockX.HasValue && state.DockY.HasValue) dock.SetPosition(new Point(state.DockX.Value, state.DockY.Value));
             dock.OpenMain += () => ShowMain(null);
             dock.OpenPanel += id => ShowPanel(id, Cursor.Position);
-            dock.Moved += p => { state.DockX = p.X; state.DockY = p.Y; SaveSoon(); };
+            dock.Moved += p => { state.DockX = p.X; state.DockY = p.Y; SaveSoon(); treats.Hide(); };
+
+            // Treats, Party!, Postcard
+            treats = new TreatTray(() => engine.Dpi);
+            treats.Dropped += (food, at) => engine.DropTreat(food, at);
+            dock.Treats += r => treats.Toggle(r);
+            dock.Party += () => { treats.Hide(); engine.StartParty(); };
+            dock.Postcard += () =>
+            {
+                string path = engine.SavePostcard();
+                if (path == null) return;
+                try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }); }
+                catch (Exception ex) { Log.Write("Couldn't open postcard: " + ex.Message); }
+            };
 
             // ---- Tray ----
             tray = new NotifyIcon { Icon = icon, Text = "Arpita's Animals", Visible = true, ContextMenuStrip = BuildTrayMenu() };
@@ -193,6 +207,7 @@ namespace ArpitaApp
             paused = value;
             pauseItem.Checked = paused;
             engine.SetHidden(paused);
+            if (paused) treats.Hide();
             RefreshDock();
         }
 
@@ -225,6 +240,7 @@ namespace ArpitaApp
             tray.Visible = false;
             tray.Dispose();
             engine.Dispose();
+            treats.Dispose();
             dock.Dispose();
             mainWin.Dispose();
             panelWin.Dispose();

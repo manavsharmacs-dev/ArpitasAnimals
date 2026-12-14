@@ -81,7 +81,7 @@ CHARACTERS = {
         "Reuse water controller and ground slide. Ball is a separate prop with a nose anchor."),
     "tater": character("Tater", "Warm tan, broad brown snout, tiny ears and optional citrus hat.", "Peaceful, friendly",
         ["ground"], {"yuzu": "Golden coat and citrus", "cocoa": "Deep brown", "strawberry": "Pink-tan and berry accessory"},
-        {"waddle": A(8, 160, True), "lounge": A(4, 150, True), "nibble": A(6, 150), "social_perch": A(4, 180, True), "wake": A(6, 150)},
+        {"waddle": A(8, 160, True), "lounge": A(4, 150, True), "nibble": A(6, 150), "social_perch": A(4, 180, True), "wake": A(6, 150), "soak": A(4, 260, True)},
         "Define back anchor for small companion riders. Prevent overlap with face. Complete missing back view."),
     # ---- Added by Manny (not in the design manual) ----
     "clover": character("Arpa", "Black-and-white Holstein cow with a pink nose, little horns and a tufted tail.", "Sweet, splashy, a bit silly",

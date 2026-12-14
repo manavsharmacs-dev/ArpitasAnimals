@@ -130,6 +130,9 @@ namespace ArpitaApp
             catch (FileNotFoundException) { return null; }
         }
 
+        /// <summary>A home's art (doggie bed, cat tree, Club Arpita...), or null if missing.</summary>
+        public static Frame LoadHome(string kind) => ReadPng("Art.homes." + kind + ".png");
+
         public static Frame FromBitmap(Bitmap src)
         {
             using (var bmp = new Bitmap(src.Width, src.Height, PixelFormat.Format32bppArgb))

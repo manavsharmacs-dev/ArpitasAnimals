@@ -15,6 +15,9 @@ namespace ArpitaApp
     internal sealed class Dock : IDisposable
     {
         private const float Item = 48, Gap = 8, Pad = 10, Label = 30;
+        /// <summary>Buttons before the animals: house, treats, party, postcard.</summary>
+        public const int Tools = 4;
+        private static readonly string[] ToolNames = { "Arpita's Animals", "Treats", "Party!", "Postcard" };
 
         private readonly SpriteLibrary art;
         private readonly LayeredWindow win = new LayeredWindow(false);
@@ -29,6 +32,10 @@ namespace ArpitaApp
         private string lastKey;
 
         public event Action OpenMain;
+        /// <summary>The treats button (with its spot on screen, to open the tray above it).</summary>
+        public event Action<Rectangle> Treats;
+        public event Action Party;
+        public event Action Postcard;
         public event Action<string> OpenPanel;
         /// <summary>Raised after the user drags the dock somewhere new.</summary>
         public event Action<Point> Moved;
@@ -92,7 +99,10 @@ namespace ArpitaApp
             return new Point(x, y);
         }
 
-        /// <summary>Index under the mouse: 0 = house, 1.. = animals; -1 = none.</summary>
+        /// <summary>The dock's spot on screen.</summary>
+        public Rectangle Bounds => new Rectangle(pos, win.ContentSize);
+
+        /// <summary>Index under the mouse: 0 = house, 1-3 = treats/party/postcard, 4.. = animals; -1 = none.</summary>
         private int IndexAt(Point client)
         {
             double k = K;
@@ -101,7 +111,7 @@ namespace ArpitaApp
             float x = (float)(client.X / k) - Pad;
             if (x < 0) return -1;
             int i = (int)(x / (Item + Gap));
-            if (i > ids.Count || x - i * (Item + Gap) > Item) return -1;
+            if (i > ids.Count + Tools - 1 || x - i * (Item + Gap) > Item) return -1;
             return i;
         }
 
@@ -141,13 +151,16 @@ namespace ArpitaApp
             }
             int i = IndexAt(e.Location);
             if (i == 0) OpenMain?.Invoke();
-            else if (i > 0 && i <= ids.Count) OpenPanel?.Invoke(ids[i - 1]);
+            else if (i == 1) Treats?.Invoke(Bounds);
+            else if (i == 2) Party?.Invoke();
+            else if (i == 3) Postcard?.Invoke();
+            else if (i >= Tools && i < ids.Count + Tools) OpenPanel?.Invoke(ids[i - Tools]);
         }
 
         /// <summary>Draws the dock (shared with the screenshot renderer).</summary>
         public static Bitmap RenderDock(SpriteLibrary art, string[] ids, double k, int? hover)
         {
-            int n = ids.Length + 1;
+            int n = ids.Length + Tools;
             float wl = Pad * 2 + n * Item + (n - 1) * Gap;
             float hl = Label + Pad * 2 + Item;
             var bmp = new Bitmap(Math.Max(1, (int)Math.Ceiling(wl * k)), Math.Max(1, (int)Math.Ceiling(hl * k)), PixelFormat.Format32bppArgb);
@@ -169,9 +182,14 @@ namespace ArpitaApp
                         Theme.FillRound(g, r, 14, hot ? Color.FromArgb(214, 76, 92) : Theme.CrimsonLight);
                         Theme.House(g, new RectangleF(r.X + 13, r.Y + 12, 22, 22), Theme.CreamText);
                     }
+                    else if (i < Tools)
+                    {
+                        Theme.FillRound(g, r, 14, hot ? Color.FromArgb(214, 76, 92) : Theme.CrimsonLight);
+                        ToolIcon(g, i, r);
+                    }
                     else
                     {
-                        PetInfo p = Roster.Find(ids[i - 1]);
+                        PetInfo p = Roster.Find(ids[i - Tools]);
                         uint a = p.Accent;
                         using (var b = new SolidBrush(Color.FromArgb((int)((a >> 16) & 255), (int)((a >> 8) & 255), (int)(a & 255))))
                             g.FillEllipse(b, r);
@@ -187,7 +205,7 @@ namespace ArpitaApp
 
                 if (hover.HasValue && hover.Value >= 0 && hover.Value < n)
                 {
-                    string label = hover.Value == 0 ? "Arpita's Animals" : Roster.Find(ids[hover.Value - 1]).Name + "'s controls";
+                    string label = hover.Value < Tools ? ToolNames[hover.Value] : Roster.Find(ids[hover.Value - Tools]).Name + "'s controls";
                     float tw = Theme.Measure(g, label, Theme.F(13)) + 20;
                     float cx = Pad + hover.Value * (Item + Gap) + Item / 2;
                     float lx = Math.Max(0, Math.Min(wl - tw, cx - tw / 2));
@@ -197,6 +215,41 @@ namespace ArpitaApp
                 }
             }
             return bmp;
+        }
+
+        /// <summary>Pixel icons for the treat jar, party popper and camera.</summary>
+        private static void ToolIcon(Graphics g, int i, RectangleF r)
+        {
+            Frame f;
+            if (i == 1) f = Pix.Treats["bone"];
+            else if (i == 2) f = Pix.Map(
+                "......y.p..",
+                "..p.....y..",
+                "....kkk..p.",
+                "...kpyk.y..",
+                "..kpyrk....",
+                ".kpyrrk..y.",
+                "kpyrrk..p..",
+                "krrrk......",
+                "kkkk.......");
+            else f = Pix.Map(
+                "...kkkk....",
+                "kkkkwwkkkkk",
+                "kgggggggggk",
+                "kggkkkkkggk",
+                "kgkbbBbbkgk",
+                "kgkbcbBbkgk",
+                "kgkbbbbbkgk",
+                "kggkkkkkggk",
+                "kgggggggggk",
+                "kkkkkkkkkkk");
+            float s = 3;
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, 1))
+                g.DrawImage(b, r.X + (r.Width - f.W * s) / 2, r.Y + (r.Height - f.H * s) / 2, f.W * s, f.H * s);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = PixelOffsetMode.Default;
         }
 
         public void Dispose() => win.Dispose();

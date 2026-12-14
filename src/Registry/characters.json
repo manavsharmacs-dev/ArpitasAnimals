@@ -2300,6 +2300,11 @@
     "frames": 6,
     "frame_ms": 150,
     "loop": false
+   },
+   "soak": {
+    "frames": 4,
+    "frame_ms": 260,
+    "loop": true
    }
   },
   "implementation_notes": "Define back anchor for small companion riders. Prevent overlap with face. Complete missing back view.",

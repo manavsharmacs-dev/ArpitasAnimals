@@ -1,0 +1,371 @@
+using System;
+using System.Collections.Generic;
+using OllyCore;
+
+namespace ArpitaCore
+{
+    /// <summary>
+    /// Watches the world and the animals and hands out errands: bedtime at night, running for
+    /// shelter when it snows, treats, parades, best-friend moments (the dogs napping together,
+    /// Gilly riding on Sheldon, Quacky on floating Arpa) and the mischief between them
+    /// (Manav's heart spray, Twix swiping at the dogs, everyone running from Zorro).
+    /// </summary>
+    public sealed class Director
+    {
+        // How often things happen (chances per second while the animals involved are free).
+        public double NightBedtimeRate = 1 / 70.0, DayVisitRate = 1 / 420.0;
+        public double DogNapRate = 1 / 200.0, GillyRideRate = 1 / 150.0, QuackyRideRate = 1 / 8.0;
+        public double SprayRate = 1 / 45.0, TwixScareRate = 1 / 40.0, TaterSoakRate = 1 / 120.0;
+
+        private readonly Dictionary<DesktopPet, double> cooldown = new Dictionary<DesktopPet, double>();
+        private ParadePlan parade;
+        private double confettiT;
+
+        public void Update(double dt, PetContext ctx, IList<DesktopPet> pets)
+        {
+            World w = ctx.World;
+            w.Update(dt, ctx);
+            var keys = new List<DesktopPet>(cooldown.Keys);
+            foreach (DesktopPet k in keys) { cooldown[k] -= dt; if (k.Done || cooldown[k] <= -600) cooldown.Remove(k); }
+
+            LayoutHomes(ctx, pets);
+            Party(dt, ctx, pets);
+            Treats(ctx, pets);
+            Chases(ctx, pets);
+            Snow(dt, ctx, pets);
+            Routines(dt, ctx, pets);
+        }
+
+        // ================= Who's free =================
+
+        private static bool OnGround(DesktopPet p, PetContext ctx) => Math.Abs(p.Pos.Y - p.RestY(ctx)) < 3;
+
+        /// <summary>Free for an errand of this priority (not leaving, not on something more important,
+        /// and for Atlas only when he's down on the taskbar).</summary>
+        public static bool Free(DesktopPet p, PetContext ctx, int priority = 1)
+        {
+            if (p.Done) return false;
+            PetActivity own = p.Errand == null ? p.Activity : PetActivity.Idle;
+            if (own == PetActivity.Leaving || own == PetActivity.Arriving) return false;
+            if (p.Errand != null && p.Errand.Priority >= priority) return false;
+            if (p is AtlasPet && (p.Errand == null && (!OnGround(p, ctx) || p.Activity == PetActivity.Flying))) return false;
+            if (p is GraphPet g && g.Ufo != null) return false;   // Arpa is busy being abducted
+            return true;
+        }
+
+        private bool Ready(DesktopPet p) => !cooldown.TryGetValue(p, out double c) || c <= 0;
+        private void Rest(DesktopPet p, double secs) => cooldown[p] = secs;
+
+        private static DesktopPet Find(IList<DesktopPet> pets, string id)
+        {
+            foreach (DesktopPet p in pets) if (p.Info.Id == id && !p.Done && p.Activity != PetActivity.Leaving) return p;
+            return null;
+        }
+
+        // ================= Homes =================
+
+        private void LayoutHomes(PetContext ctx, IList<DesktopPet> pets)
+        {
+            World w = ctx.World;
+            if (!w.HomesOn) { w.Homes.Clear(); return; }
+            var needed = new List<string>();
+            foreach (DesktopPet p in pets)
+            {
+                if (p.Done || p.Activity == PetActivity.Leaving) continue;
+                string k = HomeKinds.KindFor(p.Info.Id);
+                if (k != null && !needed.Contains(k)) needed.Add(k);
+            }
+            w.Homes.RemoveAll(h => !needed.Contains(h.Kind.Kind));
+            double width = ctx.Screen.MaxX - ctx.Screen.MinX;
+            foreach (Home h in w.Homes)
+                h.X = MathUtil.Clamp(h.X, ctx.Screen.MinX + h.FootprintPt / 2, ctx.Screen.MaxX - h.FootprintPt / 2);
+            foreach (string k in needed)
+            {
+                if (w.Homes.Exists(h => h.Kind.Kind == k)) continue;
+                var home = new Home { Kind = HomeKinds.Find(k) };
+                // Spread out along the taskbar (keeping clear of the dock at the right).
+                double[] spots = { 0.12, 0.34, 0.56, 0.23, 0.45, 0.67, 0.06, 0.78, 0.29, 0.51, 0.17, 0.62, 0.40, 0.72, 0.02, 0.86 };
+                home.X = ctx.Screen.MinX + width * spots[0];
+                foreach (double f in spots)
+                {
+                    double x = MathUtil.Clamp(ctx.Screen.MinX + width * f, ctx.Screen.MinX + home.FootprintPt / 2, ctx.Screen.MaxX - home.FootprintPt / 2);
+                    bool clear = true;
+                    foreach (Home o in w.Homes)
+                        if (Math.Abs(o.X - x) < (o.FootprintPt + home.FootprintPt) / 2 + 16) { clear = false; break; }
+                    if (clear) { home.X = x; goto placed; }
+                }
+                // No clear spot: the most open one.
+                {
+                    double bestGap = -1;
+                    for (double x = ctx.Screen.MinX + home.FootprintPt / 2; x <= ctx.Screen.MaxX - home.FootprintPt / 2; x += 10)
+                    {
+                        double gap = double.MaxValue;
+                        foreach (Home o in w.Homes) gap = Math.Min(gap, Math.Abs(o.X - x) - (o.FootprintPt + home.FootprintPt) / 2);
+                        if (gap > bestGap) { bestGap = gap; home.X = x; }
+                    }
+                }
+                placed:
+                w.Homes.Add(home);
+            }
+        }
+
+        /// <summary>Spends some time at home: sleeping at night, hanging out by day.</summary>
+        public static Visit HomeVisit(DesktopPet p, PetContext ctx, bool night, string kind = "home")
+        {
+            Home h = ctx.World.HomeOf(p.Info.Id);
+            var v = new Visit { Kind = kind, Priority = kind == "home" ? 1 : 2 };
+            if (h != null)
+            {
+                v.X = h.SlotX(HomeKinds.SlotFor(p.Info.Id));
+                v.Perch = h.PerchPt;
+                v.Clips = night ? h.Kind.NightClips : h.Kind.DayClips;
+                if (h.Kind.Kind == "dog_bed") { v.Clips = new[] { "lie", "sit" }; v.ThenAfter = night ? 3 : 12; v.ThenClips = new[] { "sleep" }; }
+            }
+            else
+            {
+                v.X = p.Pos.X;
+                v.Clips = night ? new[] { "sleep" } : new[] { "sit", "idle" };
+            }
+            v.Duration = night ? Rng.Range(60, 140) : Rng.Range(15, 30);
+            return v;
+        }
+
+        // ================= Party! =================
+
+        private void Party(double dt, PetContext ctx, IList<DesktopPet> pets)
+        {
+            World w = ctx.World;
+            if (w.PartyRequested)
+            {
+                w.PartyRequested = false;
+                var marchers = new List<DesktopPet>();
+                foreach (DesktopPet p in pets) if (Free(p, ctx, 9)) marchers.Add(p);
+                if (marchers.Count > 0)
+                {
+                    marchers.Sort((a, b) => b.Pos.X.CompareTo(a.Pos.X));   // the rightmost leads
+                    double spacing = 95;
+                    parade = new ParadePlan
+                    {
+                        Count = marchers.Count, Spacing = spacing,
+                        Left = ctx.Screen.MinX + 70,
+                        Right = ctx.Screen.MaxX - 90,
+                    };
+                    for (int i = 0; i < marchers.Count; i++) marchers[i].Give(new Parade(parade, i));
+                    w.PartyOn = true;
+                    w.PartyTime = 0;
+                }
+            }
+            if (!w.PartyOn) return;
+            w.PartyTime += dt;
+            bool anyone = false;
+            foreach (DesktopPet p in pets) if (p.Errand is Parade) { anyone = true; break; }
+            if (!anyone || w.PartyTime > 60) { w.PartyOn = false; parade = null; return; }
+            confettiT -= dt;
+            if (confettiT <= 0)
+            {
+                confettiT = 0.35;
+                w.Confetti(ctx.Screen.MinX, ctx.Screen.MaxX, ctx.FloorY + 260, 14);
+            }
+        }
+
+        // ================= Treats =================
+
+        private void Treats(PetContext ctx, IList<DesktopPet> pets)
+        {
+            foreach (Treat t in ctx.World.Treats)
+            {
+                if (t.Eaten) continue;
+                if (t.ClaimedBy != null && (t.ClaimedBy.Done || !(t.ClaimedBy.Errand is Eat e && e.Treat == t))) t.ClaimedBy = null;
+                if (t.ClaimedBy != null || !t.Landed) continue;
+                DesktopPet best = null;
+                double bestScore = double.MaxValue;
+                foreach (DesktopPet p in pets)
+                {
+                    if (!Free(p, ctx, 5)) continue;
+                    bool loves = TreatBook.Loves(p.Info.Id, t.Food);
+                    double d = Math.Abs(p.Pos.X - t.X);
+                    if (!loves && d > 700) continue;
+                    double score = d - (loves ? 600 : 0);
+                    if (score < bestScore) { bestScore = score; best = p; }
+                }
+                if (best == null) continue;
+                t.ClaimedBy = best;
+                best.Give(new Eat(t, TreatBook.Loves(best.Info.Id, t.Food)));
+            }
+        }
+
+        // ================= Zorro's chases =================
+
+        private void Chases(PetContext ctx, IList<DesktopPet> pets)
+        {
+            foreach (DesktopPet p in pets)
+            {
+                if (!(p is StandInPet dog) || dog.Errand != null || dog.Activity != PetActivity.Chasing) continue;
+                DesktopPet prey = dog.ChaseTarget;
+                if (prey == null || prey is StandInPet || Math.Abs(prey.Pos.X - dog.Pos.X) > 240) continue;
+                if (!Free(prey, ctx, 6) || prey.Errand is Flee || prey.Errand is Scare) continue;
+                if (prey.Info.Id == "mochi" && Rng.Chance(0.5))
+                {
+                    // Twix stands her ground and swipes back; the dog's the one who runs.
+                    prey.Give(new React(new[] { "startled", "swipe", "sit" }, 0.6, 0, "swipe_back"));
+                    dog.Give(new Flee(prey, "yelp", new[] { "bark", "idle" }));
+                    continue;
+                }
+                Errand run = Reactions.Chased(prey, dog) ?? new Flee(dog, "run", new[] { "startled" });
+                prey.Give(run);
+            }
+        }
+
+        // ================= Snow =================
+
+        private void Snow(double dt, PetContext ctx, IList<DesktopPet> pets)
+        {
+            World w = ctx.World;
+            if (!w.Snowing) return;
+            var crowd = new Dictionary<double, int>();
+            foreach (DesktopPet p in pets)
+            {
+                if (!Free(p, ctx, 3) || p is AtlasPet) continue;
+                if (p.Errand != null && (p.Errand.Kind == "shelter" || p.Errand.Kind == "home" && w.HomeOf(p.Info.Id) != null)) continue;
+                if (!Rng.Chance(dt * 1.2)) continue;   // they notice one by one
+                p.Give(ShelterFor(p, ctx, crowd));
+            }
+        }
+
+        /// <summary>Where this animal goes when it snows (and what it does there).</summary>
+        public static Errand ShelterFor(DesktopPet p, PetContext ctx, Dictionary<double, int> crowd = null)
+        {
+            World w = ctx.World;
+            string id = p.Info.Id;
+            if (id == "pebble") return new SnowPlay();                         // he loves it
+            Home home = w.HomeOf(id);
+            if (id == "tater")
+            {
+                // A capybara in a hot spring in the snow.
+                var soak = new Visit { Kind = "shelter", Priority = 3, X = home?.SlotX(0) ?? p.Pos.X, Clips = new[] { "soak", "lounge" } };
+                soak.Until = c => !c.World.Snowing;
+                return soak;
+            }
+
+            // Nearest roof: its own home, a window above, or a taskbar app icon.
+            double bestX = double.NaN, bestD = double.MaxValue, perch = 0;
+            string[] clips = { "sit", "loaf", "lie", "coil", "hidden", "rest", "idle" };
+            if (home != null)
+            {
+                bestX = home.SlotX(HomeKinds.SlotFor(id));
+                bestD = Math.Abs(bestX - p.Pos.X) * 0.6;   // home's a bit nicer
+                perch = home.PerchPt;
+                clips = home.Kind.DayClips;
+            }
+            double half = p.WidthPt / 2;
+            foreach (Span s in w.Shelters)
+            {
+                double x = s.Kind == "icon" ? s.Mid : MathUtil.Clamp(p.Pos.X, s.X1 + half, s.X2 - half);
+                if (s.X2 - s.X1 < half && s.Kind != "icon") continue;
+                double d = Math.Abs(x - p.Pos.X);
+                if (d < bestD)
+                {
+                    bestD = d; bestX = x; perch = 0;
+                    clips = new[] { "sit", "loaf", "lie", "coil", "hidden", "rest", "idle" };
+                }
+            }
+            if (p.Swims && home == null) bestX = p.Pos.X;    // they're fine in the water
+            if (double.IsNaN(bestX)) bestX = p.Pos.X;
+            if (crowd != null && perch == 0)
+            {
+                double key = Math.Round(bestX / 40);
+                crowd.TryGetValue(key, out int n);
+                crowd[key] = n + 1;
+                bestX += (n % 2 == 0 ? 1 : -1) * ((n + 1) / 2) * 34;
+            }
+            var v = new Visit { Kind = "shelter", Priority = 3, X = bestX, Perch = perch, Clips = clips, Fast = true };
+            v.Until = c => !c.World.Snowing;
+            if (id == "mochi")
+            {
+                // Twix hates snow: puffs up and hisses at the sky first.
+                v.Intro = new[] { "startled" };
+                v.IntroSecs = 1.0;
+            }
+            return v;
+        }
+
+        // ================= Night, homes, friends, mischief =================
+
+        private void Routines(double dt, PetContext ctx, IList<DesktopPet> pets)
+        {
+            World w = ctx.World;
+            if (w.PartyOn) return;
+
+            foreach (DesktopPet p in pets)
+            {
+                if (p is AtlasPet || !Free(p, ctx, 1) || p.Errand != null) continue;
+                if (p.Activity == PetActivity.Chasing || p.Activity == PetActivity.Fleeing) continue;
+                double rate = w.IsNight ? NightBedtimeRate : DayVisitRate;
+                if (Rng.Chance(rate * dt)) p.Give(HomeVisit(p, ctx, w.IsNight));
+            }
+
+            // The dogs curl up together.
+            DesktopPet zorro = Find(pets, "zorro"), bruno = Find(pets, "bruno");
+            if (zorro != null && bruno != null && Free(zorro, ctx, 2) && Free(bruno, ctx, 2) && zorro.Errand == null && bruno.Errand == null
+                && zorro.Activity != PetActivity.Chasing && Rng.Chance(DogNapRate * (w.IsNight ? 3 : 1) * dt))
+                DogNap(zorro, bruno, ctx);
+
+            // Gilly hitches a ride on Sheldon's shell.
+            DesktopPet gilly = Find(pets, "gilly"), sheldon = Find(pets, "sheldon");
+            if (gilly != null && sheldon != null && gilly.Errand == null && Free(gilly, ctx, 3) && sheldon.Errand == null
+                && sheldon.CurrentClip != "hidden" && sheldon.CurrentClip != "retract" && Rng.Chance(GillyRideRate * dt))
+                gilly.Give(new Ride(sheldon, Rng.Range(25, 45), new[] { "rest", "happy", "idle" }, false,
+                    () => sheldon.Errand == null && sheldon.CurrentClip != "retract" && sheldon.CurrentClip != "hidden"));
+
+            // Quacky hops on Arpa's back while she floats.
+            DesktopPet quacky = Find(pets, "quacky");
+            if (Find(pets, "clover") is GraphPet arpa && quacky != null && quacky.Errand == null && Free(quacky, ctx, 3)
+                && arpa.Errand == null && arpa.State == "float" && Rng.Chance(QuackyRideRate * dt))
+                quacky.Give(new Ride(arpa, 50, new[] { "sit", "idle" }, true,
+                    () => arpa.Errand == null && (arpa.State == "float" || arpa.State == "swim" || arpa.State == "happy" || arpa.State == "curious")));
+
+            // Manav sprays someone with water hearts.
+            DesktopPet manav = Find(pets, "bubbles");
+            if (manav != null && manav.Errand == null && Free(manav, ctx, 4) && Ready(manav) && Rng.Chance(SprayRate * dt))
+            {
+                var targets = new List<DesktopPet>();
+                foreach (DesktopPet p in pets)
+                    if (p != manav && Free(p, ctx, 4) && p.Errand == null) targets.Add(p);
+                if (targets.Count > 0)
+                {
+                    manav.Give(new Spray(targets[Rng.Source.Next(targets.Count)]));
+                    Rest(manav, 25);
+                }
+            }
+
+            // Twix picks a fight with a dog.
+            DesktopPet twix = Find(pets, "mochi");
+            if (twix != null && twix.Errand == null && Free(twix, ctx, 4) && Ready(twix) && Rng.Chance(TwixScareRate * dt))
+            {
+                DesktopPet dog = null;
+                foreach (DesktopPet p in pets)
+                    if (p.Info.HasTag("dog") && Free(p, ctx, 4) && p.Errand == null && Math.Abs(p.Pos.X - twix.Pos.X) < 450) { dog = p; break; }
+                if (dog != null) { twix.Give(new Scare(dog)); Rest(twix, 30); }
+            }
+
+            // Tater goes for a soak in his hot spring.
+            DesktopPet tater = Find(pets, "tater");
+            if (tater != null && tater.Errand == null && Free(tater, ctx, 2) && Ready(tater) && Rng.Chance(TaterSoakRate * dt))
+            {
+                Home spring = w.HomeOf("tater");
+                tater.Give(new Visit { Kind = "soak", Priority = 2, X = spring?.SlotX(0) ?? tater.Pos.X, Clips = new[] { "soak" }, Duration = Rng.Range(30, 60) });
+                Rest(tater, 40);
+            }
+        }
+
+        public static void DogNap(DesktopPet zorro, DesktopPet bruno, PetContext ctx)
+        {
+            Home bed = ctx.World.HomeOf("zorro");
+            double mid = bed != null ? bed.X : (zorro.Pos.X + bruno.Pos.X) / 2;
+            double perch = bed?.PerchPt ?? 0;
+            double dur = Rng.Range(30, 60);
+            zorro.Give(new Visit { Kind = "nap", Priority = 2, X = bed != null ? bed.SlotX(0) : mid - 28, Perch = perch, Clips = new[] { "lie" }, ThenAfter = 2.5, ThenClips = new[] { "sleep" }, Duration = dur, Face = true, FaceRight = true });
+            bruno.Give(new Visit { Kind = "nap", Priority = 2, X = bed != null ? bed.SlotX(1) : mid + 28, Perch = perch, Clips = new[] { "lie" }, ThenAfter = 3.5, ThenClips = new[] { "sleep" }, Duration = dur, Face = true, FaceRight = false });
+        }
+    }
+}

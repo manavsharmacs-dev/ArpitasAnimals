@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -35,6 +37,9 @@ namespace ArpitaApp
                 model.SetFavoritesOnly(false);
                 select.OpenSettings();
                 Shot(select, 0.1, Path.Combine(dir, "04-settings.png"));
+                select.OpenOceanWorld();
+                Shot(select, 0.1, Path.Combine(dir, "37-ocean-world.png"));
+                select.ShowSelect();
                 select.OpenPanel("olly");
                 Shot(select, 0.1, Path.Combine(dir, "05-olly-controls.png"));
 
@@ -54,6 +59,9 @@ namespace ArpitaApp
                 // The desktop: animals on the taskbar plus the dock
                 DesktopPreview(art, Path.Combine(dir, "08-desktop.png"));
                 UfoPreview(art, Path.Combine(dir, "33-ufo.png"));
+                WorldPreview(art, Path.Combine(dir, "34-snowy-day.png"), night: false);
+                WorldPreview(art, Path.Combine(dir, "35-night.png"), night: true);
+                using (Bitmap tray = TreatTray.Render(1.0, 1)) tray.Save(Path.Combine(dir, "36-treats.png"), ImageFormat.Png);
 
                 // Atlas: his spotlight and his controls
                 var atlasState = new AppState { Selected = "atlas" };
@@ -162,6 +170,55 @@ namespace ArpitaApp
                 }
                 bmp.Save(path, ImageFormat.Png);
             }
+        }
+
+        /// <summary>The world: homes, hats, snow (day) or the moon (night), friends doing their thing — as a postcard.</summary>
+        private static void WorldPreview(SpriteLibrary art, string path, bool night)
+        {
+            var world = new ArpitaCore.World { DayNightOn = true, HomesOn = true, Christmas = true, Snowing = !night };
+            world.Clock = night ? ArpitaCore.World.HalfCycle + 420 : 300;
+            var director = new Director();
+            director.NightBedtimeRate = director.DayVisitRate = director.DogNapRate = director.GillyRideRate = 0;
+            director.QuackyRideRate = director.SprayRate = director.TwixScareRate = director.TaterSoakRate = 0;
+            string[] ids = night ? new[] { "zorro", "bruno", "mochi", "bubbles", "clover", "quacky", "tater" }
+                                 : new[] { "zorro", "bruno", "mochi", "pebble", "tater", "bubbles", "sheldon", "gilly" };
+            var pets = new List<DesktopPet>();
+            double x = 120;
+            foreach (string id in ids)
+            {
+                PetInfo info = Roster.Find(id);
+                CompanionSpec spec = Registry.Find(id);
+                DesktopPet p = spec?.Graph != null ? new GraphPet(info, art.Get(id), () => 1.0, x, spec) : (DesktopPet)new StandInPet(info, art.Get(id), () => 1.0, x);
+                pets.Add(p);
+                x += 150;
+            }
+            var screen = new RectD(0, 0, 1366, 768);
+            PetContext Ctx(double t) => new PetContext { Screen = screen, FloorY = 48, Cursor = new Vec(683, 400), Now = t, Pets = pets, World = world };
+            double now = 0;
+            void Run(double secs) { for (double end = now + secs; now < end; now += 1.0 / 30) { var c = Ctx(now); director.Update(1.0 / 30, c, pets); foreach (DesktopPet p in pets.ToArray()) p.Tick(1.0 / 30, c); } }
+            Run(1);
+            if (night)
+            {
+                foreach (DesktopPet p in pets) if (p.Info.Id != "zorro" && p.Info.Id != "bruno" && p.Info.Id != "quacky") p.Give(Director.HomeVisit(p, Ctx(now), true));
+                Director.DogNap(pets[0], pets[1], Ctx(now));
+                var arpa = (GraphPet)pets.First(p => p.Info.Id == "clover");
+                arpa.EndErrand();
+                arpa.Trigger("float");
+                Run(0.5);
+                pets.First(p => p.Info.Id == "quacky").Give(new Ride(arpa, 999, new[] { "sit" }, true, () => true));
+                Run(9);
+            }
+            else
+            {
+                Run(12);
+                pets.First(p => p.Info.Id == "gilly").Give(new Ride(pets.First(p => p.Info.Id == "sheldon"), 999, new[] { "rest" }, false, () => true));
+                world.DropTreat("fish", 800, 49);
+                Run(4);
+                world.Hearts(500, 120, 4);
+                Run(0.4);
+            }
+            using (Bitmap card = Postcard.Render(world, pets, art, screen, 48, new DateTime(2026, 12, 24, night ? 21 : 10, 30, 0)))
+                card.Save(path, ImageFormat.Png);
         }
 
         /// <summary>Arpa's UFO mode: the saucer beaming her up out of the water while Manav swims below.</summary>

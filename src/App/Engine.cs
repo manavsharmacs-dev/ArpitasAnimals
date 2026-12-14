@@ -8,6 +8,7 @@ using System.Windows.Forms;
 using Timer = System.Windows.Forms.Timer;
 using ArpitaCore;
 using OllyCore;
+using World = ArpitaCore.World;
 
 namespace ArpitaApp
 {
@@ -40,6 +41,15 @@ namespace ArpitaApp
         private double nextFetchAt;
         private int fetchFailures;
 
+        // The shared world: sun and moon, snow, homes, treats, parties (and who does what).
+        private readonly World world = new World();
+        private readonly Director director = new Director();
+        private readonly WorldView worldView;
+        private double lastWorldCheck = -10, lastShelterScan = -10, lastIconScan = -100;
+
+        public World World => world;
+        private bool worldHidden;
+
         /// <summary>Something in the saved state changed (e.g. a fact was told): save soon.</summary>
         public event Action StateDirty;
 
@@ -58,6 +68,8 @@ namespace ArpitaApp
             ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) dpi = Math.Max(1.0, g.DpiX / 96.0);
             RefreshScreen();
+            worldView = new WorldView(() => state.AlwaysOnTop) { BatterySaver = () => state.BatterySaver };
+            ApplyWorldSettings();
             timer.Tick += Tick;
             timer.Interval = Scheduler.PausedMs;
             lastTick = Now;
@@ -85,7 +97,82 @@ namespace ArpitaApp
             Cursor = new Vec((cursorPx.X - primary.X) / dpi, (primary.Bottom - cursorPx.Y) / dpi),
             Now = Now,
             Pets = pets,
+            World = world,
         };
+
+        // ---------- The world ----------
+
+        private string WorldSetting(string key, string def) =>
+            state.SettingsFor("world").TryGetValue(key, out object v) && v is string sv ? sv : def;
+
+        /// <summary>Reads the world settings and the clock (sun/moon, Christmas, snow showers, homes).</summary>
+        private void ApplyWorldSettings()
+        {
+            DateTime t = DateTime.Now;
+            world.DayNightOn = WorldSetting("daynight", "on") != "off";
+            world.HomesOn = WorldSetting("homes", "on") != "off";
+            world.ChristmasMode = WorldSetting("christmas", "auto");
+            world.Clock = World.ClockAt(t);
+            world.Christmas = World.IsChristmas(world.ChristmasMode, t);
+            world.Snowing = World.SnowingAt(t, world.Christmas);
+        }
+
+        /// <summary>Roofs for the snow: open windows above the taskbar, and the taskbar's app buttons.</summary>
+        private void ScanShelters(double now)
+        {
+            if (now - lastShelterScan < 2) return;
+            lastShelterScan = now;
+            perches.Refresh(primary, dpi);
+            var spans = new List<Span>();
+            foreach (Rectangle r in perches.Windows)
+            {
+                if (r.Bottom <= primary.Top || r.Top >= workArea.Bottom - 20) continue;
+                spans.Add(new Span { Kind = "window", X1 = (Math.Max(r.Left, primary.Left) - primary.X) / dpi, X2 = (Math.Min(r.Right, primary.Right) - primary.X) / dpi });
+            }
+            if (now - lastIconScan > 30)
+            {
+                lastIconScan = now;
+                var taskbar = new Rectangle(primary.X, workArea.Bottom, primary.Width, Math.Max(1, primary.Bottom - workArea.Bottom));
+                if (taskbar.Height > 8) TaskbarIcons.RefreshAsync(taskbar);
+            }
+            foreach (Rectangle r in TaskbarIcons.Last)
+                spans.Add(new Span { Kind = "icon", X1 = (r.Left - primary.X) / dpi, X2 = (r.Right - primary.X) / dpi });
+            world.Shelters = spans;
+        }
+
+        /// <summary>Party! Everyone lines up and marches across the screen.</summary>
+        public void StartParty()
+        {
+            world.PartyRequested = true;
+            WakeUp();
+        }
+
+        /// <summary>Drops a treat where she let go of it (screen pixels).</summary>
+        public void DropTreat(string food, Point px)
+        {
+            double x = (px.X - primary.X) / dpi, y = (primary.Bottom - px.Y) / dpi;
+            var ctx = Context(Cursor.Position);
+            x = MathUtil.Clamp(x, ctx.Screen.MinX + 10, ctx.Screen.MaxX - 10);
+            world.DropTreat(food, x, Math.Max(ctx.FloorY, y));
+            WakeUp();
+        }
+
+        /// <summary>Saves a postcard of the animals right now; returns the file (or null).</summary>
+        public string SavePostcard()
+        {
+            try
+            {
+                var ctx = Context(Cursor.Position);
+                DateTime when = DateTime.Now;
+                using (Bitmap card = Postcard.Render(world, pets, art, ctx.Screen, ctx.FloorY, when))
+                    return Postcard.Save(card, when);
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Postcard failed: " + ex);
+                return null;
+            }
+        }
 
         // ---------- Bringing animals in and out ----------
 
@@ -143,7 +230,7 @@ namespace ArpitaApp
         public void SetHidden(bool value)
         {
             hidden = value;
-            if (hidden) foreach (PetView v in views.Values) v.Hide();
+            if (hidden) { foreach (PetView v in views.Values) v.Hide(); worldView.Hide(); }
             else foreach (PetView v in views.Values) v.Invalidate();
             WakeUp();
         }
@@ -157,6 +244,8 @@ namespace ArpitaApp
                 if (!ReferenceEquals(p.Sprites, set)) { p.Sprites = set; views[p].Invalidate(); }
             }
             foreach (PetView v in views.Values) v.SetOnTop(state.AlwaysOnTop);
+            worldView.SetOnTop(state.AlwaysOnTop);
+            ApplyWorldSettings();
             WakeUp();
         }
 
@@ -189,11 +278,13 @@ namespace ArpitaApp
                     {
                         pausedForFullscreen = fs;
                         foreach (PetView v in views.Values) { if (fs) v.Hide(); else v.Invalidate(); }
+                        if (fs) worldView.Hide();
                     }
                 }
                 if (now - lastZ > 3 && !hidden && !pausedForFullscreen)
                 {
                     lastZ = now;
+                    worldView.ReassertZOrder();          // homes first, so the animals end up in front
                     foreach (PetView v in views.Values) v.ReassertZOrder();
                 }
 
@@ -206,13 +297,16 @@ namespace ArpitaApp
                 {
                     var ctx = Context(Cursor.Position);
                     ctx.Perches = atlasOut != null ? perches.Current : (IReadOnlyList<Surface>)new Surface[0];
+                    if (now - lastWorldCheck > 1) { lastWorldCheck = now; ApplyWorldSettings(); }
+                    if (world.Snowing) ScanShelters(now);
+                    director.Update(dt, ctx, pets);
                     // Movement in small steps for smoothness, at most 4 per tick.
                     double remaining = dt;
                     int steps = 0;
                     while (remaining > 1e-6 && steps < 4)
                     {
                         double step = Math.Min(remaining, 1.0 / 30);
-                        foreach (DesktopPet p in pets.ToArray()) p.Update(step, ctx);
+                        foreach (DesktopPet p in pets.ToArray()) p.Tick(step, ctx);
                         remaining -= step;
                         steps++;
                     }
@@ -227,10 +321,15 @@ namespace ArpitaApp
                         }
                         else views[p].Render(primary, dpi);
                     }
+                    worldView.Render(world, ctx, primary, dpi, now, dt);
                 }
 
+                if (pets.Count == 0 && !worldHidden) { worldView.Hide(); worldHidden = true; }
+                if (pets.Count > 0) worldHidden = false;
+
                 bool anyFast = false;
-                foreach (DesktopPet p in pets) if (p.WantsFastTicks) { anyFast = true; break; }
+                foreach (DesktopPet p in pets) if (p.WantsFastTicks || p.Errand != null) { anyFast = true; break; }
+                if (pets.Count > 0 && worldView.Busy(world)) anyFast = true;
                 int interval = Scheduler.IntervalMs(pets.Count > 0, anyFast, paused, state.BatterySaver);
                 if (timer.Interval != interval) timer.Interval = interval;
             }
@@ -292,6 +391,7 @@ namespace ArpitaApp
             timer.Dispose();
             foreach (PetView v in views.Values) v.Dispose();
             views.Clear();
+            worldView.Dispose();
             pets.Clear();
         }
 
@@ -317,7 +417,13 @@ namespace ArpitaApp
                 win.SetOnTop(engine.state.AlwaysOnTop);
                 win.MouseClick += (s, e) =>
                 {
-                    if (e.Button == MouseButtons.Left) { pet.Hop(); engine.WakeUp(); }
+                    if (e.Button == MouseButtons.Left)
+                    {
+                        // A click wakes them from a nap, gets them off a perch, ends a ride...
+                        if (pet.Errand != null) { if (!pet.Errand.EndsOnClick) return; pet.EndErrand(); }
+                        pet.Hop();
+                        engine.WakeUp();
+                    }
                 };
                 win.MouseDoubleClick += (s, e) => { if (e.Button == MouseButtons.Left) engine.OpenAnimal?.Invoke(pet.Info.Id); };
                 menu.Items.Add(pet.Info.Name + "'s controls…", null, (s, e) => engine.OpenControls?.Invoke(pet.Info.Id));
@@ -419,7 +525,9 @@ namespace ArpitaApp
                 double scale = pet.Scale * dpi;
                 SpriteSet set = pet.Sprites;
                 int left = (int)Math.Round(primary.X + pet.Pos.X * dpi - set.Anchor(f, pet.FacingRight) * scale);
-                int top = (int)Math.Round(primary.Bottom - pet.Pos.Y * dpi - (set.GroundRow + 1) * scale);
+                int pad = 0;
+                if (engine.world.Christmas) { f = Hats.On(f, pet.FacingRight, pet.Info.DesktopScale >= 3); pad = Hats.Pad; }   // Santa hats in December
+                int top = (int)Math.Round(primary.Bottom - pet.Pos.Y * dpi - (set.GroundRow + 1 + pad) * scale);
                 if (!ReferenceEquals(f, lastFrame) || pet.FacingRight != lastFacing || scale != lastScale)
                 {
                     if (scale != lastScale) ClearCache();

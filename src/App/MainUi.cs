@@ -565,7 +565,7 @@ namespace ArpitaApp
         private void DrawSettings(Graphics g)
         {
             Dim(g);
-            var card = new RectangleF(280, 104, 720, 556);
+            var card = new RectangleF(250, 22, 780, 716);
             ui.Add("settings.card", card, null);
             Theme.FillRound(g, card, 24, Theme.Cream);
             Theme.StrokeRound(g, card, 24, Theme.Crimson, 5);
@@ -573,19 +573,31 @@ namespace ArpitaApp
             CloseX(g, "settings.x", new RectangleF(card.Right - 62, card.Y + 22, 40, 40), () => overlay = Overlay.None);
 
             AppState s = model.State;
-            float y = card.Y + 92;
+            float y = card.Y + 84;
+            const float Row = 66;
+            var world = s.SettingsFor("world");
+            string W(string k, string d) => world.TryGetValue(k, out object v) && v is string sv ? sv : d;
             Toggle(g, "set.top", card.X + 36, y, card.Width - 72, "Animals stay on top of other windows",
-                "Off: they play on your desktop, behind your apps", s.AlwaysOnTop, v => s.AlwaysOnTop = v); y += 74;
+                "Off: they play on your desktop, behind your apps", s.AlwaysOnTop, v => s.AlwaysOnTop = v); y += Row;
             Toggle(g, "set.full", card.X + 36, y, card.Width - 72, "Hide animals during full-screen videos and games",
-                "They come back when you're done", s.HideInFullscreen, v => s.HideInFullscreen = v); y += 74;
+                "They come back when you're done", s.HideInFullscreen, v => s.HideInFullscreen = v); y += Row;
             Toggle(g, "set.dock", card.X + 36, y, card.Width - 72, "Show the animal buttons on the desktop",
-                "Little faces near the taskbar: click one for that animal's controls", s.ShowDock, v => s.ShowDock = v); y += 74;
+                "Little faces near the taskbar: click one for that animal's controls", s.ShowDock, v => s.ShowDock = v); y += Row;
             Toggle(g, "set.battery", card.X + 36, y, card.Width - 72, "Battery saver",
-                "Calmer, lighter animation for longer battery life", s.BatterySaver, v => s.BatterySaver = v); y += 74;
+                "Calmer, lighter animation for longer battery life", s.BatterySaver, v => s.BatterySaver = v); y += Row;
+            Toggle(g, "set.daynight", card.X + 36, y, card.Width - 72, "Sun and moon",
+                "Day and night take turns every 20 minutes; the animals get sleepy at night", W("daynight", "on") != "off",
+                v => world["daynight"] = v ? "on" : "off"); y += Row;
+            Toggle(g, "set.christmas", card.X + 36, y, card.Width - 72, "Christmas snow and Santa hats",
+                "Every December: snow showers, hats, and everyone hides from the snow", W("christmas", "auto") != "off",
+                v => world["christmas"] = v ? "auto" : "off"); y += Row;
+            Toggle(g, "set.homes", card.X + 36, y, card.Width - 72, "Animal homes on the taskbar",
+                "Doggie bed, cat tree, Club Arpita and more: they go home to nap", W("homes", "on") != "off",
+                v => world["homes"] = v ? "on" : "off"); y += Row;
             Toggle(g, "set.start", card.X + 36, y, card.Width - 72, "Start Arpita's Animals when Windows starts",
                 "Your animals come back out every time", s.StartWithWindows, v => s.StartWithWindows = v);
 
-            PrimaryButton(g, "set.done", new RectangleF(card.Right - 186, card.Bottom - 72, 150, 46), "Done", true, () => overlay = Overlay.None);
+            PrimaryButton(g, "set.done", new RectangleF(card.Right - 186, card.Bottom - 64, 150, 46), "Done", true, () => overlay = Overlay.None);
         }
 
         private void Toggle(Graphics g, string id, float x, float y, float w, string label, string hint, bool value, Action<bool> set)

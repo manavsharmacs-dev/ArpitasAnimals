@@ -29,6 +29,9 @@ namespace ArpitaApp
 
         public IReadOnlyList<Surface> Current => last;
 
+        /// <summary>Every app window found by the last scan (screen pixels), front to back.</summary>
+        public List<Rectangle> Windows { get; private set; } = new List<Rectangle>();
+
         /// <summary>Full scan: every visible app window, in z-order; covered parts of each top edge are cut out.</summary>
         public void Refresh(Rectangle primary, double dpi)
         {
@@ -64,6 +67,9 @@ namespace ArpitaApp
             }
 
             rects.Clear();
+            var all = new List<Rectangle>();
+            foreach (var w in wins) all.Add(w.Value);
+            Windows = all;
             var list = new List<Surface>();
             for (int i = 0; i < wins.Count; i++)
             {

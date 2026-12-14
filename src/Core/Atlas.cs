@@ -57,7 +57,7 @@ namespace ArpitaCore
             BeginFlight(new Vec(startX + (FacingRight ? 1 : -1) * Rng.Range(60, 160), double.NaN), 0, 0);
         }
 
-        public override PetActivity Activity => activity;
+        protected override PetActivity OwnActivity => activity;
         public bool IsPerched => mode == Mode.Perched;
         public long PerchWindow => mode == Mode.Perched ? perchId : 0;
         public string CurrentAct => act;
@@ -287,6 +287,9 @@ namespace ArpitaCore
         {
             double r = Rng.Source.NextDouble();
             double sleepy = Info.Stats[4] / 5.0;
+            // An owl: wide awake at night, dozy in the daytime (when the sun and moon are on).
+            World w = ctx.World;
+            if (w != null && w.DayNightOn) sleepy = w.IsNight ? 0.05 : 0.9;
             if (r < 0.28) Do("study", Rng.Range(10, 28));
             else if (r < 0.28 + 0.14 * sleepy * 2) Do("sleep", Rng.Range(18, 45));
             else if (r < 0.62) Do("idle", Rng.Range(3, 8));

@@ -63,6 +63,11 @@
    "frames": 6,
    "seconds": 0.15,
    "loop": false
+  },
+  "soak": {
+   "frames": 4,
+   "seconds": 0.26,
+   "loop": true
   }
  },
  "palettes": {
