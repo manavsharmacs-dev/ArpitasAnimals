@@ -1,0 +1,100 @@
+{
+ "cellW": 60,
+ "cellH": 50,
+ "groundY": 48,
+ "anchorX": 30.5,
+ "anims": {
+  "idle": {
+   "frames": 4,
+   "seconds": 0.18,
+   "loop": true
+  },
+  "sleep": {
+   "frames": 4,
+   "seconds": 0.25,
+   "loop": true
+  },
+  "happy": {
+   "frames": 6,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "curious": {
+   "frames": 4,
+   "seconds": 0.15,
+   "loop": false
+  },
+  "startled": {
+   "frames": 4,
+   "seconds": 0.1,
+   "loop": false
+  },
+  "pet_reaction": {
+   "frames": 4,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "blink": {
+   "frames": 3,
+   "seconds": 0.09,
+   "loop": false
+  },
+  "swim": {
+   "frames": 8,
+   "seconds": 0.1,
+   "loop": true
+  },
+  "surface": {
+   "frames": 4,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "leap": {
+   "frames": 8,
+   "seconds": 0.085,
+   "loop": false
+  },
+  "flip": {
+   "frames": 8,
+   "seconds": 0.085,
+   "loop": false
+  },
+  "dive": {
+   "frames": 6,
+   "seconds": 0.1,
+   "loop": false
+  },
+  "splash": {
+   "frames": 6,
+   "seconds": 0.09,
+   "loop": false
+  }
+ },
+ "palettes": {
+  "default": {},
+  "sunset_pink": {
+   "#58b9d7": "#e58caa",
+   "#91ddea": "#f6bdca",
+   "#2a789d": "#b95d7f",
+   "#f5e8c5": "#fff0d0",
+   "#6cc9d7": "#ec9eb4",
+   "#348cb4": "#ad5f7c"
+  },
+  "arctic_white": {
+   "#58b9d7": "#d9e8ed",
+   "#91ddea": "#f8ffff",
+   "#2a789d": "#9dbcc8",
+   "#f5e8c5": "#fff8e8",
+   "#6cc9d7": "#dceff2",
+   "#348cb4": "#8eafbd"
+  },
+  "lavender": {
+   "#58b9d7": "#a99bd6",
+   "#91ddea": "#d7c9f0",
+   "#2a789d": "#7163a6",
+   "#f5e8c5": "#fff0d2",
+   "#6cc9d7": "#b9aadd",
+   "#348cb4": "#685c98"
+  }
+ }
+}

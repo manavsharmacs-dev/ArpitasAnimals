@@ -16,6 +16,7 @@ namespace ArpitaCore
     {
         private readonly CompanionSpec spec;
         private readonly Graph graph;
+        private readonly bool aquatic;
         private GraphNode node;
         private double left;            // seconds left in this state
         private double clipLen;         // one-shot clip length
@@ -25,11 +26,13 @@ namespace ArpitaCore
         private double nextBlink;
         private double hopT = -1;
         private double startleCooldown;
+        private double motionT;
 
         public GraphPet(PetInfo info, SpriteSet sprites, Func<double> size, double startX, CompanionSpec spec) : base(info, sprites, size)
         {
             this.spec = spec;
             graph = spec.Graph ?? throw new ArgumentException(spec.Id + " has no behaviour graph");
+            aquatic = HasController(spec, "aquatic");
             Pos = new Vec(startX, 0);
             FacingRight = Rng.Bool();
             Enter(graph.Start);
@@ -81,6 +84,7 @@ namespace ArpitaCore
             targetX = x;
             // Coming out of his shell first if he's hiding.
             if (graph.Nodes.ContainsKey("walk")) Enter("walk", keepTarget: true, secs: 60);
+            else if (graph.Nodes.ContainsKey("swim")) Enter("swim", keepTarget: true, secs: 60);
         }
 
         public override void Leave(PetContext ctx)
@@ -88,7 +92,7 @@ namespace ArpitaCore
             leaving = true;
             double half = WidthPt / 2;
             targetX = Pos.X < (ctx.Screen.MinX + ctx.Screen.MaxX) / 2 ? ctx.Screen.MinX - half - 10 : ctx.Screen.MaxX + half + 10;
-            Play(Sprites.Has("walk") ? "walk" : "idle");
+            Play(Sprites.Has("walk") ? "walk" : Sprites.Has("swim") ? "swim" : "idle");
         }
 
         // ================= States =================
@@ -99,8 +103,10 @@ namespace ArpitaCore
             node = n;
             Play(n.Clip);
             ClipTime = 0;
+            motionT = 0;
             clipLen = Sprites.Has(n.Clip) ? Sprites.Get(n.Clip).Frames.Length * Sprites.Get(n.Clip).SecondsPerFrame : 0.5;
             left = secs > 0 ? secs : n.Once ? clipLen : Rng.Range(n.MinSecs, Math.Max(n.MinSecs, n.MaxSecs));
+            if (n.Move != "wander" && IsAquaticMove(n.Move) && !keepTarget) targetX = double.NaN;
             if (n.Move == "wander" && !keepTarget) targetX = double.NaN;
             nextBlink = Rng.Range(2.5, 6);
         }
@@ -127,6 +133,7 @@ namespace ArpitaCore
             ClipTime += dt;
             double half = WidthPt / 2;
             double minX = ctx.Screen.MinX + half, maxX = Math.Max(minX, ctx.Screen.MaxX - half);
+            double floorY = aquatic ? ctx.FloorY + 34 : ctx.FloorY;
 
             double lift = 0;
             if (arriving)
@@ -146,9 +153,9 @@ namespace ArpitaCore
 
             if (leaving)
             {
-                Play(Sprites.Has("walk") ? "walk" : "idle");
+                Play(Sprites.Has("walk") ? "walk" : Sprites.Has("swim") ? "swim" : "idle");
                 if (Step(targetX, Info.RunSpeed, dt)) Done = true;
-                Pos = new Vec(Pos.X, ctx.FloorY);
+                Pos = new Vec(Pos.X, floorY);
                 return;
             }
 
@@ -168,7 +175,42 @@ namespace ArpitaCore
                 }
 
             left -= dt;
-            if (node.Move == "wander")
+            double motionLift = 0;
+            if (aquatic && node.Move == "swim")
+            {
+                if (double.IsNaN(targetX))
+                {
+                    double span = 120 + 260 * Info.Stats[0] / 5.0;
+                    targetX = MathUtil.Clamp(Pos.X + Rng.Range(-span, span), minX, maxX);
+                }
+                motionLift = Math.Sin(ctx.Now * 4.0) * 2.0;
+                if (Step(MathUtil.Clamp(targetX, minX, maxX), Info.WalkSpeed, dt) || left <= 0)
+                {
+                    targetX = double.NaN;
+                    Advance();
+                }
+            }
+            else if (aquatic && (node.Move == "leap" || node.Move == "flip"))
+            {
+                if (double.IsNaN(targetX))
+                {
+                    double span = 100 + 180 * Info.Stats[0] / 5.0;
+                    targetX = MathUtil.Clamp(Pos.X + Rng.Range(-span, span), minX, maxX);
+                }
+                motionT += dt;
+                double k = Math.Min(1, motionT / Math.Max(0.35, clipLen));
+                motionLift = 4 * k * (1 - k) * 28 + (node.Move == "flip" ? Math.Sin(k * Math.PI) * 4 : 0);
+                Step(MathUtil.Clamp(targetX, minX, maxX), Info.RunSpeed * 0.55, dt);
+                if (k >= 1 || left <= 0) { targetX = double.NaN; Advance(); }
+            }
+            else if (aquatic && (node.Move == "dive" || node.Move == "surface"))
+            {
+                motionT += dt;
+                double k = Math.Min(1, motionT / Math.Max(0.3, clipLen));
+                motionLift = node.Move == "dive" ? 10 * (1 - k) : -10 * (1 - k);
+                if (k >= 1 || left <= 0) Advance();
+            }
+            else if (node.Move == "wander")
             {
                 if (double.IsNaN(targetX))
                 {
@@ -195,8 +237,17 @@ namespace ArpitaCore
                 }
             }
 
-            Pos = new Vec(MathUtil.Clamp(Pos.X, minX, maxX), ctx.FloorY + lift);
+            Pos = new Vec(MathUtil.Clamp(Pos.X, minX, maxX), floorY + lift + motionLift);
         }
+
+        private static bool HasController(CompanionSpec s, string wanted)
+        {
+            foreach (string c in s.Controllers) if (c == wanted) return true;
+            return false;
+        }
+
+        private static bool IsAquaticMove(string move) =>
+            move == "swim" || move == "leap" || move == "flip" || move == "dive" || move == "surface";
 
         private bool Step(double x, double speed, double dt)
         {

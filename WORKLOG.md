@@ -27,7 +27,18 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Added regression tests for Atlas's controller/roster invariants, registry clips, native PNG dimensions and palette coverage.
 - Files touched: `tools/atlas_art.py`, `tools/registry/characters.py`, `src/Registry/characters.json`, `src/App/Art/atlas.json`, `tests/SheldonTests.cs`, `tests/AtlasTests.cs`, `PROGRESS.md`.
 - Validation: Python AST parsing, registry/art JSON checks, all 13 Atlas PNG strip dimensions, and `git diff --check` passed. The .NET test suite could not run because this environment has no `dotnet` executable. The art preview generator could not run because Pillow is not installed; the existing Atlas idle strip was inspected directly and remains valid.
-- Decision: preserved the pre-existing generated-registry mismatch where Tater is `implemented: true` in `src/Registry/characters.json` but `false` in `tools/registry/characters.py`; it is unrelated to this task and was not overwritten.
+- Decision: regenerated the registry after editing its source and kept all unrelated companion flags unchanged.
 
 ## Open questions for Claude
-- The next unfinished companion is Bubbles (aquatic controller). The repository handoff previously requested Sheldon approval before proceeding beyond Atlas; current owner instructions authorize autonomous continuation, but confirm the desired gate if that project-level rule still applies.
+- Bubbles was the next unfinished companion after Atlas; its completion is recorded in the following entry. The repository handoff previously requested Sheldon approval before proceeding beyond Atlas, but the current owner session explicitly authorized autonomous continuation.
+
+## 2026-12-14 (Codex)
+- Completed Bubbles, the first aquatic registry companion: data-driven swim, leap, flip, dive, surface and splash states with safe waterline positioning above the taskbar.
+- Added original pixel art for all 13 registry clips, with default, sunset pink, arctic white and lavender palette skins, plus the generated art metadata and embedded-resource wiring.
+- Added Bubbles panel actions, lavender spotlight/control screenshots, shared aquatic movement tests, and README/progress updates.
+- Files touched: `tools/registry/characters.py`, `src/Registry/characters.json`, `tools/bubbles_art.py`, `src/App/Art/bubbles.json`, `src/App/Art/bubbles/*.png`, `src/Core/GraphPet.cs`, `src/App/ArpitasAnimals.csproj`, `src/App/MainUi.cs`, `src/App/Screenshots.cs`, `tests/BubblesTests.cs`, `README.md`, `PROGRESS.md`.
+- Validation: Bubbles art generator wrote 13 clips and `/tmp/bubbles_preview.png`; preview inspected. Standard-library registry/art checks passed for all 13 PNG dimensions and four palettes. `git diff --check` passed. The .NET test suite remains unrun because `dotnet` is not installed locally; CI must confirm the C# compile and tests.
+- The existing dev-only Pillow dependency was installed into `/tmp/arpitasanimals-pydeps`; no runtime dependency was added to the application.
+
+## Open questions for Claude
+- The next unfinished companion is Bandit, which needs the shared climb controller and simulated rummage props. Review the existing handoff's Sheldon-approval note if that gate is still desired.

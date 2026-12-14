@@ -34,7 +34,7 @@ Each new animal is drawn by its own `tools/<id>_art.py`, using `tools/pixelkit.p
 |---|---|---|
 | 01 | Atlas (owl) | Done. Custom `AtlasPet` flight/perching/study/nap/fun-fact behavior plus snowy, midnight and sakura palette skins exposed through the shared Look picker. The manual's extra clips (takeoff, landing, perch, read) are covered by existing ones. |
 | 02 | Sheldon (turtle) | **Proof of concept done.** All 13 registry clips, 4 skins (default, moss, desert, galaxy), transition graph retract → hidden → peek/emerge → idle, click-to-peek, hides when a chase passes, slow walk, panel (hide, snack, look picker). 11 tests. **Waiting for approval.** |
-| 03 | Bubbles (dolphin) | Not started. Needs an aquatic controller (virtual waterline above the taskbar, leap arc, splash layer). |
+| 03 | Bubbles (dolphin) | Done. Shared aquatic controller with safe waterline, swimming bob, bounded leap/flip arcs, dive/surface movement, splash frames, four skins, panel actions and screenshot coverage. |
 | 04 | Bandit (raccoon) | Not started. Needs a climb controller (window sides, via `Perches`) and simulated rummage props. |
 | 05–11 | Noodle, Mochi, Gilly, Sprout, Pebble, Pudding, Tater | Not started. Mochi and Tater can use the ground controller as-is. Gilly and Pudding reuse the aquatic one. Sprout needs hop. Pebble needs slide. |
 

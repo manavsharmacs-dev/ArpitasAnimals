@@ -74,6 +74,16 @@ namespace ArpitaApp
                 Shot(new MainUi(shModel, art), 0.1, Path.Combine(dir, "11-sheldon.png"));
                 Shot(new MainUi(shModel, art, "sheldon"), 0.1, Path.Combine(dir, "12-sheldon-controls.png"));
                 art.SkinOf = id => "default";
+
+                // Bubbles (aquatic registry companion), wearing her Lavender skin
+                var buState = new AppState { Selected = "bubbles" };
+                buState.Out.Add("bubbles");
+                buState.SettingsFor("bubbles")[Panels.SkinSetting] = "Lavender";
+                art.SkinOf = id => Panels.SkinOf(buState, id);
+                var buModel = new SelectModel(buState);
+                Shot(new MainUi(buModel, art), 0.1, Path.Combine(dir, "13-bubbles.png"));
+                Shot(new MainUi(buModel, art, "bubbles"), 0.1, Path.Combine(dir, "14-bubbles-controls.png"));
+                art.SkinOf = id => "default";
             }
         }
 

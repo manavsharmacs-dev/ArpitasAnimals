@@ -98,6 +98,39 @@ EXTENSIONS = {
     "atlas": {
         "implemented": True,
     },
+    "bubbles": {
+        "implemented": True,
+        "app": {
+            "species": "Playful Dolphin",
+            "bio": "A bright little dolphin who swims, leaps and makes a happy splash above the taskbar.",
+            "accent": "FF76B9D6", "stats": [5, 3, 3, 4, 2], "tags": ["dolphin", "aquatic"],
+            "scale": 2.0, "walk_speed": 42, "run_speed": 90, "call_hint": "Swims over to you",
+        },
+        "actions": [
+            {"key": "leap", "label": "Leap!", "hint": "A big happy jump"},
+            {"key": "flip", "label": "Do a flip", "hint": "Show-off"},
+            {"key": "splash", "label": "Make a splash", "hint": "Just a little ripple"},
+        ],
+        "graph": {
+            "start": "swim",
+            "nodes": {
+                "swim":    {"clip": "swim", "secs": [4, 10], "move": "swim",
+                            "next": {"leap": 22, "flip": 10, "dive": 12, "surface": 10, "happy": 8, "swim": 38}},
+                "surface": {"clip": "surface", "once": True, "move": "surface", "next": {"swim": 1}},
+                "leap":    {"clip": "leap", "once": True, "move": "leap", "next": {"splash": 3, "swim": 7}},
+                "flip":    {"clip": "flip", "once": True, "move": "flip", "next": {"splash": 4, "swim": 6}},
+                "dive":    {"clip": "dive", "once": True, "move": "dive", "next": {"swim": 1}},
+                "splash":  {"clip": "splash", "once": True, "next": {"swim": 1}},
+                "happy":   {"clip": "happy", "once": True, "next": {"swim": 1}},
+                "curious": {"clip": "curious", "once": True, "next": {"swim": 1}},
+                "startled": {"clip": "startled", "once": True, "move": "dive", "next": {"swim": 1}},
+            },
+            "events": {
+                "click": {"*": "happy"},
+                "startled": {"*": "dive"},
+            },
+        },
+    },
     "sheldon": {
         "implemented": True,
         "app": {

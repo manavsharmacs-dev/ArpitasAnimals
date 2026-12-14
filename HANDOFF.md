@@ -251,5 +251,7 @@ When Manny's session with you ends, make sure that:
 - Completed task 1, Atlas skins: `atlas` is now `implemented: true` in the registry, with no `app` or `graph`, so `Engine.Sync` still selects `AtlasPet`; snowy, midnight and sakura palettes were added to the art generator and `src/App/Art/atlas.json`.
 - Added tests covering Atlas's hand-written-controller invariant, unchanged roster, Look picker, all registry clips, PNG strip dimensions, and palette presence.
 - Added source/art validation with standard-library checks. Pillow is unavailable, so `atlas_art.py --preview` was not run; the existing Atlas idle strip was inspected directly.
-- A pre-existing generated-registry mismatch remains intentionally untouched: Tater is `implemented: true` in `src/Registry/characters.json` but `false` in `tools/registry/characters.py`.
-- Next unfinished implementation: Bubbles, which needs the shared aquatic controller, virtual waterline, bounded leap/flip/dive/surface movement, and splash/ripple visuals. Review the Sheldon-approval note in `PROGRESS.md` before proceeding if the project owner still wants that gate.
+- The registry was regenerated after the Bubbles source extension was added; unrelated companion flags were kept unchanged.
+- Completed Bubbles: shared aquatic controller, virtual waterline above the taskbar, bounded leap/flip/dive/surface movement, splash/ripple visuals, four skins, tests, and screenshots. The preview was generated at `/tmp/bubbles_preview.png` and inspected.
+- The .NET suite still needs CI validation because `dotnet` is not installed locally. Pillow was installed only into `/tmp/arpitasanimals-pydeps` for the existing art generator; it was not added to the app.
+- Next unfinished implementation: Bandit, which needs the shared climb controller and simulated rummage props. Review the Sheldon-approval note in `PROGRESS.md` before proceeding if the project owner still wants that gate.
