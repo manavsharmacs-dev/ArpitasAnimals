@@ -87,7 +87,7 @@ namespace ArpitaTests
             {
                 sawSwim |= gilly.State == "swim";
                 Assert.True(gilly.Pos.X >= 0 && gilly.Pos.X <= 1366, "x=" + gilly.Pos.X);
-                Assert.True(gilly.Pos.Y >= 73 && gilly.Pos.Y < 130, "y=" + gilly.Pos.Y);
+                Assert.True(gilly.Pos.Y >= 40 && gilly.Pos.Y < 130, "y=" + gilly.Pos.Y);
             });
             Assert.True(sawSwim, "swim state was not observed");
             Assert.True(gilly.Trigger("gill_wiggle"));

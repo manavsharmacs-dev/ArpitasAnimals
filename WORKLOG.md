@@ -78,6 +78,7 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Completed Gilly: reused the aquatic controller with slow swimming and a gentle float state, plus gill-wiggle, bubble and happy actions, four skins and a click/startled graph.
 - Added original pixel art for all 12 registry clips, art metadata, embedded-resource wiring, chip colour, Wild Type spotlight/control screenshots and regression tests.
 - Validation: generated `/tmp/gilly_preview.png`; registry, graph targets, palette coverage and all 12 PNG dimensions passed; `git diff --check` passed. The local .NET suite remains unavailable because `dotnet` is not installed; CI validation follows the push.
+- First CI attempt exposed an overstrict test bound during Gilly's intentional surface float (72.88 points is still above the taskbar); the test now uses the same safe lower bound as Bubbles.
 
 ## Open questions for Claude
 - Gilly's float state uses the existing aquatic surface easing and stays above the taskbar. The next unfinished companions are Sprout, Pebble, Pudding and Tater.
