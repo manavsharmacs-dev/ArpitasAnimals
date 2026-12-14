@@ -49,3 +49,7 @@ Each new animal is drawn by its own `tools/<id>_art.py`, using `tools/pixelkit.p
 - The nibble leaf and the Zs are drawn into the frames, not as separate prop layers. They should become layers if props need to move independently.
 - Front, back and 3/4 views from the manual aren't used by the renderer yet (side view plus mirroring only).
 - Personalities and social behaviour are provisional. Tune them in the graph weights in `characters.py`, with no code changes.
+
+
+## Art pass (2026-12-14, Claude)
+Redrawn: Gilly, Mochi, Bandit, Pudding, Noodle. Signature-motion pass: Bubbles (leap, flip, dive), Pebble (belly slide, spin). Remaining polish candidates: Sprout, Pebble's flippers, Tater, and Mochi's leg length.

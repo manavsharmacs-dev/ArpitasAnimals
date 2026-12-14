@@ -2,7 +2,7 @@
 """Bubbles the dolphin, drawn as original pixel art on the shared 60x50 grid."""
 import sys
 
-from pixelkit import Canvas, ellipse_mask, interior, rgb, sparkle, heart, write_character, load_registry, GROUND
+from pixelkit import turned, Canvas, ellipse_mask, interior, rgb, sparkle, heart, write_character, load_registry, GROUND
 
 OUT = rgb("#213746")
 BLUE = rgb("#58B9D7")
@@ -108,13 +108,21 @@ CLIPS = {
     "blink": [dict(eyes="half"), dict(eyes="closed"), dict(eyes="half")],
     "swim": [dict(), dict(lean=1), dict(dy=1), dict(lean=-1), dict(), dict(lean=1), dict(dy=1), dict(lean=-1)],
     "surface": [dict(dy=-2, eyes="wide"), dict(dy=-1, eyes="wide"), dict(eyes="wide"), dict(eyes="wide", extra=bubbles(1))],
-    "leap": [dict(dy=0), dict(dy=1), dict(dy=1, eyes="wide"), dict(dy=1, eyes="wide", extra=bubbles(1)), dict(dy=1), dict(dy=0), dict(dy=-1), dict()],
-    "flip": [dict(dy=0, lean=-1), dict(dy=1, lean=-1, flip=True), dict(dy=1, lean=1, flip=True), dict(dy=1, lean=1), dict(dy=0, lean=-1), dict(dy=-1, lean=-1), dict(), dict()],
-    "dive": [dict(dy=1, eyes="wide"), dict(dy=0), dict(dy=-1), dict(dy=-1, eyes="half"), dict(dy=0, eyes="half"), dict()],
+    "leap": [dict(rot=15), dict(rot=30, ripple=False, eyes="wide"), dict(rot=35, ripple=False, eyes="wide"), dict(rot=20, ripple=False),
+             dict(rot=0, ripple=False, eyes="wide"), dict(rot=-20, ripple=False), dict(rot=-35, ripple=False), dict(rot=-15)],
+    "flip": [dict(rot=20), dict(rot=65, ripple=False, eyes="wide"), dict(rot=110, ripple=False, eyes="wide"), dict(rot=160, ripple=False),
+             dict(rot=205, ripple=False, eyes="wide"), dict(rot=250, ripple=False), dict(rot=300, ripple=False, eyes="wide"), dict(rot=345)],
+    "dive": [dict(rot=-10, eyes="wide"), dict(rot=-25, ripple=False), dict(rot=-40, eyes="half", ripple=False), dict(rot=-45, eyes="half", dy=2, ripple=False), dict(rot=-35, dy=3, ripple=False), dict(rot=-15, dy=1)],
     "splash": [dict(ripple=True, extra=splash(1)), dict(ripple=True, extra=splash(2)), dict(ripple=True, extra=splash(3)), dict(ripple=True, extra=splash(2)), dict(ripple=True, extra=splash(1)), dict(ripple=True)],
 }
 
 
+def build(f):
+    rot = f.pop("rot", 0)
+    img = draw(**f)
+    return turned(img, rot, cx=31, cy=29) if rot else img
+
+
 if __name__ == "__main__":
-    clips = {name: [draw(**dict(frame)) for frame in frames] for name, frames in CLIPS.items()}
+    clips = {name: [build(dict(frame)) for frame in frames] for name, frames in CLIPS.items()}
     write_character("bubbles", clips, PALETTES, load_registry(), anchor_x=30.5, preview="--preview" in sys.argv)

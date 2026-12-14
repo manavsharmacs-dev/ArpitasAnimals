@@ -104,3 +104,18 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 
 ## Open questions for Claude
 - Pebble, Pudding and Tater are ready for the Windows CI gate. Tater's future companion back anchor remains metadata work for a later riding feature.
+
+## 2026-12-14 (Claude): art review and redraws
+- Reviewed the overnight companion work. Engine, registry, tests and CI were solid (59 passed). Art quality was the gap: several animals didn't read as their species, and many signature clips were nearly static.
+- Redrew five companions from scratch with the shared toolkit. Same clips, frame counts and palette colours, so the engine, tests and skins are untouched:
+  - **Gilly:** axolotl body, six feathery gill fronds (outlined crown), wide smile, undulating finned tail, tiny legs.
+  - **Mochi:** side-view tabby cat. Pointed ears, stripes, cream muzzle and chest, red bell collar, upright tail, four legs. Sit, loaf, stretch, swipe and an airborne pounce at the yarn are real poses.
+  - **Bandit:** chubby raccoon. Black eye mask on a light face, round ears, ringed bushy tail, dark glove paws. Climbs upright with alternating reaching arms. Rummages head-first into a box and pulls out a sock (drawn prop).
+  - **Pudding:** seal. Earless round head, whiskers, front flipper, split tail. Real scoot, clap and ball balance. Was oversized; now matches the others. Script moved from raw PIL drawing to `pixelkit`.
+  - **Noodle:** thick ball python on a constant-length spine. Golden, dark-rimmed blotches (now visible in default; before, the marker mapped to the body colour), cream jaw. Slither is a travelling S-wave; coil winds the same spine into a pile with his head on top.
+- Real motion for flat signature moves: Bubbles' leap (nose-up/nose-down arc), full backflip and dive; Pebble's belly slide (tips forward, snow spray) and spin. Added `pixelkit.turned()`, a nearest-neighbour rotation that keeps colours exact so skins still apply.
+- **Live gift-site bug fixed:** `site/art/{pebble,pudding,tater}-idle.png` were single 60×50 frames, but the page treats them as 4-frame strips, so they rendered as stretched slivers. They're now the real strips at a matching size (scale 1.9). The phone layout also now fits 4 animals per side (the fit formula assumed 2).
+- Tests: 59 passed, 0 failed. Site checked in Chromium at laptop and phone sizes with no console errors.
+
+## Open questions for Claude
+- Still simple, but fine for now: Sprout, Pebble's body (no flippers), Tater. Mochi's legs could be a touch shorter.

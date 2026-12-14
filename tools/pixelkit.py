@@ -158,3 +158,11 @@ def recolor(img, pal):
 def load_registry():
     with open(os.path.join(ROOT, "src", "Registry", "characters.json")) as f:
         return json.load(f)
+
+
+def turned(img, degrees, cx=30, cy=29, dx=0, dy=0):
+    """Rotate a finished frame (positive = nose up for a right-facing animal) with nearest-neighbour
+    sampling, so pixels stay crisp and colours exact (skins still map), then shift it."""
+    from PIL import Image as _I
+    r = img.rotate(degrees, resample=_I.NEAREST, center=(cx, cy), translate=(dx, dy))
+    return r

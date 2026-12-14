@@ -180,9 +180,9 @@
     { id: "bruno",  w: 48, h: 40, n: 4, spf: 0.3,  scale: 2.4, delay: 0.36, ground: 39 },
     // Atlas pops out last and lands on top of the open present.
     { id: "atlas",  w: 26, h: 28, n: 4, spf: 0.45, scale: 2.2, delay: 0.55, ground: 27, onBox: true },
-    { id: "pebble", w: 60, h: 50, n: 4, spf: 0.3,  scale: 1.2, delay: 0.68, ground: 47 },
-    { id: "pudding",w: 60, h: 50, n: 4, spf: 0.35, scale: 1.2, delay: 0.81, ground: 47 },
-    { id: "tater",  w: 60, h: 50, n: 4, spf: 0.4,  scale: 1.2, delay: 0.94, ground: 47 }
+    { id: "pebble", w: 60, h: 50, n: 4, spf: 0.3,  scale: 1.9, delay: 0.68, ground: 47 },
+    { id: "pudding",w: 60, h: 50, n: 4, spf: 0.35, scale: 1.9, delay: 0.81, ground: 47 },
+    { id: "tater",  w: 60, h: 50, n: 4, spf: 0.4,  scale: 1.9, delay: 0.94, ground: 47 }
   ];
 
   var main = document.getElementById("main");
@@ -219,7 +219,8 @@
     fit = 1;
     var room = W / 2 - boxHalf - 8;
     var need = Math.max(sideWidth(left, 1), sideWidth(right, 1));
-    if (need > room) fit = Math.max(0.35, (room - gap * 2) / (need - gap * 2));
+    var nSide = Math.max(left.length, right.length);
+    if (need > room) fit = Math.max(0.15, (room - gap * nSide) / (need - gap * nSide));
     // The box top, measured from the stage line: 16 of the present's 31 rows of height.
     var boxTop = present.getBoundingClientRect().height * 16 / 31 || 120;
     ANIMALS.forEach(function (a) { if (a.onBox) { a.landPx = 0; a.landY = boxTop; } else a.landY = 0; });

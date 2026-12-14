@@ -2,7 +2,7 @@
 """Pebble the penguin, drawn as original pixel art on the shared 60x50 grid."""
 import sys
 
-from pixelkit import Canvas, ellipse_mask, interior, rgb, sparkle, heart, write_character, load_registry, GROUND
+from pixelkit import turned, Canvas, ellipse_mask, interior, rgb, sparkle, heart, write_character, load_registry, GROUND
 
 OUT = rgb("#202A43")
 NAVY = rgb("#536B86")
@@ -55,13 +55,29 @@ CLIPS = {
     "blink": [dict(eyes="closed"), dict(eyes="closed"), dict(eyes="closed")],
     "waddle": [dict(lean=-1), dict(lean=1), dict(lean=-1), dict(lean=1), dict(), dict(lean=-1), dict(lean=1), dict()],
     "hop": [dict(dy=0), dict(dy=1), dict(dy=1), dict(dy=0), dict(dy=-1), dict()],
-    "belly_slide": [dict(feet=False, lean=-1), dict(feet=False, lean=-1), dict(feet=False, lean=1), dict(feet=False, lean=1), dict(feet=False), dict(feet=False)],
-    "spin": [dict(lean=-1), dict(lean=1), dict(lean=-1), dict(lean=1), dict(lean=-1), dict(lean=1), dict(lean=-1), dict()],
+    "belly_slide": [dict(rot=-8, shift=2, eyes="wide"), dict(feet=False, rot=-14, shift=4, snow=1), dict(feet=False, rot=-16, shift=4, snow=2),
+                    dict(feet=False, rot=-14, shift=4, snow=3), dict(feet=False, rot=-16, shift=4, snow=2), dict(feet=False, rot=-12, shift=4, snow=1)],
+    "spin": [dict(), dict(squash=True), dict(mirror=True), dict(mirror=True, squash=True), dict(), dict(squash=True), dict(mirror=True), dict()],
     "flap": [dict(dy=1, extra=lambda cv: sparkle(cv, 48, 15)), dict(dy=-1), dict(dy=1), dict()],
     "snow_play": [dict(snow=1), dict(snow=2), dict(snow=3), dict(snow=4), dict(snow=2), dict(snow=1)],
 }
 
 
+def build(f):
+    from PIL import Image as _I
+    rot, shift = f.pop("rot", 0), f.pop("shift", 0)
+    mirror, squash = f.pop("mirror", False), f.pop("squash", False)
+    img = draw(**f)
+    if rot:
+        img = turned(img, rot, cx=30, cy=29, dy=shift)
+    if squash:   # side-on moment of the spin: narrower
+        w = img.resize((40, 50), _I.NEAREST)
+        img = _I.new("RGBA", (60, 50)); img.paste(w, (10, 0))
+    if mirror:
+        img = img.transpose(_I.FLIP_LEFT_RIGHT)
+    return img
+
+
 if __name__ == "__main__":
-    clips = {name: [draw(**dict(frame)) for frame in frames] for name, frames in CLIPS.items()}
+    clips = {n: [build(dict(f)) for f in fs] for n, fs in CLIPS.items()}
     write_character("pebble", clips, PALETTES, load_registry(), anchor_x=30.5, preview="--preview" in sys.argv)
