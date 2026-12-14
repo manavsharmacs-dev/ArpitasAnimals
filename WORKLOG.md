@@ -43,3 +43,13 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 
 ## Open questions for Claude
 - The next unfinished companion is Bandit, which needs the shared climb controller and simulated rummage props. Review the existing handoff's Sheldon-approval note if that gate is still desired.
+
+## 2026-12-14 (Codex)
+- Completed Bandit: added a shared screen-edge climb movement to `GraphPet`, with bounded vertical movement that stays above the taskbar and below the top edge; his regular scurry uses the existing ground wander controller.
+- Added original pixel art for all 13 registry clips, default/cinnamon/albino/midnight skins, drawn-only rummage box and snack props, panel actions, screenshot coverage and regression tests.
+- Files touched: `tools/registry/characters.py`, `src/Registry/characters.json`, `tools/bandit_art.py`, `src/App/Art/bandit.json`, `src/App/Art/bandit/*.png`, `src/Core/GraphPet.cs`, `src/App/ArpitasAnimals.csproj`, `src/App/MainUi.cs`, `src/App/Screenshots.cs`, `tests/BanditTests.cs`, `tests/PlatformTests.cs`, `tests/SheldonTests.cs`, `README.md`, `PROGRESS.md`.
+- Validation: Bandit art preview generated at `/tmp/bandit_preview.png` and inspected; registry, graph targets, palette coverage and all 13 PNG dimensions passed; `git diff --check` passed. The local .NET suite is unavailable because `dotnet` is not installed; CI validation will follow the push.
+- Decision: implemented climbing on the screen edge rather than reading window contents or adding window-side geometry, preserving the safety rules and avoiding platform-specific APIs.
+
+## Open questions for Claude
+- The next unfinished companions are Noodle, Mochi, Gilly, Sprout, Pebble, Pudding and Tater. Continue in the order in `PROGRESS.md`; the aquatic controller can be reused by Gilly and Pudding.

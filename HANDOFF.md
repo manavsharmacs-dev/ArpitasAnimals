@@ -255,4 +255,6 @@ When Manny's session with you ends, make sure that:
 - Completed Bubbles: shared aquatic controller, virtual waterline above the taskbar, bounded leap/flip/dive/surface movement, splash/ripple visuals, four skins, tests, and screenshots. The preview was generated at `/tmp/bubbles_preview.png` and inspected.
 - The local .NET suite remains unavailable because `dotnet` is not installed locally. Pillow was installed only into `/tmp/arpitasanimals-pydeps` for the existing art generator; it was not added to the app.
 - Remote validation is now complete: GitHub Actions run `49228066846` passed 45 tests with 0 failures, built the .NET Framework app, rendered screenshots, passed the 20-second smoke test, and deployed GitHub Pages.
-- Next unfinished implementation: Bandit, which needs the shared climb controller and simulated rummage props. Review the Sheldon-approval note in `PROGRESS.md` before proceeding if the project owner still wants that gate.
+- Bandit was the next unfinished implementation after Bubbles; the current owner session authorized autonomous continuation past the earlier Sheldon-approval note.
+- Completed Bandit after that note: screen-edge climb movement in `GraphPet`, scurry behavior, drawn-only props, four skins, tests and screenshots. The preview was generated at `/tmp/bandit_preview.png` and inspected.
+- Next unfinished companions: Noodle, Mochi, Gilly, Sprout, Pebble, Pudding and Tater. Continue in the order in `PROGRESS.md` and keep pushing validated small commits.

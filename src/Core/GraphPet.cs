@@ -27,6 +27,7 @@ namespace ArpitaCore
         private double hopT = -1;
         private double startleCooldown;
         private double motionT;
+        private double targetY;
 
         public GraphPet(PetInfo info, SpriteSet sprites, Func<double> size, double startX, CompanionSpec spec) : base(info, sprites, size)
         {
@@ -100,6 +101,7 @@ namespace ArpitaCore
         private void Enter(string name, bool keepTarget = false, double secs = -1)
         {
             if (!graph.Nodes.TryGetValue(name, out GraphNode n)) n = graph.Nodes[graph.Start];
+            bool wasClimbing = node != null && node.Move == "climb";
             node = n;
             Play(n.Clip);
             ClipTime = 0;
@@ -108,6 +110,7 @@ namespace ArpitaCore
             left = secs > 0 ? secs : n.Once ? clipLen : Rng.Range(n.MinSecs, Math.Max(n.MinSecs, n.MaxSecs));
             if (n.Move != "wander" && IsAquaticMove(n.Move) && !keepTarget) targetX = double.NaN;
             if (n.Move == "wander" && !keepTarget) targetX = double.NaN;
+            if (n.Move == "climb" && !keepTarget && !wasClimbing) { targetX = double.NaN; targetY = double.NaN; }
             nextBlink = Rng.Range(2.5, 6);
         }
 
@@ -210,6 +213,20 @@ namespace ArpitaCore
                 motionLift = node.Move == "dive" ? 10 * (1 - k) : -10 * (1 - k);
                 if (k >= 1 || left <= 0) Advance();
             }
+            else if (!aquatic && node.Move == "climb")
+            {
+                if (double.IsNaN(targetX))
+                    targetX = Pos.X < (ctx.Screen.MinX + ctx.Screen.MaxX) / 2 ? minX : maxX;
+                if (double.IsNaN(targetY))
+                    targetY = Math.Max(floorY + 70, ctx.Screen.MaxY - HeightPt - 34);
+                bool atEdge = Step(targetX, Info.RunSpeed, dt);
+                if (atEdge)
+                {
+                    double climbSpeed = Math.Max(24, Info.WalkSpeed * 1.2);
+                    Pos = new Vec(Pos.X, Math.Min(targetY, Pos.Y + climbSpeed * dt));
+                }
+                if (left <= 0) Advance();
+            }
             else if (node.Move == "wander")
             {
                 if (double.IsNaN(targetX))
@@ -237,7 +254,9 @@ namespace ArpitaCore
                 }
             }
 
-            Pos = new Vec(MathUtil.Clamp(Pos.X, minX, maxX), floorY + lift + motionLift);
+            double nextY = floorY + lift + motionLift;
+            if (!aquatic && node.Move == "climb") nextY = Math.Max(floorY, Math.Min(targetY, Pos.Y));
+            Pos = new Vec(MathUtil.Clamp(Pos.X, minX, maxX), nextY);
         }
 
         private static bool HasController(CompanionSpec s, string wanted)

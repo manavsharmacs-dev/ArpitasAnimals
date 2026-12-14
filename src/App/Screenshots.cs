@@ -84,6 +84,16 @@ namespace ArpitaApp
                 Shot(new MainUi(buModel, art), 0.1, Path.Combine(dir, "13-bubbles.png"));
                 Shot(new MainUi(buModel, art, "bubbles"), 0.1, Path.Combine(dir, "14-bubbles-controls.png"));
                 art.SkinOf = id => "default";
+
+                // Bandit, wearing his Midnight skin
+                var baState = new AppState { Selected = "bandit" };
+                baState.Out.Add("bandit");
+                baState.SettingsFor("bandit")[Panels.SkinSetting] = "Midnight";
+                art.SkinOf = id => Panels.SkinOf(baState, id);
+                var baModel = new SelectModel(baState);
+                Shot(new MainUi(baModel, art), 0.1, Path.Combine(dir, "15-bandit.png"));
+                Shot(new MainUi(baModel, art, "bandit"), 0.1, Path.Combine(dir, "16-bandit-controls.png"));
+                art.SkinOf = id => "default";
             }
         }
 

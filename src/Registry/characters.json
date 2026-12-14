@@ -685,7 +685,159 @@
    "three_quarter_front",
    "three_quarter_back"
   ],
-  "implemented": false
+  "implemented": true,
+  "app": {
+   "species": "Mischievous Raccoon",
+   "bio": "A curious little raccoon who scurries, climbs the screen edge and rummages through imaginary treasures.",
+   "accent": "FF8D879D",
+   "stats": [
+    4,
+    3,
+    5,
+    3,
+    2
+   ],
+   "tags": [
+    "raccoon",
+    "climber"
+   ],
+   "scale": 2.0,
+   "walk_speed": 46,
+   "run_speed": 110,
+   "call_hint": "Scurries over to you"
+  },
+  "actions": [
+   {
+    "key": "climb",
+    "label": "Climb up",
+    "hint": "Up the edge he goes"
+   },
+   {
+    "key": "rummage",
+    "label": "Rummage around",
+    "hint": "What did he find?"
+   },
+   {
+    "key": "snack",
+    "label": "Snack time",
+    "hint": "A tiny stolen treat"
+   }
+  ],
+  "graph": {
+   "start": "idle",
+   "nodes": {
+    "idle": {
+     "clip": "idle",
+     "secs": [
+      3,
+      8
+     ],
+     "blink": true,
+     "next": {
+      "scurry": 28,
+      "sleep": 5,
+      "rummage": 15,
+      "climb": 10,
+      "snack": 10,
+      "curious": 7,
+      "idle": 25
+     }
+    },
+    "sleep": {
+     "clip": "sleep",
+     "secs": [
+      12,
+      28
+     ],
+     "next": {
+      "idle": 1
+     }
+    },
+    "scurry": {
+     "clip": "scurry",
+     "secs": [
+      3,
+      8
+     ],
+     "move": "wander",
+     "next": {
+      "idle": 1
+     }
+    },
+    "climb": {
+     "clip": "climb",
+     "secs": [
+      4,
+      8
+     ],
+     "move": "climb",
+     "next": {
+      "peek": 1
+     }
+    },
+    "peek": {
+     "clip": "peek",
+     "secs": [
+      2,
+      5
+     ],
+     "move": "climb",
+     "next": {
+      "rummage": 3,
+      "idle": 2
+     }
+    },
+    "rummage": {
+     "clip": "rummage",
+     "once": true,
+     "next": {
+      "carry": 2,
+      "snack": 2,
+      "idle": 3
+     }
+    },
+    "carry": {
+     "clip": "carry",
+     "secs": [
+      2,
+      5
+     ],
+     "next": {
+      "rummage": 1,
+      "idle": 2
+     }
+    },
+    "snack": {
+     "clip": "snack",
+     "once": true,
+     "next": {
+      "idle": 1
+     }
+    },
+    "curious": {
+     "clip": "curious",
+     "once": true,
+     "next": {
+      "idle": 1
+     }
+    },
+    "happy": {
+     "clip": "happy",
+     "once": true,
+     "next": {
+      "idle": 1
+     }
+    }
+   },
+   "events": {
+    "click": {
+     "*": "happy"
+    },
+    "startled": {
+     "*": "curious"
+    }
+   }
+  }
  },
  "noodle": {
   "name": "Noodle",
