@@ -52,6 +52,11 @@ namespace ArpitaTests
     {
         public static int Main(string[] args)
         {
+            // The character registry, as the app loads it (embedded characters.json).
+            using (var st = typeof(Program).Assembly.GetManifestResourceStream("ArpitasAnimals.characters.json"))
+            using (var r = new System.IO.StreamReader(st)) ArpitaCore.Registry.Load(r.ReadToEnd());
+            ArpitaCore.Registry.AddToRoster();
+
             int passed = 0, failed = 0;
             var failures = new List<string>();
             foreach (Type type in typeof(Program).Assembly.GetTypes())

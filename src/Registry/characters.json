@@ -1,0 +1,1272 @@
+{
+ "atlas": {
+  "name": "Atlas",
+  "appearance": "Woodland brown, cream facial mask, ear tufts and compact wings.",
+  "personality_provisional": "Calm, observant study buddy",
+  "controllers": [
+   "flight",
+   "perch"
+  ],
+  "skins": {
+   "default": {
+    "description": "Woodland brown, cream facial mask, ear tufts and compact wings."
+   },
+   "snowy": {
+    "description": "Ivory and gray"
+   },
+   "midnight": {
+    "description": "Navy and plum"
+   },
+   "sakura": {
+    "description": "Pink and cream"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 4,
+    "frame_ms": 250,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "perch": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "head_tilt": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "takeoff": {
+    "frames": 6,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "flight": {
+    "frames": 8,
+    "frame_ms": 85,
+    "loop": true
+   },
+   "landing": {
+    "frames": 6,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "read": {
+    "frames": 6,
+    "frame_ms": 180,
+    "loop": true
+   }
+  },
+  "implementation_notes": "Use window-top anchors. Fly along bounded paths, then align feet to the ledge. Book is a separate prop.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": false
+ },
+ "sheldon": {
+  "name": "Sheldon",
+  "appearance": "Sage green head, brown segmented shell and cream belly.",
+  "personality_provisional": "Patient, gentle, sleepy",
+  "controllers": [
+   "ground"
+  ],
+  "skins": {
+   "default": {
+    "description": "Sage green head, brown segmented shell and cream belly."
+   },
+   "moss": {
+    "description": "Olive shell"
+   },
+   "desert": {
+    "description": "Sand and ochre"
+   },
+   "galaxy": {
+    "description": "Indigo shell with stars"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 4,
+    "frame_ms": 250,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "walk": {
+    "frames": 8,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "retract": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "peek": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": false
+   },
+   "emerge": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "nibble": {
+    "frames": 6,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "hidden": {
+    "frames": 1,
+    "frame_ms": 400,
+    "loop": true
+   }
+  },
+  "implementation_notes": "Keep shell fixed during retreat. Reverse transition only if frames match. Foot anchor remains stable.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": true,
+  "app": {
+   "species": "Sleepy Turtle",
+   "bio": "Patient and gentle. Strolls very slowly, naps a lot, and hides in his shell when things get rowdy.",
+   "accent": "FFDCEFC4",
+   "stats": [
+    1,
+    4,
+    1,
+    2,
+    5
+   ],
+   "tags": [
+    "turtle"
+   ],
+   "scale": 2.0,
+   "walk_speed": 12,
+   "run_speed": 45,
+   "call_hint": "Walks over... very slowly"
+  },
+  "actions": [
+   {
+    "key": "retract",
+    "label": "Hide in his shell",
+    "hint": "He'll peek out when he's ready"
+   },
+   {
+    "key": "nibble",
+    "label": "Snack time",
+    "hint": "A little leaf"
+   }
+  ],
+  "graph": {
+   "start": "idle",
+   "nodes": {
+    "idle": {
+     "clip": "idle",
+     "secs": [
+      3,
+      8
+     ],
+     "blink": true,
+     "next": {
+      "walk": 35,
+      "sleep": 14,
+      "retract": 10,
+      "nibble": 12,
+      "curious": 6,
+      "idle": 23
+     }
+    },
+    "walk": {
+     "clip": "walk",
+     "secs": [
+      5,
+      14
+     ],
+     "move": "wander",
+     "next": {
+      "idle": 1
+     }
+    },
+    "sleep": {
+     "clip": "sleep",
+     "secs": [
+      20,
+      50
+     ],
+     "next": {
+      "idle": 1
+     }
+    },
+    "retract": {
+     "clip": "retract",
+     "once": true,
+     "next": {
+      "hidden": 1
+     }
+    },
+    "hidden": {
+     "clip": "hidden",
+     "secs": [
+      3,
+      9
+     ],
+     "next": {
+      "peek": 55,
+      "emerge": 45
+     }
+    },
+    "peek": {
+     "clip": "peek",
+     "once": true,
+     "next": {
+      "hidden": 40,
+      "emerge": 60
+     }
+    },
+    "emerge": {
+     "clip": "emerge",
+     "once": true,
+     "next": {
+      "idle": 1
+     }
+    },
+    "nibble": {
+     "clip": "nibble",
+     "once": true,
+     "next": {
+      "idle": 1
+     }
+    },
+    "curious": {
+     "clip": "curious",
+     "once": true,
+     "next": {
+      "idle": 1
+     }
+    },
+    "happy": {
+     "clip": "happy",
+     "once": true,
+     "next": {
+      "idle": 1
+     }
+    }
+   },
+   "events": {
+    "click": {
+     "hidden": "peek",
+     "retract": "retract",
+     "peek": "peek",
+     "emerge": "emerge",
+     "*": "happy"
+    },
+    "startled": {
+     "hidden": "hidden",
+     "retract": "retract",
+     "peek": "retract",
+     "*": "retract"
+    }
+   }
+  }
+ },
+ "bubbles": {
+  "name": "Bubbles",
+  "appearance": "Soft blue, cream underside, rounded snout, flippers and flukes.",
+  "personality_provisional": "Cheerful, energetic",
+  "controllers": [
+   "aquatic"
+  ],
+  "skins": {
+   "default": {
+    "description": "Soft blue, cream underside, rounded snout, flippers and flukes."
+   },
+   "sunset_pink": {
+    "description": "Coral"
+   },
+   "arctic_white": {
+    "description": "Ivory and ice blue"
+   },
+   "lavender": {
+    "description": "Lilac"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 4,
+    "frame_ms": 250,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "swim": {
+    "frames": 8,
+    "frame_ms": 100,
+    "loop": true
+   },
+   "surface": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "leap": {
+    "frames": 8,
+    "frame_ms": 85,
+    "loop": false
+   },
+   "flip": {
+    "frames": 8,
+    "frame_ms": 85,
+    "loop": false
+   },
+   "dive": {
+    "frames": 6,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "splash": {
+    "frames": 6,
+    "frame_ms": 90,
+    "loop": false
+   }
+  },
+  "implementation_notes": "Use virtual bottom waterline, bounded jump arc and separate splash layer. Never cover Dock controls.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": false
+ },
+ "bandit": {
+  "name": "Bandit",
+  "appearance": "Gray and cream, dark facial mask and ringed tail.",
+  "personality_provisional": "Curious, mischievous",
+  "controllers": [
+   "ground",
+   "climb"
+  ],
+  "skins": {
+   "default": {
+    "description": "Gray and cream, dark facial mask and ringed tail."
+   },
+   "cinnamon": {
+    "description": "Rust and cream"
+   },
+   "albino": {
+    "description": "Ivory and pale pink"
+   },
+   "midnight": {
+    "description": "Charcoal and violet"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 4,
+    "frame_ms": 250,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "scurry": {
+    "frames": 8,
+    "frame_ms": 85,
+    "loop": true
+   },
+   "climb": {
+    "frames": 8,
+    "frame_ms": 110,
+    "loop": true
+   },
+   "peek": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "rummage": {
+    "frames": 8,
+    "frame_ms": 110,
+    "loop": false
+   },
+   "carry": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": true
+   },
+   "snack": {
+    "frames": 6,
+    "frame_ms": 150,
+    "loop": false
+   }
+  },
+  "implementation_notes": "Use simulated boxes and icon replicas only. No real file reads, moves or clicks. Window geometry only.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": false
+ },
+ "noodle": {
+  "name": "Noodle",
+  "appearance": "Golden brown blotches, cream jaw, round head and thick coil.",
+  "personality_provisional": "Shy, gentle, curious",
+  "controllers": [
+   "slither"
+  ],
+  "skins": {
+   "default": {
+    "description": "Golden brown blotches, cream jaw, round head and thick coil."
+   },
+   "banana": {
+    "description": "Yellow and pale cream"
+   },
+   "piebald": {
+    "description": "White patches"
+   },
+   "lavender": {
+    "description": "Lilac and gold"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 4,
+    "frame_ms": 250,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "slither": {
+    "frames": 8,
+    "frame_ms": 110,
+    "loop": true
+   },
+   "coil": {
+    "frames": 6,
+    "frame_ms": 130,
+    "loop": false
+   },
+   "uncoil": {
+    "frames": 6,
+    "frame_ms": 130,
+    "loop": false
+   },
+   "tongue_flick": {
+    "frames": 4,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "raise_head": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "peek": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   }
+  },
+  "implementation_notes": "Keep body length and markings stable. Use separate marking masks for piebald. No legs or eyelid blink. Use subtle head motion instead.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": false
+ },
+ "mochi": {
+  "name": "Mochi",
+  "appearance": "Gray tabby, cream muzzle and chest, optional red bell collar.",
+  "personality_provisional": "Independent, sassy, affectionate",
+  "controllers": [
+   "ground",
+   "hop"
+  ],
+  "skins": {
+   "default": {
+    "description": "Gray tabby, cream muzzle and chest, optional red bell collar."
+   },
+   "tuxedo": {
+    "description": "Black and white"
+   },
+   "orange_tabby": {
+    "description": "Ginger stripes"
+   },
+   "void": {
+    "description": "Near-black with gold eyes"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 4,
+    "frame_ms": 250,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "walk": {
+    "frames": 8,
+    "frame_ms": 100,
+    "loop": true
+   },
+   "run": {
+    "frames": 8,
+    "frame_ms": 75,
+    "loop": false
+   },
+   "sit": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "loaf": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "stretch": {
+    "frames": 6,
+    "frame_ms": 130,
+    "loop": false
+   },
+   "swipe": {
+    "frames": 4,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "pounce": {
+    "frames": 6,
+    "frame_ms": 90,
+    "loop": false
+   }
+  },
+  "implementation_notes": "Use virtual yarn and cursor proximity. Never capture cursor. Collar is a separate accessory. Keep tabby markings stable.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": false
+ },
+ "gilly": {
+  "name": "Gilly",
+  "appearance": "Pastel pink, six external gill branches and finned tail.",
+  "personality_provisional": "Innocent, cheerful",
+  "controllers": [
+   "aquatic"
+  ],
+  "skins": {
+   "default": {
+    "description": "Pastel pink, six external gill branches and finned tail."
+   },
+   "golden": {
+    "description": "Yellow"
+   },
+   "wild_type": {
+    "description": "Olive brown speckles"
+   },
+   "melanoid": {
+    "description": "Charcoal"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 4,
+    "frame_ms": 250,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "swim": {
+    "frames": 8,
+    "frame_ms": 120,
+    "loop": true
+   },
+   "float": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "gill_wiggle": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "rest": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "bubble": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   }
+  },
+  "implementation_notes": "Use the same water controller as the dolphin, but with slower speed. Gills and tail move independently.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": false
+ },
+ "sprout": {
+  "name": "Sprout",
+  "appearance": "Leaf green, cream belly and optional sprout on head.",
+  "personality_provisional": "Relaxed, goofy",
+  "controllers": [
+   "hop"
+  ],
+  "skins": {
+   "default": {
+    "description": "Leaf green, cream belly and optional sprout on head."
+   },
+   "strawberry": {
+    "description": "Red and cream"
+   },
+   "blueberry": {
+    "description": "Blue"
+   },
+   "golden": {
+    "description": "Yellow"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 4,
+    "frame_ms": 250,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "crouch": {
+    "frames": 3,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "hop": {
+    "frames": 6,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "land": {
+    "frames": 3,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "croak": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "tongue_catch": {
+    "frames": 6,
+    "frame_ms": 85,
+    "loop": false
+   },
+   "peek": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   }
+  },
+  "implementation_notes": "Use bounded hop arc between safe ledges. Lily pad and imaginary insect are separate props.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": false
+ },
+ "pebble": {
+  "name": "Pebble",
+  "appearance": "Navy and cream, orange beak and feet.",
+  "personality_provisional": "Clumsy, determined",
+  "controllers": [
+   "ground",
+   "slide"
+  ],
+  "skins": {
+   "default": {
+    "description": "Navy and cream, orange beak and feet."
+   },
+   "emperor": {
+    "description": "Charcoal and gold neck"
+   },
+   "snow": {
+    "description": "Icy white and blue"
+   },
+   "cherry": {
+    "description": "Pink and cream"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 4,
+    "frame_ms": 250,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "waddle": {
+    "frames": 8,
+    "frame_ms": 130,
+    "loop": true
+   },
+   "hop": {
+    "frames": 6,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "belly_slide": {
+    "frames": 6,
+    "frame_ms": 90,
+    "loop": true
+   },
+   "spin": {
+    "frames": 8,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "flap": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "snow_play": {
+    "frames": 6,
+    "frame_ms": 150,
+    "loop": false
+   }
+  },
+  "implementation_notes": "Slide uses friction and bounded stopping distance. Snow and ice are temporary effects.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": false
+ },
+ "pudding": {
+  "name": "Pudding",
+  "appearance": "Spotted cream, whiskers, rounded flippers and split tail.",
+  "personality_provisional": "Affectionate, silly",
+  "controllers": [
+   "ground",
+   "aquatic"
+  ],
+  "skins": {
+   "default": {
+    "description": "Spotted cream, whiskers, rounded flippers and split tail."
+   },
+   "harbor_gray": {
+    "description": "Gray spots"
+   },
+   "snow_white": {
+    "description": "Ivory"
+   },
+   "chocolate": {
+    "description": "Warm brown"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 4,
+    "frame_ms": 250,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "scoot": {
+    "frames": 8,
+    "frame_ms": 130,
+    "loop": true
+   },
+   "clap": {
+    "frames": 6,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "balance_ball": {
+    "frames": 6,
+    "frame_ms": 140,
+    "loop": false
+   },
+   "surface": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "splash": {
+    "frames": 6,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "float": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   }
+  },
+  "implementation_notes": "Reuse water controller and ground slide. Ball is a separate prop with a nose anchor.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": false
+ },
+ "tater": {
+  "name": "Tater",
+  "appearance": "Warm tan, broad brown snout, tiny ears and optional citrus hat.",
+  "personality_provisional": "Peaceful, friendly",
+  "controllers": [
+   "ground"
+  ],
+  "skins": {
+   "default": {
+    "description": "Warm tan, broad brown snout, tiny ears and optional citrus hat."
+   },
+   "yuzu": {
+    "description": "Golden coat and citrus"
+   },
+   "cocoa": {
+    "description": "Deep brown"
+   },
+   "strawberry": {
+    "description": "Pink-tan and berry accessory"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 4,
+    "frame_ms": 250,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "waddle": {
+    "frames": 8,
+    "frame_ms": 160,
+    "loop": true
+   },
+   "lounge": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": true
+   },
+   "nibble": {
+    "frames": 6,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "social_perch": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "wake": {
+    "frames": 6,
+    "frame_ms": 150,
+    "loop": false
+   }
+  },
+  "implementation_notes": "Define back anchor for small companion riders. Prevent overlap with face. Complete missing back view.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": false
+ }
+}

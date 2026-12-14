@@ -202,6 +202,7 @@ namespace ArpitaApp
             ["zorro"] = Color.FromArgb(176, 136, 70),
             ["bruno"] = Color.FromArgb(70, 70, 92),
             ["atlas"] = Color.FromArgb(128, 78, 44),
+            ["sheldon"] = Color.FromArgb(96, 130, 52),
         };
 
         private static Color ChipColor(string id) => ChipColors.TryGetValue(id, out Color c) ? c : Theme.CrimsonLight;

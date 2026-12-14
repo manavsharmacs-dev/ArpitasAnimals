@@ -16,6 +16,7 @@ namespace ArpitaApp
         public static void Render(string dir)
         {
             Directory.CreateDirectory(dir);
+            SpriteLibrary.LoadRegistry();
             Rng.Source = new Random(3);
             using (var art = new SpriteLibrary())
             {
@@ -63,6 +64,16 @@ namespace ArpitaApp
                 atlasModel.SetPetSetting("atlas", Panels.FactsSetting, "Often");
                 var atlasPanel = new MainUi(atlasModel, art, "atlas");
                 Shot(atlasPanel, 0.1, Path.Combine(dir, "10-atlas-controls.png"));
+
+                // Sheldon (first registry companion), wearing his Galaxy skin
+                var shState = new AppState { Selected = "sheldon" };
+                shState.Out.Add("sheldon");
+                shState.SettingsFor("sheldon")[Panels.SkinSetting] = "Galaxy";
+                art.SkinOf = id => Panels.SkinOf(shState, id);
+                var shModel = new SelectModel(shState);
+                Shot(new MainUi(shModel, art), 0.1, Path.Combine(dir, "11-sheldon.png"));
+                Shot(new MainUi(shModel, art, "sheldon"), 0.1, Path.Combine(dir, "12-sheldon-controls.png"));
+                art.SkinOf = id => "default";
             }
         }
 

@@ -24,6 +24,8 @@ namespace ArpitaCore
         /// <summary>Walking speed in screen points per second.</summary>
         public double WalkSpeed = 40;
         public double RunSpeed = 140;
+        /// <summary>Hint under "Come here!" in the control panel (null = "Runs over to your mouse").</summary>
+        public string CallHint;
 
         public bool HasTag(string tag)
         {

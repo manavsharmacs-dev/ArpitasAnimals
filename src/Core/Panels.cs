@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 namespace ArpitaCore
 {
@@ -41,7 +42,7 @@ namespace ArpitaCore
             var items = new List<PanelItem>
             {
                 new PanelItem { Kind = PanelItemKind.Size, Key = "size", Label = "Size" },
-                new PanelItem { Kind = PanelItemKind.Action, Key = CallOver, Label = "Come here!", Hint = "Runs over to your mouse", NeedsOut = true },
+                new PanelItem { Kind = PanelItemKind.Action, Key = CallOver, Label = "Come here!", Hint = pet.CallHint ?? "Runs over to your mouse", NeedsOut = true },
                 new PanelItem { Kind = PanelItemKind.Action, Key = Hop, Label = "Do a little hop", NeedsOut = true },
             };
             switch (pet.Id)
@@ -75,7 +76,33 @@ namespace ArpitaCore
                     items.Add(new PanelItem { Kind = PanelItemKind.Toggle, Key = PerchSetting, Label = "Perch on my windows", Hint = "Off: he stays near the taskbar", Default = "on" });
                     break;
             }
+            // Registry animals: their own buttons (graph states), then their looks.
+            CompanionSpec spec = Registry.Find(pet.Id);
+            if (spec != null)
+            {
+                if (spec.Graph != null)
+                    foreach (PanelAction a in spec.Actions)
+                        items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = a.Key, Label = a.Label, Hint = a.Hint, NeedsOut = true });
+                if (spec.HasSkins && spec.Implemented)
+                    items.Add(new PanelItem
+                    {
+                        Kind = PanelItemKind.Choice, Key = SkinSetting, Label = "Look",
+                        Options = spec.Skins.Select(Registry.SkinLabel).ToArray(), Default = Registry.SkinLabel("default"),
+                    });
+            }
             return items;
+        }
+
+        public const string SkinSetting = "skin";
+
+        /// <summary>The skin chosen for an animal (stored separately from its animation state).</summary>
+        public static string SkinOf(AppState state, string id)
+        {
+            var d = state.SettingsFor(id);
+            string label = d.TryGetValue(SkinSetting, out object v) ? v as string : null;
+            string skin = Registry.SkinId(label ?? "default");
+            CompanionSpec spec = Registry.Find(id);
+            return spec != null && spec.Skins.Contains(skin) ? skin : "default";
         }
 
         private static PanelItem Soon(string key, string label, string hint = null) =>

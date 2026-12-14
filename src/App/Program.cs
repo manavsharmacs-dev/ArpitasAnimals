@@ -12,6 +12,8 @@ namespace ArpitaApp
         [STAThread]
         private static int Main(string[] args)
         {
+            SpriteLibrary.LoadRegistry();   // the roster needs the new companions before anything reads saved state
+
             // Developer mode: render the UI screens to PNGs (used by CI and for previews).
             if (args.Length >= 2 && args[0] == "--screenshots")
             {

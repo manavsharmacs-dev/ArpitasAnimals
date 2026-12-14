@@ -34,6 +34,7 @@ namespace ArpitaApp
         {
             state = Store.Load();
             model = new SelectModel(state);
+            art.SkinOf = id => Panels.SkinOf(state, id);
             icon = MakeIcon();
 
             // ---- Windows ----
@@ -201,7 +202,7 @@ namespace ArpitaApp
         {
             try
             {
-                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, true) ?? Registry.CurrentUser.CreateSubKey(RunKey))
+                using (RegistryKey key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(RunKey, true) ?? Microsoft.Win32.Registry.CurrentUser.CreateSubKey(RunKey))
                 {
                     if (key == null) return;
                     if (state.StartWithWindows) key.SetValue(RunName, "\"" + Application.ExecutablePath + "\" --startup");

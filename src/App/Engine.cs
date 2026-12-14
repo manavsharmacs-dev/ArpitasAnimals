@@ -107,6 +107,8 @@ namespace ArpitaApp
                     atlas.Spoke += () => StateDirty?.Invoke();
                     pet = atlas;
                 }
+                else if (Registry.Find(id)?.Graph != null)
+                    pet = new GraphPet(info, art.Get(id), () => state.SizeOf(info.Id), x, Registry.Find(id));
                 else pet = new StandInPet(info, art.Get(id), () => state.SizeOf(info.Id), x);
                 pets.Add(pet);
                 views[pet] = new PetView(this, pet);
@@ -128,6 +130,7 @@ namespace ArpitaApp
                 case Panels.Fact: (pet as AtlasPet)?.TellFact(); break;
                 case Panels.Study: (pet as AtlasPet)?.StudyTime(); break;
                 case Panels.Nap: (pet as AtlasPet)?.NapTime(); break;
+                default: (pet as GraphPet)?.Trigger(action); break;   // registry animals: graph states
             }
             WakeUp();
         }
@@ -142,6 +145,12 @@ namespace ArpitaApp
 
         public void ApplySettings()
         {
+            // Skins: swap the artwork in place (same frames geometry, so position and animation carry on).
+            foreach (DesktopPet p in pets)
+            {
+                SpriteSet set = art.Get(p.Info.Id);
+                if (!ReferenceEquals(p.Sprites, set)) { p.Sprites = set; views[p].Invalidate(); }
+            }
             foreach (PetView v in views.Values) v.SetOnTop(state.AlwaysOnTop);
             WakeUp();
         }
@@ -368,7 +377,7 @@ namespace ArpitaApp
                 }
                 else bubbleWin.MoveTo(bx, by);
             }
-            public void Invalidate() { lastFrame = null; }
+            public void Invalidate() { lastFrame = null; ClearCache(); }
 
             public void Render(Rectangle primary, double dpi)
             {

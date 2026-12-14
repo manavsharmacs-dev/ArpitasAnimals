@@ -1,0 +1,99 @@
+{
+ "cellW": 60,
+ "cellH": 50,
+ "groundY": 48,
+ "anchorX": 30.5,
+ "anims": {
+  "idle": {
+   "frames": 4,
+   "seconds": 0.18,
+   "loop": true
+  },
+  "blink": {
+   "frames": 3,
+   "seconds": 0.09,
+   "loop": false
+  },
+  "sleep": {
+   "frames": 4,
+   "seconds": 0.25,
+   "loop": true
+  },
+  "walk": {
+   "frames": 8,
+   "seconds": 0.18,
+   "loop": true
+  },
+  "retract": {
+   "frames": 6,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "hidden": {
+   "frames": 1,
+   "seconds": 0.4,
+   "loop": true
+  },
+  "peek": {
+   "frames": 4,
+   "seconds": 0.18,
+   "loop": false
+  },
+  "emerge": {
+   "frames": 6,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "nibble": {
+   "frames": 6,
+   "seconds": 0.15,
+   "loop": false
+  },
+  "happy": {
+   "frames": 6,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "curious": {
+   "frames": 4,
+   "seconds": 0.15,
+   "loop": false
+  },
+  "startled": {
+   "frames": 4,
+   "seconds": 0.1,
+   "loop": false
+  },
+  "pet_reaction": {
+   "frames": 4,
+   "seconds": 0.12,
+   "loop": false
+  }
+ },
+ "palettes": {
+  "default": {
+   "#9a6237": "#9a6236"
+  },
+  "moss": {
+   "#9a6236": "#6f7a34",
+   "#9a6237": "#6f7a34",
+   "#c88a50": "#98a556",
+   "#6c4226": "#4e5824",
+   "#e0b070": "#c3c98a"
+  },
+  "desert": {
+   "#9a6236": "#c99a52",
+   "#9a6237": "#c99a52",
+   "#c88a50": "#e6c587",
+   "#6c4226": "#a1702f",
+   "#e0b070": "#f1dcae"
+  },
+  "galaxy": {
+   "#9a6236": "#3b3f8f",
+   "#9a6237": "#fff3b0",
+   "#c88a50": "#6066c8",
+   "#6c4226": "#262a66",
+   "#e0b070": "#8a8fe0"
+  }
+ }
+}

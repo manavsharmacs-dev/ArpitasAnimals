@@ -13,4 +13,7 @@
     <Compile Include="../src/QuackyArt/**/*.cs" Link="QuackyArt/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../src/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="../src/Registry/characters.json" LogicalName="ArpitasAnimals.characters.json" />
+  </ItemGroup>
 </Project>

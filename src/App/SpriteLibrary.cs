@@ -18,6 +18,13 @@ namespace ArpitaApp
         private readonly Dictionary<string, int[]> portraitBounds = new Dictionary<string, int[]>();
         private readonly Dictionary<Frame, Frame> mirrored = new Dictionary<Frame, Frame>();
 
+        // Skins: colour maps per animal (from its sprite json) and the recoloured sets, built once on first use.
+        private readonly Dictionary<string, Dictionary<string, Dictionary<uint, uint>>> palettes = new Dictionary<string, Dictionary<string, Dictionary<uint, uint>>>();
+        private readonly Dictionary<string, SpriteSet> skinned = new Dictionary<string, SpriteSet>();
+
+        /// <summary>Which skin each animal wears (the app points this at the saved settings).</summary>
+        public Func<string, string> SkinOf = id => "default";
+
         public SpriteLibrary()
         {
             sets["olly"] = Art.Olly();
@@ -25,15 +32,56 @@ namespace ArpitaApp
             sets["zorro"] = LoadDog("zorro");
             sets["bruno"] = LoadDog("bruno");
             sets["atlas"] = LoadDog("atlas");
+            // New companions from the registry: every implemented one has a sprite sheet like the dogs'.
+            foreach (CompanionSpec spec in Registry.All.Values)
+                if (spec.Implemented && !sets.ContainsKey(spec.Id))
+                {
+                    try { sets[spec.Id] = LoadDog(spec.Id, palettes); }
+                    catch (Exception ex) { Log.Write("Couldn't load art for " + spec.Id + ": " + ex.Message); }
+                }
         }
 
-        public SpriteSet Get(string id) => sets.TryGetValue(id, out SpriteSet s) ? s : sets["olly"];
+        /// <summary>The registry (characters.json) is embedded in the exe. Load it before anything uses the roster.</summary>
+        public static void LoadRegistry()
+        {
+            if (Registry.All.Count > 0) return;
+            Registry.Load(ReadText("characters.json"));
+            Registry.AddToRoster();
+        }
+
+        public SpriteSet Get(string id)
+        {
+            if (!sets.TryGetValue(id, out SpriteSet s)) return sets["olly"];
+            if (!palettes.TryGetValue(id, out var skins)) return s;
+            string skin = SkinOf(id) ?? "default";
+            if (!skins.ContainsKey(skin)) skin = "default";
+            string key = id + "|" + skin;
+            if (!skinned.TryGetValue(key, out SpriteSet set))
+            {
+                set = skins.TryGetValue(skin, out var map) ? s.Recolored(map) : s;
+                skinned[key] = set;
+            }
+            return set;
+        }
 
         // ---------- Dogs and Atlas: PNG sheets embedded in the exe ----------
 
-        private static SpriteSet LoadDog(string name)
+        private static SpriteSet LoadDog(string name, Dictionary<string, Dictionary<string, Dictionary<uint, uint>>> palettes = null)
         {
             var meta = Json.Obj(Json.Parse(ReadText("Art." + name + ".json")));
+            var pals = Json.Obj(Json.Get(meta, "palettes"));
+            if (pals != null && palettes != null)
+            {
+                var skins = new Dictionary<string, Dictionary<uint, uint>>();
+                foreach (var kv in pals)
+                {
+                    var map = new Dictionary<uint, uint>();
+                    var m = Json.Obj(kv.Value);
+                    if (m != null) foreach (var c in m) map[HexColor(c.Key)] = HexColor(Json.Str(c.Value));
+                    skins[kv.Key] = map;
+                }
+                palettes[name] = skins;
+            }
             int cw = (int)(Json.Num(Json.Get(meta, "cellW")) ?? 60);
             int ch = (int)(Json.Num(Json.Get(meta, "cellH")) ?? 50);
             var set = new SpriteSet
@@ -55,6 +103,9 @@ namespace ArpitaApp
             }
             return set;
         }
+
+        private static uint HexColor(string hex) =>
+            0xFF000000u | uint.Parse((hex ?? "000000").TrimStart('#'), System.Globalization.NumberStyles.HexNumber);
 
         private static Stream Resource(string suffix)
         {

@@ -1,0 +1,151 @@
+"""
+Character registry for the 11 companions from the design manual (starter package, ported as data).
+Run:  python3 tools/registry/characters.py   ->  src/Registry/characters.json  (embedded in the app)
+
+The starter definitions are kept as-is. Per-character EXTENSIONS add what our engine needs once a
+character is implemented: extra clips (e.g. Sheldon's "hidden"), a behaviour graph (the configurable
+personality: weights and durations, no code), panel actions, and app info (bio, stats, scale).
+"""
+import json
+from pathlib import Path
+
+
+def animation(frames, frame_ms, loop=False):
+    return {"frames": frames, "frame_ms": frame_ms, "loop": loop}
+
+
+COMMON_ANIMATIONS = {
+    "idle": animation(4, 180, True), "sleep": animation(4, 250, True), "happy": animation(6, 120),
+    "curious": animation(4, 150), "startled": animation(4, 100), "pet_reaction": animation(4, 120),
+    "blink": animation(3, 90),
+}
+DIRECTIONS = ["front", "back", "left", "right", "three_quarter_front", "three_quarter_back"]
+
+
+def character(name, appearance, personality, controllers, skins, animations, implementation_notes, can_blink=True):
+    shared = COMMON_ANIMATIONS.copy()
+    if not can_blink:
+        shared.pop("blink", None)
+    return {
+        "name": name, "appearance": appearance, "personality_provisional": personality,
+        "controllers": controllers,
+        "skins": {"default": {"description": appearance}, **{k: {"description": v} for k, v in skins.items()}},
+        "animations": {**shared, **animations},
+        "implementation_notes": implementation_notes,
+        "autonomous_actions": ["idle", "sleep"], "directions": DIRECTIONS.copy(),
+    }
+
+
+A = animation
+CHARACTERS = {
+    "atlas": character("Atlas", "Woodland brown, cream facial mask, ear tufts and compact wings.", "Calm, observant study buddy",
+        ["flight", "perch"], {"snowy": "Ivory and gray", "midnight": "Navy and plum", "sakura": "Pink and cream"},
+        {"perch": A(4, 180, True), "head_tilt": A(4, 150), "takeoff": A(6, 90), "flight": A(8, 85, True), "landing": A(6, 100), "read": A(6, 180, True)},
+        "Use window-top anchors. Fly along bounded paths, then align feet to the ledge. Book is a separate prop."),
+    "sheldon": character("Sheldon", "Sage green head, brown segmented shell and cream belly.", "Patient, gentle, sleepy",
+        ["ground"], {"moss": "Olive shell", "desert": "Sand and ochre", "galaxy": "Indigo shell with stars"},
+        {"walk": A(8, 180, True), "retract": A(6, 120), "peek": A(4, 180), "emerge": A(6, 120), "nibble": A(6, 150)},
+        "Keep shell fixed during retreat. Reverse transition only if frames match. Foot anchor remains stable."),
+    "bubbles": character("Bubbles", "Soft blue, cream underside, rounded snout, flippers and flukes.", "Cheerful, energetic",
+        ["aquatic"], {"sunset_pink": "Coral", "arctic_white": "Ivory and ice blue", "lavender": "Lilac"},
+        {"swim": A(8, 100, True), "surface": A(4, 120), "leap": A(8, 85), "flip": A(8, 85), "dive": A(6, 100), "splash": A(6, 90)},
+        "Use virtual bottom waterline, bounded jump arc and separate splash layer. Never cover Dock controls."),
+    "bandit": character("Bandit", "Gray and cream, dark facial mask and ringed tail.", "Curious, mischievous",
+        ["ground", "climb"], {"cinnamon": "Rust and cream", "albino": "Ivory and pale pink", "midnight": "Charcoal and violet"},
+        {"scurry": A(8, 85, True), "climb": A(8, 110, True), "peek": A(4, 150), "rummage": A(8, 110), "carry": A(6, 120, True), "snack": A(6, 150)},
+        "Use simulated boxes and icon replicas only. No real file reads, moves or clicks. Window geometry only."),
+    "noodle": character("Noodle", "Golden brown blotches, cream jaw, round head and thick coil.", "Shy, gentle, curious",
+        ["slither"], {"banana": "Yellow and pale cream", "piebald": "White patches", "lavender": "Lilac and gold"},
+        {"slither": A(8, 110, True), "coil": A(6, 130), "uncoil": A(6, 130), "tongue_flick": A(4, 90), "raise_head": A(4, 150), "peek": A(4, 150)},
+        "Keep body length and markings stable. Use separate marking masks for piebald. No legs or eyelid blink. Use subtle head motion instead.",
+        can_blink=False),
+    "mochi": character("Mochi", "Gray tabby, cream muzzle and chest, optional red bell collar.", "Independent, sassy, affectionate",
+        ["ground", "hop"], {"tuxedo": "Black and white", "orange_tabby": "Ginger stripes", "void": "Near-black with gold eyes"},
+        {"walk": A(8, 100, True), "run": A(8, 75), "sit": A(4, 120), "loaf": A(4, 150), "stretch": A(6, 130), "swipe": A(4, 90), "pounce": A(6, 90)},
+        "Use virtual yarn and cursor proximity. Never capture cursor. Collar is a separate accessory. Keep tabby markings stable."),
+    "gilly": character("Gilly", "Pastel pink, six external gill branches and finned tail.", "Innocent, cheerful",
+        ["aquatic"], {"golden": "Yellow", "wild_type": "Olive brown speckles", "melanoid": "Charcoal"},
+        {"swim": A(8, 120, True), "float": A(4, 180, True), "gill_wiggle": A(4, 150), "rest": A(4, 180, True), "bubble": A(6, 120)},
+        "Use the same water controller as the dolphin, but with slower speed. Gills and tail move independently."),
+    "sprout": character("Sprout", "Leaf green, cream belly and optional sprout on head.", "Relaxed, goofy",
+        ["hop"], {"strawberry": "Red and cream", "blueberry": "Blue", "golden": "Yellow"},
+        {"crouch": A(3, 100), "hop": A(6, 90), "land": A(3, 100), "croak": A(4, 150), "tongue_catch": A(6, 85), "peek": A(4, 150)},
+        "Use bounded hop arc between safe ledges. Lily pad and imaginary insect are separate props."),
+    "pebble": character("Pebble", "Navy and cream, orange beak and feet.", "Clumsy, determined",
+        ["ground", "slide"], {"emperor": "Charcoal and gold neck", "snow": "Icy white and blue", "cherry": "Pink and cream"},
+        {"waddle": A(8, 130, True), "hop": A(6, 100), "belly_slide": A(6, 90, True), "spin": A(8, 90), "flap": A(4, 120), "snow_play": A(6, 150)},
+        "Slide uses friction and bounded stopping distance. Snow and ice are temporary effects."),
+    "pudding": character("Pudding", "Spotted cream, whiskers, rounded flippers and split tail.", "Affectionate, silly",
+        ["ground", "aquatic"], {"harbor_gray": "Gray spots", "snow_white": "Ivory", "chocolate": "Warm brown"},
+        {"scoot": A(8, 130, True), "clap": A(6, 100), "balance_ball": A(6, 140), "surface": A(4, 120), "splash": A(6, 90), "float": A(4, 180, True)},
+        "Reuse water controller and ground slide. Ball is a separate prop with a nose anchor."),
+    "tater": character("Tater", "Warm tan, broad brown snout, tiny ears and optional citrus hat.", "Peaceful, friendly",
+        ["ground"], {"yuzu": "Golden coat and citrus", "cocoa": "Deep brown", "strawberry": "Pink-tan and berry accessory"},
+        {"waddle": A(8, 160, True), "lounge": A(4, 150, True), "nibble": A(6, 150), "social_perch": A(4, 180, True), "wake": A(6, 150)},
+        "Define back anchor for small companion riders. Prevent overlap with face. Complete missing back view."),
+}
+
+# ---------------------------------------------------------------------------------------------
+# Extensions for implemented characters (read by the C# engine; tune freely, no code changes).
+#   graph.nodes.<state>: clip to play; "secs": [min,max] to stay (loops) or "once": play once;
+#                        "move": "wander" walks somewhere; "next": {state: weight}.
+#   graph.events: what happens on "click" / "startled" (another animal racing past), per state ("*" = any).
+#   actions: extra buttons in the animal's control panel -> graph state.
+# ---------------------------------------------------------------------------------------------
+EXTENSIONS = {
+    "sheldon": {
+        "implemented": True,
+        "app": {
+            "species": "Sleepy Turtle",
+            "bio": "Patient and gentle. Strolls very slowly, naps a lot, and hides in his shell when things get rowdy.",
+            "accent": "FFDCEFC4", "stats": [1, 4, 1, 2, 5], "tags": ["turtle"],
+            "scale": 2.0, "walk_speed": 12, "run_speed": 45, "call_hint": "Walks over... very slowly",
+        },
+        "extra_animations": {"hidden": A(1, 400, True)},
+        "actions": [
+            {"key": "retract", "label": "Hide in his shell", "hint": "He'll peek out when he's ready"},
+            {"key": "nibble", "label": "Snack time", "hint": "A little leaf"},
+        ],
+        "graph": {
+            "start": "idle",
+            "nodes": {
+                "idle":    {"clip": "idle", "secs": [3, 8], "blink": True,
+                            "next": {"walk": 35, "sleep": 14, "retract": 10, "nibble": 12, "curious": 6, "idle": 23}},
+                "walk":    {"clip": "walk", "secs": [5, 14], "move": "wander", "next": {"idle": 1}},
+                "sleep":   {"clip": "sleep", "secs": [20, 50], "next": {"idle": 1}},
+                "retract": {"clip": "retract", "once": True, "next": {"hidden": 1}},
+                "hidden":  {"clip": "hidden", "secs": [3, 9], "next": {"peek": 55, "emerge": 45}},
+                "peek":    {"clip": "peek", "once": True, "next": {"hidden": 40, "emerge": 60}},
+                "emerge":  {"clip": "emerge", "once": True, "next": {"idle": 1}},
+                "nibble":  {"clip": "nibble", "once": True, "next": {"idle": 1}},
+                "curious": {"clip": "curious", "once": True, "next": {"idle": 1}},
+                "happy":   {"clip": "happy", "once": True, "next": {"idle": 1}},
+            },
+            "events": {
+                "click": {"hidden": "peek", "retract": "retract", "peek": "peek", "emerge": "emerge", "*": "happy"},
+                "startled": {"hidden": "hidden", "retract": "retract", "peek": "retract", "*": "retract"},
+            },
+        },
+    },
+}
+
+
+def build():
+    out = {}
+    for key, spec in CHARACTERS.items():
+        spec = json.loads(json.dumps(spec))
+        ext = EXTENSIONS.get(key, {})
+        spec["animations"].update(ext.get("extra_animations", {}))
+        for k in ("implemented", "app", "actions", "graph"):
+            if k in ext:
+                spec[k] = ext[k]
+        spec.setdefault("implemented", False)
+        out[key] = spec
+    return out
+
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parents[2]
+    path = root / "src" / "Registry" / "characters.json"
+    path.write_text(json.dumps(build(), indent=1), encoding="utf-8")
+    print("Exported", len(CHARACTERS), "characters to", path)

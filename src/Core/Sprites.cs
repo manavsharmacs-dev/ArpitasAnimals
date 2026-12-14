@@ -53,6 +53,34 @@ namespace ArpitaCore
     {
         private readonly Dictionary<string, Clip> clips = new Dictionary<string, Clip>();
 
+
+        /// <summary>A skin: the same frames with exact colours swapped (ARGB → ARGB). Geometry, anchors
+        /// and timings are identical, so switching skins never changes position or animation.</summary>
+        public SpriteSet Recolored(IDictionary<uint, uint> map)
+        {
+            var set = new SpriteSet { GroundRow = GroundRow, AnchorX = AnchorX };
+            var done = new Dictionary<Frame, Frame>();
+            foreach (var kv in clips)
+            {
+                var frames = new Frame[kv.Value.Frames.Length];
+                for (int i = 0; i < frames.Length; i++)
+                {
+                    Frame f = kv.Value.Frames[i];
+                    if (!done.TryGetValue(f, out Frame g))
+                    {
+                        var px = (uint[])f.Px.Clone();
+                        for (int p = 0; p < px.Length; p++)
+                            if ((px[p] >> 24) != 0 && map.TryGetValue(px[p] | 0xFF000000u, out uint to)) px[p] = to;
+                        g = new Frame(f.W, f.H, px);
+                        done[f] = g;
+                    }
+                    frames[i] = g;
+                }
+                set.Add(kv.Key, new Clip(frames, kv.Value.SecondsPerFrame));
+            }
+            return set;
+        }
+
         /// <summary>Row (from the top) of the frame where the feet touch the ground.</summary>
         public int GroundRow;
         /// <summary>Column of the animal's centre (feet) when facing right; NaN = middle of the frame.</summary>
@@ -79,6 +107,5 @@ namespace ArpitaCore
             throw new InvalidOperationException("sprite set is empty");
         }
 
-        public IEnumerable<string> Names => clips.Keys;
     }
 }

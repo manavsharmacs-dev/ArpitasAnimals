@@ -39,7 +39,8 @@ namespace ArpitaCore
     public abstract class DesktopPet
     {
         public readonly PetInfo Info;
-        public readonly SpriteSet Sprites;
+        /// <summary>Its artwork in the current skin. Swapping it keeps position, state and animation.</summary>
+        public SpriteSet Sprites;
         private readonly Func<double> size;
 
         /// <summary>Bottom-centre of the animal (where its feet are), in points.</summary>
