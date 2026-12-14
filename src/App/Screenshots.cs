@@ -105,7 +105,7 @@ namespace ArpitaApp
                 Shot(new MainUi(noModel, art, "noodle"), 0.1, Path.Combine(dir, "18-noodle-controls.png"));
                 art.SkinOf = id => "default";
 
-                // Mochi, wearing her Tuxedo skin
+                // Twix (id "mochi"), wearing her Tuxedo skin
                 var moState = new AppState { Selected = "mochi" };
                 moState.Out.Add("mochi");
                 moState.SettingsFor("mochi")[Panels.SkinSetting] = "Tuxedo";
@@ -133,7 +133,7 @@ namespace ArpitaApp
                 var spModel = new SelectModel(spState);
                 Shot(new MainUi(spModel, art), 0.1, Path.Combine(dir, "23-sprout.png"));
                 Shot(new MainUi(spModel, art, "sprout"), 0.1, Path.Combine(dir, "24-sprout-controls.png"));
-                foreach (var pet in new[] { (id: "pebble", skin: "Snow", slot: 25), (id: "pudding", skin: "Chocolate", slot: 27), (id: "tater", skin: "Yuzu", slot: 29) })
+                foreach (var pet in new[] { (id: "pebble", skin: "Snow", slot: 25), (id: "pudding", skin: "Chocolate", slot: 27), (id: "tater", skin: "Yuzu", slot: 29), (id: "clover", skin: "Default", slot: 31) })
                 {
                     var selected = new AppState { Selected = pet.id };
                     selected.Out.Add(pet.id);

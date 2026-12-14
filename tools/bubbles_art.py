@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Bubbles the bottlenose dolphin (manual pp. 7-8): realistic style like Zorro/Bruno, kept cute.
+Manav (id "bubbles") the bottlenose dolphin (manual pp. 7-8): realistic style like Zorro/Bruno, kept cute.
 Streamlined body, rounded melon and short distinct beak, smiling mouth line, small eye,
 curved dorsal fin, pectoral flipper, horizontal flukes, countershading (darker back, pale belly).
 Leap / flip / dive rotate the same figure (nearest-neighbour, so skins still map exactly).

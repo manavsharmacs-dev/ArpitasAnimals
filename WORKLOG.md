@@ -138,3 +138,17 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
   - a registry entry (`tools/registry/characters.py`), using the aquatic controller like Bubbles and Gilly
   - a joint-jump social behaviour (when Bubbles leaps, the cow sometimes leaps alongside)
   - a 16th roster slot, because the select screen's 5×3 grid is full: grow the grid, or add paging/scrolling
+
+## 2026-12-14 (Claude): Clover the swimming cow
+- Added **Clover**, Manny's own addition and the 16th animal: a Holstein cow who swims and leaps out of the water with Bubbles.
+  - Registry entry in `tools/registry/characters.py`: aquatic controller, 14 clips (common + swim, surface, leap, dive, splash, float, moo), skins default/highland/strawberry/chocolate, panel actions Leap, Moo, Float.
+  - Art: `tools/clover_art.py` in the realistic style. Patches, pink muzzle, horns, sideways ears, tufted tail, legs paddling below a slim wavy waterline; the leap lifts the whole cow out of the water.
+- Shared engine additions (data-driven, reusable by any animal):
+  - `friend_leap` graph event: a swimmer joins a nearby (<320 pt) aquatic friend's fresh leap or flip, with a 3 s cooldown. Bubbles and Clover both have it, so either can start a jump together.
+  - `follow` node hint: while swimming, usually head toward an animal with that tag (Clover follows "dolphin").
+  - `GraphPet.StateTime`.
+- The roster grows by a row as needed (`Roster.Slots` = 15, or the next multiple of 5). The select grid shrinks the cards to fit 4 rows, and card/placeholder layout is now relative to card height.
+- Tests: 64 passed, 0 failed (new: `tests/CloverTests.cs`, covering joint leaps both ways, ignoring far friends, drifting toward Bubbles, staying on screen, art vs registry). Select screen and panel checked in the rendered screenshots.
+
+## 2026-12-14 (Claude): renames
+- Display names changed at Manny's request: Mochi → **Twix**, Clover → **Arpa**, Bubbles → **Manav** (Arpa's bio updated to mention Manav). Ids (`mochi`, `clover`, `bubbles`) are unchanged, so saved settings, art and code paths keep working. Tests: 65 passed.

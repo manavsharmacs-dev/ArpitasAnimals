@@ -26,6 +26,10 @@ namespace ArpitaCore
         private double nextBlink;
         private double hopT = -1;
         private double startleCooldown;
+        private double friendCooldown;
+
+        /// <summary>Seconds since the current state began (friends use it to react to a fresh leap).</summary>
+        public double StateTime { get; private set; }
         private double motionT;
         private double targetY;
         private double slideSpeed;
@@ -108,6 +112,7 @@ namespace ArpitaCore
             if (!graph.Nodes.TryGetValue(name, out GraphNode n)) n = graph.Nodes[graph.Start];
             bool wasClimbing = node != null && node.Move == "climb";
             node = n;
+            StateTime = 0;
             Play(n.Clip);
             ClipTime = 0;
             motionT = 0;
@@ -169,6 +174,22 @@ namespace ArpitaCore
                 return;
             }
 
+            StateTime += dt;
+
+            // Leaping together: when a swimming friend nearby has just leapt or flipped, join in
+            // (graph event "friend_leap"; the cow and Bubbles do this with each other).
+            friendCooldown -= dt;
+            if (aquatic && friendCooldown <= 0 && graph.Events.ContainsKey("friend_leap"))
+                foreach (DesktopPet p in ctx.Pets)
+                {
+                    if (p == this || p.Done || !(p is GraphPet friend) || !friend.Info.HasTag("aquatic")) continue;
+                    if ((friend.State == "leap" || friend.State == "flip") && friend.StateTime < 0.25 && Math.Abs(friend.Pos.X - Pos.X) < 320)
+                    {
+                        if (Fire("friend_leap")) { targetX = friend.Pos.X + (Pos.X < friend.Pos.X ? -50 : 50); friendCooldown = 3; }
+                        break;
+                    }
+                }
+
             // Startled when another animal races past close by (dogs chasing, Quacky fleeing).
             startleCooldown -= dt;
             if (startleCooldown <= 0)
@@ -192,6 +213,14 @@ namespace ArpitaCore
                 {
                     double span = 120 + 260 * Info.Stats[0] / 5.0;
                     targetX = MathUtil.Clamp(Pos.X + Rng.Range(-span, span), minX, maxX);
+                    // "follow": usually swim over to hang out near a friend (the cow near Bubbles)
+                    if (node.Follow != null && Rng.Chance(0.7))
+                        foreach (DesktopPet p in ctx.Pets)
+                            if (p != this && !p.Done && p.Info.HasTag(node.Follow))
+                            {
+                                targetX = MathUtil.Clamp(p.Pos.X + Rng.Range(-90, 90), minX, maxX);
+                                break;
+                            }
                 }
                 motionLift = Math.Sin(ctx.Now * 4.0) * 2.0;
                 if (Step(MathUtil.Clamp(targetX, minX, maxX), Info.WalkSpeed, dt) || left <= 0)

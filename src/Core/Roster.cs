@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace ArpitaCore
@@ -37,7 +38,7 @@ namespace ArpitaCore
     public static class Roster
     {
         /// <summary>Slots on the character select screen (room for up to 15 animals).</summary>
-        public const int Slots = 15;
+        public static int Slots => Math.Max(15, (All.Count + 4) / 5 * 5);   // grows a row at a time
 
         public static readonly string[] StatNames = { "Energy", "Cuddles", "Mischief", "Chatty", "Sleepy" };
 

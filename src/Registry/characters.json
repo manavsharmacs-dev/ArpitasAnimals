@@ -352,7 +352,7 @@
   }
  },
  "bubbles": {
-  "name": "Bubbles",
+  "name": "Manav",
   "appearance": "Soft blue, cream underside, rounded snout, flippers and flukes.",
   "personality_provisional": "Cheerful, energetic",
   "controllers": [
@@ -579,6 +579,9 @@
     },
     "startled": {
      "*": "dive"
+    },
+    "friend_leap": {
+     "swim": "leap"
     }
    }
   }
@@ -1066,7 +1069,7 @@
   }
  },
  "mochi": {
-  "name": "Mochi",
+  "name": "Twix",
   "appearance": "Gray tabby, cream muzzle and chest, optional red bell collar.",
   "personality_provisional": "Independent, sassy, affectionate",
   "controllers": [
@@ -2430,6 +2433,251 @@
     },
     "startled": {
      "*": "wake"
+    }
+   }
+  }
+ },
+ "clover": {
+  "name": "Arpa",
+  "appearance": "Black-and-white Holstein cow with a pink nose, little horns and a tufted tail.",
+  "personality_provisional": "Sweet, splashy, a bit silly",
+  "controllers": [
+   "aquatic"
+  ],
+  "skins": {
+   "default": {
+    "description": "Black-and-white Holstein cow with a pink nose, little horns and a tufted tail."
+   },
+   "highland": {
+    "description": "Shaggy ginger"
+   },
+   "strawberry": {
+    "description": "Pink with white spots"
+   },
+   "chocolate": {
+    "description": "Brown and white"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 4,
+    "frame_ms": 250,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "swim": {
+    "frames": 8,
+    "frame_ms": 120,
+    "loop": true
+   },
+   "surface": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "leap": {
+    "frames": 8,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "dive": {
+    "frames": 6,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "splash": {
+    "frames": 6,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "float": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "moo": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   }
+  },
+  "implementation_notes": "Swims with the aquatic controller and leaps out of the water together with Bubbles (graph event friend_leap).",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": true,
+  "app": {
+   "species": "Swimming Cow",
+   "bio": "A sweet, splashy cow who paddles around and leaps out of the water with Manav.",
+   "accent": "FFCFE8F0",
+   "stats": [
+    3,
+    5,
+    4,
+    3,
+    3
+   ],
+   "tags": [
+    "cow",
+    "aquatic"
+   ],
+   "scale": 2.0,
+   "walk_speed": 30,
+   "run_speed": 80,
+   "call_hint": "Paddles over to you"
+  },
+  "actions": [
+   {
+    "key": "leap",
+    "label": "Leap!",
+    "hint": "Up and out of the water"
+   },
+   {
+    "key": "moo",
+    "label": "Moo",
+    "hint": "She has opinions"
+   },
+   {
+    "key": "float",
+    "label": "Float",
+    "hint": "A lazy drift"
+   }
+  ],
+  "graph": {
+   "start": "swim",
+   "nodes": {
+    "swim": {
+     "clip": "swim",
+     "secs": [
+      5,
+      12
+     ],
+     "move": "swim",
+     "follow": "dolphin",
+     "next": {
+      "leap": 10,
+      "dive": 8,
+      "surface": 8,
+      "float": 14,
+      "moo": 10,
+      "happy": 6,
+      "swim": 44
+     }
+    },
+    "float": {
+     "clip": "float",
+     "secs": [
+      5,
+      12
+     ],
+     "blink": true,
+     "next": {
+      "swim": 3,
+      "moo": 1
+     }
+    },
+    "surface": {
+     "clip": "surface",
+     "once": true,
+     "move": "surface",
+     "next": {
+      "swim": 1
+     }
+    },
+    "leap": {
+     "clip": "leap",
+     "once": true,
+     "move": "leap",
+     "next": {
+      "splash": 4,
+      "swim": 6
+     }
+    },
+    "dive": {
+     "clip": "dive",
+     "once": true,
+     "move": "dive",
+     "next": {
+      "surface": 1
+     }
+    },
+    "splash": {
+     "clip": "splash",
+     "once": true,
+     "next": {
+      "swim": 1
+     }
+    },
+    "moo": {
+     "clip": "moo",
+     "once": true,
+     "next": {
+      "swim": 1
+     }
+    },
+    "happy": {
+     "clip": "happy",
+     "once": true,
+     "next": {
+      "swim": 1
+     }
+    },
+    "curious": {
+     "clip": "curious",
+     "once": true,
+     "next": {
+      "swim": 1
+     }
+    }
+   },
+   "events": {
+    "click": {
+     "*": "moo"
+    },
+    "startled": {
+     "*": "dive"
+    },
+    "friend_leap": {
+     "swim": "leap",
+     "float": "leap"
     }
    }
   }

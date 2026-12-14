@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Mochi the cat (manual pp. 13-14), redrawn: side view facing right, Zorro-like proportions.
+Twix (id "mochi") the cat (manual pp. 13-14), redrawn: side view facing right, Zorro-like proportions.
 Gray tabby with stripes, pointed ears, cream muzzle and chest, red bell collar, upright tail.
 Poses (stand / walk / run / sit / loaf / stretch / swipe / pounce) are genuinely different shapes.
 

@@ -12,7 +12,7 @@ namespace ArpitaTests
         [Test]
         public static void RegistryHasElevenCompanionsWithAtLeastFourSkinsEach()
         {
-            Assert.Equal(11, Registry.All.Count);
+            Assert.Equal(12, Registry.All.Count);   // the manual's 11 + Clover
             foreach (CompanionSpec s in Registry.All.Values)
             {
                 Assert.True(s.Skins.Count >= 4, s.Id + " needs default + 3 skins");
@@ -64,7 +64,7 @@ namespace ArpitaTests
             Assert.True(atlas.Graph == null, "Atlas must keep AtlasPet");
             Assert.Equal(4, atlas.Skins.Count);
             Assert.True(Panels.For(Roster.Find("atlas")).Any(i => i.Key == Panels.SkinSetting));
-            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater", string.Join(",", Roster.All.Select(p => p.Id)));
+            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover", string.Join(",", Roster.All.Select(p => p.Id)));
         }
     }
 

@@ -1,0 +1,110 @@
+{
+ "cellW": 60,
+ "cellH": 50,
+ "groundY": 48,
+ "anchorX": 29.5,
+ "anims": {
+  "idle": {
+   "frames": 4,
+   "seconds": 0.18,
+   "loop": true
+  },
+  "blink": {
+   "frames": 3,
+   "seconds": 0.09,
+   "loop": false
+  },
+  "sleep": {
+   "frames": 4,
+   "seconds": 0.25,
+   "loop": true
+  },
+  "happy": {
+   "frames": 6,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "curious": {
+   "frames": 4,
+   "seconds": 0.15,
+   "loop": false
+  },
+  "startled": {
+   "frames": 4,
+   "seconds": 0.1,
+   "loop": false
+  },
+  "pet_reaction": {
+   "frames": 4,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "swim": {
+   "frames": 8,
+   "seconds": 0.12,
+   "loop": true
+  },
+  "surface": {
+   "frames": 4,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "leap": {
+   "frames": 8,
+   "seconds": 0.09,
+   "loop": false
+  },
+  "dive": {
+   "frames": 6,
+   "seconds": 0.1,
+   "loop": false
+  },
+  "splash": {
+   "frames": 6,
+   "seconds": 0.09,
+   "loop": false
+  },
+  "float": {
+   "frames": 4,
+   "seconds": 0.18,
+   "loop": true
+  },
+  "moo": {
+   "frames": 4,
+   "seconds": 0.15,
+   "loop": false
+  }
+ },
+ "palettes": {
+  "default": {},
+  "highland": {
+   "#c9c3bb": "#a8602e",
+   "#e6e1d9": "#c47a3e",
+   "#f4f1ea": "#d6904e",
+   "#fcfbf7": "#e4a460",
+   "#1c1a1c": "#7e4420",
+   "#2c292c": "#965428",
+   "#3e3a3e": "#ac6634",
+   "#d88e98": "#b87a70",
+   "#ecaab2": "#cc928a",
+   "#f6c4ca": "#dcaaa2"
+  },
+  "strawberry": {
+   "#c9c3bb": "#e08ea4",
+   "#e6e1d9": "#f0aabd",
+   "#f4f1ea": "#f8c2d0",
+   "#fcfbf7": "#fdd8e2",
+   "#1c1a1c": "#f8eef0",
+   "#2c292c": "#fff6f8",
+   "#3e3a3e": "#ffffff",
+   "#d88e98": "#e06a82",
+   "#ecaab2": "#f08298",
+   "#f6c4ca": "#f89cb0"
+  },
+  "chocolate": {
+   "#1c1a1c": "#4a2e20",
+   "#2c292c": "#5e3c2a",
+   "#3e3a3e": "#734a34"
+  }
+ }
+}

@@ -23,6 +23,8 @@ namespace ArpitaCore
         public bool Once;                   // play the clip once, then move on
         public string Move;                 // "wander" walks somewhere
         public bool Blink;
+        /// <summary>Optional: swim/wander near an animal with this tag (e.g. the cow stays near "dolphin").</summary>
+        public string Follow;
         public List<KeyValuePair<string, double>> Next = new List<KeyValuePair<string, double>>();
     }
 
@@ -135,6 +137,7 @@ namespace ArpitaCore
                         Once = Json.Bool(Json.Get(n, "once")) ?? false,
                         Move = Json.Str(Json.Get(n, "move")),
                         Blink = Json.Bool(Json.Get(n, "blink")) ?? false,
+                        Follow = Json.Str(Json.Get(n, "follow")),
                         MinSecs = secs != null && secs.Count > 0 ? Json.Num(secs[0]) ?? 3 : 3,
                         MaxSecs = secs != null && secs.Count > 1 ? Json.Num(secs[1]) ?? 6 : 6,
                     };

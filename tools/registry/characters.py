@@ -46,7 +46,7 @@ CHARACTERS = {
         ["ground"], {"moss": "Olive shell", "desert": "Sand and ochre", "galaxy": "Indigo shell with stars"},
         {"walk": A(8, 180, True), "retract": A(6, 120), "peek": A(4, 180), "emerge": A(6, 120), "nibble": A(6, 150)},
         "Keep shell fixed during retreat. Reverse transition only if frames match. Foot anchor remains stable."),
-    "bubbles": character("Bubbles", "Soft blue, cream underside, rounded snout, flippers and flukes.", "Cheerful, energetic",
+    "bubbles": character("Manav", "Soft blue, cream underside, rounded snout, flippers and flukes.", "Cheerful, energetic",
         ["aquatic"], {"sunset_pink": "Coral", "arctic_white": "Ivory and ice blue", "lavender": "Lilac"},
         {"swim": A(8, 100, True), "surface": A(4, 120), "leap": A(8, 85), "flip": A(8, 85), "dive": A(6, 100), "splash": A(6, 90)},
         "Use virtual bottom waterline, bounded jump arc and separate splash layer. Never cover Dock controls."),
@@ -59,7 +59,7 @@ CHARACTERS = {
         {"slither": A(8, 110, True), "coil": A(6, 130), "uncoil": A(6, 130), "tongue_flick": A(4, 90), "raise_head": A(4, 150), "peek": A(4, 150)},
         "Keep body length and markings stable. Use separate marking masks for piebald. No legs or eyelid blink. Use subtle head motion instead.",
         can_blink=False),
-    "mochi": character("Mochi", "Gray tabby, cream muzzle and chest, optional red bell collar.", "Independent, sassy, affectionate",
+    "mochi": character("Twix", "Gray tabby, cream muzzle and chest, optional red bell collar.", "Independent, sassy, affectionate",
         ["ground", "hop"], {"tuxedo": "Black and white", "orange_tabby": "Ginger stripes", "void": "Near-black with gold eyes"},
         {"walk": A(8, 100, True), "run": A(8, 75), "sit": A(4, 120), "loaf": A(4, 150), "stretch": A(6, 130), "swipe": A(4, 90), "pounce": A(6, 90)},
         "Use virtual yarn and cursor proximity. Never capture cursor. Collar is a separate accessory. Keep tabby markings stable."),
@@ -83,6 +83,11 @@ CHARACTERS = {
         ["ground"], {"yuzu": "Golden coat and citrus", "cocoa": "Deep brown", "strawberry": "Pink-tan and berry accessory"},
         {"waddle": A(8, 160, True), "lounge": A(4, 150, True), "nibble": A(6, 150), "social_perch": A(4, 180, True), "wake": A(6, 150)},
         "Define back anchor for small companion riders. Prevent overlap with face. Complete missing back view."),
+    # ---- Added by Manny (not in the design manual) ----
+    "clover": character("Arpa", "Black-and-white Holstein cow with a pink nose, little horns and a tufted tail.", "Sweet, splashy, a bit silly",
+        ["aquatic"], {"highland": "Shaggy ginger", "strawberry": "Pink with white spots", "chocolate": "Brown and white"},
+        {"swim": A(8, 120, True), "surface": A(4, 120), "leap": A(8, 90), "dive": A(6, 100), "splash": A(6, 90), "float": A(4, 180, True), "moo": A(4, 150)},
+        "Swims with the aquatic controller and leaps out of the water together with Bubbles (graph event friend_leap)."),
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -93,6 +98,40 @@ CHARACTERS = {
 #   actions: extra buttons in the animal's control panel -> graph state.
 # ---------------------------------------------------------------------------------------------
 EXTENSIONS = {
+    "clover": {
+        "implemented": True,
+        "app": {
+            "species": "Swimming Cow",
+            "bio": "A sweet, splashy cow who paddles around and leaps out of the water with Manav.",
+            "accent": "FFCFE8F0", "stats": [3, 5, 4, 3, 3], "tags": ["cow", "aquatic"],
+            "scale": 2.0, "walk_speed": 30, "run_speed": 80, "call_hint": "Paddles over to you",
+        },
+        "actions": [
+            {"key": "leap", "label": "Leap!", "hint": "Up and out of the water"},
+            {"key": "moo", "label": "Moo", "hint": "She has opinions"},
+            {"key": "float", "label": "Float", "hint": "A lazy drift"},
+        ],
+        "graph": {
+            "start": "swim",
+            "nodes": {
+                "swim":    {"clip": "swim", "secs": [5, 12], "move": "swim", "follow": "dolphin",
+                            "next": {"leap": 10, "dive": 8, "surface": 8, "float": 14, "moo": 10, "happy": 6, "swim": 44}},
+                "float":   {"clip": "float", "secs": [5, 12], "blink": True, "next": {"swim": 3, "moo": 1}},
+                "surface": {"clip": "surface", "once": True, "move": "surface", "next": {"swim": 1}},
+                "leap":    {"clip": "leap", "once": True, "move": "leap", "next": {"splash": 4, "swim": 6}},
+                "dive":    {"clip": "dive", "once": True, "move": "dive", "next": {"surface": 1}},
+                "splash":  {"clip": "splash", "once": True, "next": {"swim": 1}},
+                "moo":     {"clip": "moo", "once": True, "next": {"swim": 1}},
+                "happy":   {"clip": "happy", "once": True, "next": {"swim": 1}},
+                "curious": {"clip": "curious", "once": True, "next": {"swim": 1}},
+            },
+            "events": {
+                "click": {"*": "moo"},
+                "startled": {"*": "dive"},
+                "friend_leap": {"swim": "leap", "float": "leap"},
+            },
+        },
+    },
     # Atlas keeps his hand-written flight/perching controller. This flag only
     # exposes the registry skins and Look picker; deliberately no app/graph.
     "atlas": {
@@ -128,6 +167,7 @@ EXTENSIONS = {
             "events": {
                 "click": {"*": "happy"},
                 "startled": {"*": "dive"},
+                "friend_leap": {"swim": "leap"},
             },
         },
     },

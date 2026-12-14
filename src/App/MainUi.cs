@@ -212,6 +212,7 @@ namespace ArpitaApp
             ["pebble"] = Color.FromArgb(83, 107, 134),
             ["pudding"] = Color.FromArgb(230, 211, 188),
             ["tater"] = Color.FromArgb(213, 160, 105),
+            ["clover"] = Color.FromArgb(70, 140, 170),
         };
 
         private static Color ChipColor(string id) => ChipColors.TryGetValue(id, out Color c) ? c : Theme.CrimsonLight;
@@ -300,7 +301,9 @@ namespace ArpitaApp
             FilterPill(g, "filter.fav", favs, "Favorites", favOnly, () => model.SetFavoritesOnly(true), true);
 
             PetInfo[] slots = model.Slots();
-            const float cw = 128, ch = 150, gap = 14, gx = 556, gy = 160;
+            const float cw = 128, gap = 14, gx = 556, gy = 160;
+            int rows = (slots.Length + 4) / 5;
+            float ch = Math.Min(150, (530 - gap * (rows - 1)) / rows);   // more rows → shorter cards
             bool anyFav = model.State.Favorites.Count > 0;
             for (int i = 0; i < slots.Length; i++)
             {
@@ -319,8 +322,8 @@ namespace ArpitaApp
                 {
                     Theme.FillRound(g, card, 14, Theme.Locked);
                     Theme.StrokeRound(g, card, 14, Theme.LockedLine, 3);
-                    Theme.TextCentered(g, "?", Theme.F(54), Color.FromArgb(214, 190, 180), new RectangleF(card.X, card.Y + 18, cw, 80));
-                    Theme.TextCentered(g, "Coming soon", Theme.F(14, false), Theme.LockedText, new RectangleF(card.X, card.Y + 106, cw, 30));
+                    Theme.TextCentered(g, "?", Theme.F(54), Color.FromArgb(214, 190, 180), new RectangleF(card.X, card.Y + 6, cw, ch - 50));
+                    Theme.TextCentered(g, "Coming soon", Theme.F(14, false), Theme.LockedText, new RectangleF(card.X, card.Bottom - 42, cw, 30));
                 }
             }
         }
@@ -348,11 +351,11 @@ namespace ArpitaApp
             ui.Add(id, card, () => model.Select(p.Id));
             Theme.FillRound(g, card, 14, Theme.Cream);
             Theme.StrokeRound(g, card, 14, selected ? Color.FromArgb(220, 30, 50) : (hover ? Theme.CrimsonLight : Theme.CardLine), selected ? 6 : 3);
-            var portrait = new RectangleF(card.X + 10, card.Y + 10, card.Width - 20, 94);
+            var portrait = new RectangleF(card.X + 10, card.Y + 10, card.Width - 20, card.Height - 56);
             uint a = p.Accent;
             Theme.FillRound(g, portrait, 10, Color.FromArgb((int)((a >> 16) & 255), (int)((a >> 8) & 255), (int)(a & 255)));
             art.DrawPortrait(g, p.Id, new RectangleF(portrait.X + 8, portrait.Y + 10, portrait.Width - 16, portrait.Height - 14), time, 4);
-            Theme.TextCentered(g, p.Name, Theme.F(18), Theme.Ink, new RectangleF(card.X, card.Y + 108, card.Width, 30));
+            Theme.TextCentered(g, p.Name, Theme.F(18), Theme.Ink, new RectangleF(card.X, card.Bottom - 42, card.Width, 30));
 
             // Heart (favorite) in the corner
             bool fav = model.State.IsFavorite(p.Id);
