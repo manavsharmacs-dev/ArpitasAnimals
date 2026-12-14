@@ -1,0 +1,251 @@
+using System;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+using ArpitaCore;
+using Microsoft.Win32;
+
+namespace ArpitaApp
+{
+    /// <summary>
+    /// Owns everything: saved state, the select screen, the per-animal control panel,
+    /// the desktop animals, the little dock of faces, and the tray icon.
+    /// </summary>
+    internal sealed class AppController : ApplicationContext
+    {
+        private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        private const string RunName = "ArpitasAnimals";
+
+        private readonly AppState state;
+        private readonly SelectModel model;
+        private readonly SpriteLibrary art = new SpriteLibrary();
+        private readonly Icon icon;
+        private readonly Engine engine;
+        private readonly Dock dock;
+        private readonly NotifyIcon tray;
+        private readonly MainUi mainUi, panelUi;
+        private readonly UiWindow mainWin, panelWin;
+        private readonly Timer saveTimer = new Timer { Interval = 700 };
+        private readonly Timer housekeeping = new Timer { Interval = 3000 };
+        private ToolStripMenuItem pauseItem;
+        private bool paused;
+
+        public AppController(bool startup)
+        {
+            state = Store.Load();
+            model = new SelectModel(state);
+            icon = MakeIcon();
+
+            // ---- Windows ----
+            mainUi = new MainUi(model, art);
+            mainWin = new UiWindow(mainUi, "Arpita's Animals", true, icon);
+            mainUi.Minimize = () => mainWin.WindowState = FormWindowState.Minimized;
+            mainUi.Close = () => mainWin.Hide();
+            mainUi.PetAction = OnPetAction;
+            mainUi.SettingsChanged = OnSettingsChanged;
+
+            panelUi = new MainUi(model, art, Roster.All[0].Id);
+            panelWin = new UiWindow(panelUi, "Animal controls", false, icon);
+            panelWin.TopMost = true;
+            panelUi.Close = () => panelWin.Hide();
+            panelUi.PetAction = OnPetAction;
+            panelUi.SettingsChanged = OnSettingsChanged;
+
+            // ---- Desktop ----
+            engine = new Engine(state, art);
+            engine.OpenAnimal += id => ShowMain(id);
+            engine.OpenControls += id => ShowPanel(id, Cursor.Position);
+            engine.PutAwayRequested += id => model.PutAway(id);
+
+            dock = new Dock(art, () => engine.Dpi);
+            if (state.DockX.HasValue && state.DockY.HasValue) dock.SetPosition(new Point(state.DockX.Value, state.DockY.Value));
+            dock.OpenMain += () => ShowMain(null);
+            dock.OpenPanel += id => ShowPanel(id, Cursor.Position);
+            dock.Moved += p => { state.DockX = p.X; state.DockY = p.Y; SaveSoon(); };
+
+            // ---- Tray ----
+            tray = new NotifyIcon { Icon = icon, Text = "Arpita's Animals", Visible = true, ContextMenuStrip = BuildTrayMenu() };
+            tray.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) ShowMain(null); };
+
+            // ---- Wiring ----
+            model.Changed += OnModelChanged;
+            model.OutChanged += (id, isOut) => { engine.Sync(); RefreshDock(); SaveSoon(); };
+            saveTimer.Tick += (s, e) => { saveTimer.Stop(); Store.Save(state); };
+            housekeeping.Tick += (s, e) => { if (state.ShowDock && !paused) dock.ReassertZOrder(); };
+            housekeeping.Start();
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
+            Microsoft.Win32.SystemEvents.SessionEnding += (s, e) => Store.Save(state);   // laptop shutting down
+
+            ApplyStartWithWindows();
+            engine.Sync();
+            RefreshDock();
+
+            // Very first launch: everyone comes out and the select screen says hi.
+            // Launches with Windows: just let the animals out quietly.
+            bool firstRun = !state.Welcomed;
+            if (firstRun) Welcome();
+            if (firstRun || !startup)
+            {
+                mainWin.CenterOn(Screen.PrimaryScreen);
+                mainWin.ShowWindow();
+            }
+            Log.Write("Started (" + (startup ? "with Windows" : "opened") + "), " + state.Out.Count + " animals out");
+        }
+
+        // ---------- Showing windows ----------
+
+        public void ShowMain(string selectPet)
+        {
+            panelWin.Hide();
+            mainUi.ShowSelect(selectPet);
+            if (!mainWin.Visible) mainWin.CenterOn(Screen.FromPoint(Cursor.Position));
+            mainWin.ShowWindow();
+        }
+
+        private void ShowPanel(string id, Point near)
+        {
+            // If the main window is open, use its built-in panel instead of a second window.
+            if (mainWin.Visible && mainWin.WindowState != FormWindowState.Minimized)
+            {
+                mainUi.OpenPanel(id);
+                mainWin.ShowWindow();
+                return;
+            }
+            panelUi.SetPanelPet(id);
+            if (!panelWin.Visible) panelWin.PlaceNear(near);
+            panelWin.ShowWindow();
+        }
+
+        // ---------- Events ----------
+
+        private void OnPetAction(string id, string key)
+        {
+            if (key == "open-main") { ShowMain(id); return; }
+            engine.PetAction(id, key);
+        }
+
+        private void OnModelChanged()
+        {
+            SaveSoon();
+            RefreshDock();
+            if (mainWin.Visible) mainWin.Invalidate();
+            if (panelWin.Visible) panelWin.Invalidate();
+        }
+
+        private void OnSettingsChanged()
+        {
+            engine.ApplySettings();
+            ApplyStartWithWindows();
+            RefreshDock();
+            SaveSoon();
+        }
+
+        private void Welcome()
+        {
+            state.Welcomed = true;
+            if (state.Out.Count == 0) model.BringEveryoneOut();
+            mainUi.ShowToast("Hi Arpita! Your animals are out. Heart your favorites!", 6);
+            Store.Save(state);
+            tray.ShowBalloonTip(4000, "Your animals are out!",
+                "Click their faces near the taskbar for each animal's controls. They'll be here every time you start your laptop.", ToolTipIcon.None);
+        }
+
+        private void OnDisplayChanged(object sender, EventArgs e)
+        {
+            mainWin.FitToScreen(Screen.FromControl(mainWin));
+            panelWin.FitToScreen(Screen.FromControl(panelWin));
+            RefreshDock();
+        }
+
+        private void RefreshDock()
+        {
+            dock.Update(state.Out, state.ShowDock && !paused && state.Out.Count > 0);
+        }
+
+        private void SaveSoon()
+        {
+            saveTimer.Stop();
+            saveTimer.Start();
+        }
+
+        // ---------- Tray ----------
+
+        private ContextMenuStrip BuildTrayMenu()
+        {
+            var m = new ContextMenuStrip();
+            m.Items.Add("Open Arpita's Animals", null, (s, e) => ShowMain(null));
+            m.Items.Add("Bring everyone out", null, (s, e) =>
+            {
+                if (model.BringEveryoneOut() == 0 && model.IsFull) tray.ShowBalloonTip(2500, "Arpita's Animals", SelectModel.FullMessage, ToolTipIcon.None);
+            });
+            m.Items.Add("Put everyone away", null, (s, e) => model.PutEveryoneAway());
+            pauseItem = new ToolStripMenuItem("Hide animals for now", null, (s, e) => SetPaused(!paused));
+            m.Items.Add(pauseItem);
+            m.Items.Add(new ToolStripSeparator());
+            m.Items.Add("Quit", null, (s, e) => Quit());
+            return m;
+        }
+
+        private void SetPaused(bool value)
+        {
+            paused = value;
+            pauseItem.Checked = paused;
+            engine.SetHidden(paused);
+            RefreshDock();
+        }
+
+        // ---------- Start with Windows ----------
+
+        private void ApplyStartWithWindows()
+        {
+            try
+            {
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(RunKey, true) ?? Registry.CurrentUser.CreateSubKey(RunKey))
+                {
+                    if (key == null) return;
+                    if (state.StartWithWindows) key.SetValue(RunName, "\"" + Application.ExecutablePath + "\" --startup");
+                    else if (key.GetValue(RunName) != null) key.DeleteValue(RunName, false);
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Write("Startup setting failed: " + ex.Message);
+            }
+        }
+
+        // ---------- Quit ----------
+
+        public void Quit()
+        {
+            saveTimer.Stop();
+            Store.Save(state);
+            Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
+            tray.Visible = false;
+            tray.Dispose();
+            engine.Dispose();
+            dock.Dispose();
+            mainWin.Dispose();
+            panelWin.Dispose();
+            art.Dispose();
+            Log.Write("Quit");
+            ExitThread();
+        }
+
+        // ---------- Icon: the same pixel heart as the title bar ----------
+
+        public static Icon MakeIcon()
+        {
+            using (var bmp = new Bitmap(32, 32))
+            {
+                using (Graphics g = Graphics.FromImage(bmp))
+                {
+                    g.SmoothingMode = SmoothingMode.None;
+                    g.Clear(Color.Transparent);
+                    Theme.Heart(g, 2, 4, 4, true, Theme.Red, Theme.CrimsonDark);
+                }
+                IntPtr h = bmp.GetHicon();
+                return Icon.FromHandle(h);
+            }
+        }
+    }
+}

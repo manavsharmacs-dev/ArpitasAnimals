@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Arpita's Animals for Windows. Targets .NET Framework 4.8, which is built into Windows 10/11,
+    so there's nothing to install. One small exe with all the art inside it.
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>ArpitasAnimals</AssemblyName>
+    <RootNamespace>ArpitaApp</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Version>1.0.0</Version>
+    <Product>Arpita's Animals</Product>
+    <Description>Arpita's Animals - desktop pets</Description>
+    <Copyright>Manav Sharma</Copyright>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../OllyCore/**/*.cs" Link="OllyCore/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../QuackyArt/**/*.cs" Link="QuackyArt/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Dog art, embedded as ArpitasAnimals.Art.<dog>.json and ArpitasAnimals.Art.<dog>.<clip>.png -->
+    <EmbeddedResource Include="Art/*.json" LogicalName="ArpitasAnimals.Art.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Art/zorro/*.png" LogicalName="ArpitasAnimals.Art.zorro.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Art/bruno/*.png" LogicalName="ArpitasAnimals.Art.bruno.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Lets it build anywhere (GitHub, a Mac) without the .NET Framework developer pack. -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

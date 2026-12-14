@@ -1,0 +1,110 @@
+using System;
+using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
+using ArpitaCore;
+using OllyCore;
+
+namespace ArpitaApp
+{
+    /// <summary>
+    /// `ArpitasAnimals.exe --screenshots <folder>` renders every screen to PNG files and exits.
+    /// Used by the GitHub build so the screens can be reviewed without a Windows PC.
+    /// </summary>
+    internal static class Screenshots
+    {
+        public static void Render(string dir)
+        {
+            Directory.CreateDirectory(dir);
+            Rng.Source = new Random(3);
+            using (var art = new SpriteLibrary())
+            {
+                var state = new AppState { Selected = "quacky" };
+                state.Out.Add("olly");
+                state.Out.Add("bruno");
+                state.Favorites.Add("zorro");
+                state.Favorites.Add("quacky");
+                var model = new SelectModel(state);
+                var select = new MainUi(model, art);
+                Shot(select, 0.1, Path.Combine(dir, "01-select.png"));
+                model.Select("bruno");
+                Shot(select, 0.1, Path.Combine(dir, "02-select-bruno.png"));
+                model.SetFavoritesOnly(true);
+                Shot(select, 0.1, Path.Combine(dir, "03-favorites-filter.png"));
+                model.SetFavoritesOnly(false);
+                select.OpenSettings();
+                Shot(select, 0.1, Path.Combine(dir, "04-settings.png"));
+                select.OpenPanel("olly");
+                Shot(select, 0.1, Path.Combine(dir, "05-olly-controls.png"));
+
+                // Five out: the limit message
+                var full = new AppState { Selected = "zorro" };
+                foreach (PetInfo p in Roster.All) full.Out.Add(p.Id);
+                var fullUi = new MainUi(new SelectModel(full), art);
+                fullUi.ShowToast(SelectModel.FullMessage);
+                Shot(fullUi, 0.1, Path.Combine(dir, "06-all-out.png"));
+
+                // Standalone control panel (opened from the desktop dock), Zorro out, Olly resting
+                var dockState = new AppState ();
+                dockState.Out.Add("zorro");
+                var panel = new MainUi(new SelectModel(dockState), art, "olly");
+                Shot(panel, 0.1, Path.Combine(dir, "07-dock-panel-olly.png"));
+
+                // The desktop: animals on the taskbar plus the dock
+                DesktopPreview(art, Path.Combine(dir, "08-desktop.png"));
+            }
+        }
+
+        private static void Shot(MainUi ui, double advance, string path)
+        {
+            double step = 1.0 / 30;
+            for (double t = 0; t < advance; t += step) ui.Tick(step);
+            using (var bmp = new Bitmap((int)ui.W, (int)ui.H, PixelFormat.Format32bppArgb))
+            {
+                using (Graphics g = Graphics.FromImage(bmp))
+                {
+                    ui.Paint(g);   // paint twice so hover/hit layout settles
+                    g.Clear(Color.Transparent);
+                    ui.Paint(g);
+                }
+                bmp.Save(path, ImageFormat.Png);
+            }
+        }
+
+        /// <summary>A fake desktop with the animals walking on the taskbar and the dock.</summary>
+        private static void DesktopPreview(SpriteLibrary art, string path)
+        {
+            const int w = 1366, h = 768, taskbar = 48;
+            using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb))
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                Theme.Setup(g);
+                using (var b = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, w, h), Color.FromArgb(40, 96, 160), Color.FromArgb(120, 170, 220), 90f))
+                    g.FillRectangle(b, 0, 0, w, h);
+                using (var b = new SolidBrush(Color.FromArgb(235, 32, 32, 40))) g.FillRectangle(b, 0, h - taskbar, w, taskbar);
+                // A pretend app window
+                using (var b = new SolidBrush(Color.FromArgb(245, 245, 248))) g.FillRectangle(b, 300, 90, 640, 400);
+                using (var b = new SolidBrush(Color.FromArgb(225, 225, 232))) g.FillRectangle(b, 300, 90, 640, 36);
+
+                var ctx = new PetContext { Screen = new RectD(0, 0, w, h), FloorY = taskbar };
+                string[] ids = { "olly", "zorro", "quacky", "bruno" };
+                double[] xs = { 160, 520, 690, 980 };
+                string[] clips = { "idle", "run", "fly", "walk" };
+                bool[] facing = { true, true, true, false };
+                for (int i = 0; i < ids.Length; i++)
+                {
+                    PetInfo info = Roster.Find(ids[i]);
+                    SpriteSet set = art.Get(ids[i]);
+                    Frame f = art.Oriented(set.Get(clips[i]).At(0.1), facing[i]);
+                    double scale = info.DesktopScale;
+                    float left = (float)(xs[i] - set.Anchor(f, facing[i]) * scale);
+                    float top = (float)(h - taskbar - (set.GroundRow + 1) * scale);
+                    g.DrawImage(art.Raw(f), new RectangleF(left, top, (float)(f.W * scale), (float)(f.H * scale)));
+                }
+                using (Bitmap dock = Dock.RenderDock(art, new[] { "olly", "zorro", "quacky", "bruno" }, 1.0, null))
+                    g.DrawImage(dock, w - dock.Width - 16, h - taskbar - dock.Height - 12);
+                bmp.Save(path, ImageFormat.Png);
+            }
+        }
+    }
+}

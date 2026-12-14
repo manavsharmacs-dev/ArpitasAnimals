@@ -1,0 +1,81 @@
+using System.Collections.Generic;
+
+namespace ArpitaCore
+{
+    /// <summary>Everything the character select screen and the platform need to know about an animal.</summary>
+    public sealed class PetInfo
+    {
+        public string Id;
+        public string Name;
+        public string Species;
+        public string Bio;
+        /// <summary>Card background colour (0xAARRGGBB).</summary>
+        public uint Accent;
+        /// <summary>1-5 for each of Roster.StatNames.</summary>
+        public int[] Stats;
+        /// <summary>What kind of animal this is, so others can react to it ("dog", "bird", "primate").</summary>
+        public string[] Tags;
+        /// <summary>Animals with these tags get chased (e.g. dogs chase "bird").</summary>
+        public string[] Chases = new string[0];
+        /// <summary>Animals with these tags make this one run away.</summary>
+        public string[] FleesFrom = new string[0];
+        /// <summary>Screen points per sprite pixel at size 1.0.</summary>
+        public double DesktopScale = 2;
+        /// <summary>Walking speed in screen points per second.</summary>
+        public double WalkSpeed = 40;
+        public double RunSpeed = 140;
+
+        public bool HasTag(string tag)
+        {
+            foreach (string t in Tags) if (t == tag) return true;
+            return false;
+        }
+    }
+
+    public static class Roster
+    {
+        /// <summary>Slots on the character select screen (room for up to 15 animals).</summary>
+        public const int Slots = 15;
+
+        public static readonly string[] StatNames = { "Energy", "Cuddles", "Mischief", "Chatty", "Sleepy" };
+
+        /// <summary>The animals, in their default order. Add new ones to the end.</summary>
+        public static readonly List<PetInfo> All = new List<PetInfo>
+        {
+            new PetInfo
+            {
+                Id = "olly", Name = "Olly", Species = "Bornean Orangutan",
+                Bio = "Swings from his rope, steals your cursor, and has terrible aim with poop.",
+                Accent = 0xFFFFD4A8, Stats = new[] { 4, 3, 5, 4, 2 },
+                Tags = new[] { "primate" }, DesktopScale = 2, WalkSpeed = 36, RunSpeed = 120,
+            },
+            new PetInfo
+            {
+                Id = "quacky", Name = "Quacky", Species = "Mallard Duck",
+                Bio = "Flies around, naps on your windows, and tells you how proud he is of you.",
+                Accent = 0xFFB6E6C8, Stats = new[] { 3, 4, 2, 5, 3 },
+                Tags = new[] { "bird" }, FleesFrom = new[] { "dog" }, DesktopScale = 4, WalkSpeed = 28, RunSpeed = 170,
+            },
+            new PetInfo
+            {
+                Id = "zorro", Name = "Zorro", Species = "Little White Pup",
+                Bio = "Zoomies! Steals Bruno's toys, starts play fights, and lives for belly rubs.",
+                Accent = 0xFFFFF2C8, Stats = new[] { 5, 4, 5, 3, 1 },
+                Tags = new[] { "dog" }, Chases = new[] { "bird" }, DesktopScale = 2, WalkSpeed = 55, RunSpeed = 210,
+            },
+            new PetInfo
+            {
+                Id = "bruno", Name = "Bruno", Species = "Great Dane",
+                Bio = "Gentle giant. Sleeps a lot, drools more, and barks until you scratch him.",
+                Accent = 0xFFC4C6DA, Stats = new[] { 1, 5, 1, 2, 5 },
+                Tags = new[] { "dog" }, Chases = new[] { "bird" }, DesktopScale = 2.4, WalkSpeed = 30, RunSpeed = 120,
+            },
+        };
+
+        public static PetInfo Find(string id)
+        {
+            foreach (PetInfo p in All) if (p.Id == id) return p;
+            return null;
+        }
+    }
+}

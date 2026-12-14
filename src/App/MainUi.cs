@@ -1,0 +1,662 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using ArpitaCore;
+using OllyCore;
+
+namespace ArpitaApp
+{
+    /// <summary>
+    /// Everything drawn inside the Arpita's Animals window: the character select screen, settings, and each animal's control panel. Works in a fixed logical
+    /// canvas (1280x760, or 680x560 for a standalone control panel); the window scales it.
+    /// Pure drawing + input, no Form, so it can also render screenshots.
+    /// </summary>
+    internal sealed class MainUi
+    {
+                private enum Overlay { None, Settings, Panel }
+
+        public const float MainW = 1280, MainH = 760;
+        public const float PanelW = 680, PanelH = 560;
+
+        private readonly SelectModel model;
+        private readonly SpriteLibrary art;
+        private readonly UiFrame ui = new UiFrame();
+        private readonly bool panelOnly;
+        private string panelPet;
+
+        private Overlay overlay = Overlay.None;
+        private double time;
+        private string toast;
+        private double toastUntil;
+        private string lastFrameSignature = "";
+
+        // Hooks to the rest of the app
+        public Action Minimize;
+        public Action Close;
+        /// <summary>An animal's panel action (petId, action key), e.g. "call", "hop".</summary>
+        public Action<string, string> PetAction;
+        public Action SettingsChanged;
+
+        public float W => panelOnly ? PanelW : MainW;
+        public float H => panelOnly ? PanelH : MainH;
+
+        public MainUi(SelectModel model, SpriteLibrary art, string panelOnlyPet = null)
+        {
+            this.model = model;
+            this.art = art;
+            panelOnly = panelOnlyPet != null;
+            panelPet = panelOnlyPet;
+        }
+
+        public string PanelPet => panelPet;
+        public void SetPanelPet(string id) { panelPet = id; }
+
+        // ================= Public control =================
+
+        public void ShowSelect(string selectPet = null)
+        {
+            overlay = Overlay.None;
+            if (selectPet != null) model.Select(selectPet);
+        }
+
+        public void OpenSettings() { overlay = Overlay.Settings; }
+
+        public void OpenPanel(string petId)
+        {
+            panelPet = petId;
+            overlay = Overlay.Panel;
+        }
+
+        public void ShowToast(string text, double seconds = 3.2)
+        {
+            toast = text;
+            toastUntil = time + seconds;
+        }
+
+        /// <summary>Advance animations. Returns true if the screen needs repainting.</summary>
+        public bool Tick(double dt)
+        {
+            time += dt;
+            bool repaint = false;
+            if (toast != null && time > toastUntil + 0.4) { toast = null; repaint = true; }
+            if (toast != null) repaint = true;
+
+            // Repaint when any visible portrait moves to its next animation frame.
+            string sig = FrameSignature();
+            if (sig != lastFrameSignature) { lastFrameSignature = sig; repaint = true; }
+            return repaint;
+        }
+
+        /// <summary>Nothing in the window needs a fast timer: portraits animate at a few frames a second.</summary>
+        public bool WantsFastFrames => false;
+
+        private string FrameSignature()
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (PetInfo p in Roster.All)
+                sb.Append(art.Get(p.Id).Get("idle").IndexAt(time)).Append(',');
+            return sb.ToString();
+        }
+
+        // ================= Input =================
+
+        public bool MouseMove(PointF p) => ui.MouseMove(p);
+        public bool IsClickable(PointF p)
+        {
+            Hit h = ui.At(p);
+            return h != null && (h.Click != null || h.Drag != null) && h.Id != "dim";
+        }
+        public bool MouseDown(PointF p) => ui.MouseDown(p);
+        public bool MouseUp(PointF p) => ui.MouseUp(p);
+        public void MouseLeave() => ui.MouseLeave();
+        public bool IsDraggingControl => ui.IsDragging;
+
+        /// <summary>Areas that drag the window (title bar, minus its buttons).</summary>
+        public bool IsWindowDragArea(PointF p)
+        {
+            if (panelOnly) return p.Y < 64 && ui.At(p) == null;
+            return p.Y < 64 && ui.At(p) == null;
+        }
+
+        public bool KeyEscape()
+        {
+            if (overlay != Overlay.None && !panelOnly) { overlay = Overlay.None; return true; }
+            if (panelOnly) { Close?.Invoke(); return true; }
+            return false;
+        }
+
+        // ================= Painting =================
+
+        public void Paint(Graphics g)
+        {
+            Theme.Setup(g);
+            ui.BeginPaint();
+            try
+            {
+                if (panelOnly)
+                {
+                    DrawPanel(g, new RectangleF(0, 0, PanelW, PanelH), panelPet, true);
+                    PaintPanelToast(g);
+                }
+                else
+                {
+                    DrawBackground(g);
+                    DrawSelect(g);
+                    DrawTitleBar(g);
+                    if (overlay == Overlay.Settings) DrawSettings(g);
+                    else if (overlay == Overlay.Panel) DrawPanelOverlay(g);
+                    DrawToast(g);
+                }
+            }
+            finally
+            {
+                ui.EndPaint();
+            }
+        }
+
+        private void DrawBackground(Graphics g)
+        {
+            using (var b = new LinearGradientBrush(new RectangleF(0, 0, MainW, MainH), Theme.BgTop, Theme.BgBottom, 90f))
+                g.FillRectangle(b, 0, 0, MainW, MainH);
+        }
+
+        private void DrawTitleBar(Graphics g)
+        {
+            using (var b = new SolidBrush(Theme.Crimson)) g.FillRectangle(b, 0, 0, MainW, 64);
+            using (var b = new SolidBrush(Theme.CrimsonDark)) g.FillRectangle(b, 0, 64, MainW, 6);
+            Theme.Text(g, "Arpita's Animals", Theme.F(30), Theme.CreamText, 28, 13);
+            Theme.Heart(g, 28 + Theme.Measure(g, "Arpita's Animals", Theme.F(30)) + 12, 24, 3.4f, true, Color.FromArgb(255, 150, 160), Color.FromArgb(255, 210, 214));
+
+            float x = MainW - 150;
+            TitleButton(g, "title.settings", new RectangleF(x, 14, 38, 38), () => { overlay = Overlay.Settings; },
+                    (gg, r) => Theme.Gear(gg, new PointF(r.X + r.Width / 2, r.Y + r.Height / 2), 10, Theme.CreamText, ButtonFill("title.settings")));
+            TitleButton(g, "title.min", new RectangleF(x + 48, 14, 38, 38), () => Minimize?.Invoke(),
+                (gg, r) => { using (var b = new SolidBrush(Theme.CreamText)) gg.FillRectangle(b, r.X + 11, r.Y + 23, 16, 3); });
+            TitleButton(g, "title.close", new RectangleF(x + 96, 14, 38, 38), () => Close?.Invoke(),
+                (gg, r) =>
+                {
+                    using (var p = new Pen(Theme.CreamText, 3) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                    {
+                        gg.DrawLine(p, r.X + 12, r.Y + 12, r.Right - 12, r.Bottom - 12);
+                        gg.DrawLine(p, r.Right - 12, r.Y + 12, r.X + 12, r.Bottom - 12);
+                    }
+                });
+        }
+
+        private Color ButtonFill(string id) => ui.IsHover(id) ? Color.FromArgb(214, 76, 92) : Theme.CrimsonLight;
+
+        private void TitleButton(Graphics g, string id, RectangleF r, Action click, Action<Graphics, RectangleF> icon)
+        {
+            ui.Add(id, r, click);
+            Theme.FillRound(g, r, 8, ButtonFill(id));
+            icon(g, r);
+        }
+
+        // ================= Character select =================
+
+        private static readonly Dictionary<string, Color> ChipColors = new Dictionary<string, Color>
+        {
+            ["olly"] = Color.FromArgb(160, 84, 34),
+            ["quacky"] = Color.FromArgb(40, 112, 72),
+            ["zorro"] = Color.FromArgb(176, 136, 70),
+            ["bruno"] = Color.FromArgb(70, 70, 92),
+        };
+
+        private static Color ChipColor(string id) => ChipColors.TryGetValue(id, out Color c) ? c : Theme.CrimsonLight;
+
+        private void DrawSelect(Graphics g)
+        {
+            DrawSpotlight(g, new RectangleF(28, 92, 492, 598));
+            DrawRoster(g);
+            DrawBottomBar(g);
+        }
+
+        private void DrawSpotlight(Graphics g, RectangleF panel)
+        {
+            PetInfo p = model.Selected;
+            bool isOut = model.State.IsOut(p.Id);
+            Theme.FillRound(g, panel, 22, Theme.Cream);
+            Theme.StrokeRound(g, panel, 22, Theme.Crimson, 4);
+
+            // Stage with spotlight
+            var stage = new RectangleF(panel.X + 20, panel.Y + 20, panel.Width - 40, 260);
+            Theme.FillRound(g, stage, 16, Color.FromArgb(214, 236, 250));
+            using (var b = new SolidBrush(Color.FromArgb(232, 244, 252)))
+                g.FillPolygon(b, new[] { new PointF(stage.X + 152, stage.Y), new PointF(stage.Right - 152, stage.Y), new PointF(stage.Right - 80, stage.Bottom - 22), new PointF(stage.X + 80, stage.Bottom - 22) });
+            using (var grass = new SolidBrush(Color.FromArgb(96, 170, 92)))
+            using (var tufts = new SolidBrush(Color.FromArgb(120, 190, 110)))
+            {
+                g.FillRectangle(grass, stage.X, stage.Bottom - 24, stage.Width, 24);
+                for (float gx = stage.X; gx < stage.Right - 6; gx += 16) g.FillRectangle(tufts, gx, stage.Bottom - 32, 8, 8);
+            }
+            using (var sh = new SolidBrush(Color.FromArgb(70, 60, 40, 30)))
+                g.FillEllipse(sh, stage.X + stage.Width / 2 - 70, stage.Bottom - 34, 140, 16);
+            art.DrawPortrait(g, p.Id, new RectangleF(stage.X + 60, stage.Y + 24, stage.Width - 120, stage.Height - 50), time, 8);
+
+            // Name + heart
+            Theme.Text(g, p.Name.ToUpperInvariant(), Theme.F(40), Theme.Crimson, panel.X + 28, panel.Y + 292);
+            float nameW = Theme.Measure(g, p.Name.ToUpperInvariant(), Theme.F(40));
+            bool fav = model.State.IsFavorite(p.Id);
+            var heartR = new RectangleF(panel.X + 28 + nameW + 14, panel.Y + 300, 44, 38);
+            ui.Add("spot.heart", heartR, () => model.ToggleFavorite(p.Id));
+            if (ui.IsHover("spot.heart")) Theme.FillRound(g, heartR, 10, Theme.Muted);
+            Theme.Heart(g, heartR.X + 4, heartR.Y + 4, 5, fav);
+
+            Theme.Text(g, p.Species, Theme.F(18, false), Theme.InkSoft, panel.X + 30, panel.Y + 344);
+            // Status pill
+            string status = isOut ? "On the desktop" : "Resting";
+            float stW = Theme.Measure(g, status, Theme.F(14)) + 34;
+            var pill = new RectangleF(panel.Right - stW - 26, panel.Y + 344, stW, 26);
+            Theme.FillRound(g, pill, 13, isOut ? Theme.Green : Theme.Muted);
+            using (var dot = new SolidBrush(isOut ? Color.White : Theme.InkSoft)) g.FillEllipse(dot, pill.X + 10, pill.Y + 9, 8, 8);
+            Theme.Text(g, status, Theme.F(14), isOut ? Color.White : Theme.Ink, pill.X + 24, pill.Y + 4);
+
+            Theme.TextWrapped(g, p.Bio, Theme.F(17, false), Theme.Body, new RectangleF(panel.X + 30, panel.Y + 376, panel.Width - 60, 52));
+
+            // Personality bars
+            for (int i = 0; i < Roster.StatNames.Length; i++)
+            {
+                float y = panel.Y + 434 + i * 22;
+                Theme.Text(g, Roster.StatNames[i], Theme.F(15), Theme.Ink, panel.X + 30, y);
+                for (int k = 0; k < 5; k++)
+                    Theme.FillRound(g, new RectangleF(panel.X + 142 + k * 34, y + 2, 28, 16), 4, k < p.Stats[i] ? Theme.Red : Theme.Muted);
+            }
+
+            // Buttons
+            var main = new RectangleF(panel.X + 30, panel.Bottom - 56, 242, 42);
+            if (isOut)
+                SecondaryButton(g, "spot.out", main, "Put away", true, () => model.PutAway(p.Id));
+            else
+                PrimaryButton(g, "spot.out", main, "Bring out", !model.IsFull, () =>
+                {
+                    if (model.BringOut(p.Id) == BringOutResult.Full) ShowToast(SelectModel.FullMessage);
+                }, 20, true);
+            SecondaryButton(g, "spot.controls", new RectangleF(panel.X + 288, panel.Bottom - 56, 174, 42), "Controls", true,
+                () => OpenPanel(p.Id), true);
+        }
+
+        private void DrawRoster(Graphics g)
+        {
+            Theme.Text(g, "Choose your animals", Theme.F(26), Theme.Crimson, 556, 88);
+            Theme.Text(g, "Click an animal to meet them. Up to " + AppState.MaxOut + " can play at once.", Theme.F(15, false), Theme.InkSoft, 558, 124);
+
+            // All / Favorites filter
+            bool favOnly = model.State.FavoritesOnly;
+            var all = new RectangleF(1062, 92, 78, 32);
+            var favs = new RectangleF(1146, 92, 106, 32);
+            FilterPill(g, "filter.all", all, "All", !favOnly, () => model.SetFavoritesOnly(false), false);
+            FilterPill(g, "filter.fav", favs, "Favorites", favOnly, () => model.SetFavoritesOnly(true), true);
+
+            PetInfo[] slots = model.Slots();
+            const float cw = 128, ch = 150, gap = 14, gx = 556, gy = 160;
+            bool anyFav = model.State.Favorites.Count > 0;
+            for (int i = 0; i < slots.Length; i++)
+            {
+                int r = i / 5, c = i % 5;
+                var card = new RectangleF(gx + c * (cw + gap), gy + r * (ch + gap), cw, ch);
+                PetInfo p = slots[i];
+                if (p != null) DrawCard(g, card, p);
+                else if (favOnly && i == 0 && !anyFav)
+                {
+                    Theme.FillRound(g, new RectangleF(card.X, card.Y, cw * 5 + gap * 4, ch), 14, Theme.Locked);
+                    Theme.TextCentered(g, "No favorites yet. Tap the heart on an animal to add them here!", Theme.F(18, false), Theme.InkSoft,
+                        new RectangleF(card.X, card.Y, cw * 5 + gap * 4, ch));
+                    break;
+                }
+                else if (!favOnly)
+                {
+                    Theme.FillRound(g, card, 14, Theme.Locked);
+                    Theme.StrokeRound(g, card, 14, Theme.LockedLine, 3);
+                    Theme.TextCentered(g, "?", Theme.F(54), Color.FromArgb(214, 190, 180), new RectangleF(card.X, card.Y + 18, cw, 80));
+                    Theme.TextCentered(g, "Coming soon", Theme.F(14, false), Theme.LockedText, new RectangleF(card.X, card.Y + 106, cw, 30));
+                }
+            }
+        }
+
+        private void FilterPill(Graphics g, string id, RectangleF r, string label, bool active, Action click, bool heart)
+        {
+            ui.Add(id, r, click);
+            Color bg = active ? Theme.Crimson : (ui.IsHover(id) ? Theme.MutedHover : Theme.Muted);
+            Theme.FillRound(g, r, 16, bg);
+            float textX = r.X + 14;
+            if (heart)
+            {
+                Theme.Heart(g, r.X + 12, r.Y + 10, 2, true, active ? Color.FromArgb(255, 150, 160) : Theme.Red, active ? Color.White : Theme.Crimson);
+                textX = r.X + 32;
+            }
+            else textX = r.X + (r.Width - Theme.Measure(g, label, Theme.F(15))) / 2;
+            Theme.Text(g, label, Theme.F(15), active ? Color.White : Theme.Ink, textX, r.Y + 7);
+        }
+
+        private void DrawCard(Graphics g, RectangleF card, PetInfo p)
+        {
+            string id = "card." + p.Id;
+            bool selected = model.State.Selected == p.Id;
+            bool hover = ui.IsHover(id) || ui.IsHover("heart." + p.Id);
+            ui.Add(id, card, () => model.Select(p.Id));
+            Theme.FillRound(g, card, 14, Theme.Cream);
+            Theme.StrokeRound(g, card, 14, selected ? Color.FromArgb(220, 30, 50) : (hover ? Theme.CrimsonLight : Theme.CardLine), selected ? 6 : 3);
+            var portrait = new RectangleF(card.X + 10, card.Y + 10, card.Width - 20, 94);
+            uint a = p.Accent;
+            Theme.FillRound(g, portrait, 10, Color.FromArgb((int)((a >> 16) & 255), (int)((a >> 8) & 255), (int)(a & 255)));
+            art.DrawPortrait(g, p.Id, new RectangleF(portrait.X + 8, portrait.Y + 10, portrait.Width - 16, portrait.Height - 14), time, 4);
+            Theme.TextCentered(g, p.Name, Theme.F(18), Theme.Ink, new RectangleF(card.X, card.Y + 108, card.Width, 30));
+
+            // Heart (favorite) in the corner
+            bool fav = model.State.IsFavorite(p.Id);
+            var hr = new RectangleF(portrait.X + 4, portrait.Y + 4, 30, 26);
+            ui.Add("heart." + p.Id, hr, () => model.ToggleFavorite(p.Id));
+            if (fav || hover || ui.IsHover("heart." + p.Id))
+            {
+                Theme.FillRound(g, hr, 8, Color.FromArgb(ui.IsHover("heart." + p.Id) ? 230 : 170, 255, 255, 255));
+                Theme.Heart(g, hr.X + 4.5f, hr.Y + 4, 3, fav);
+            }
+
+            if (model.State.IsOut(p.Id))
+            {
+                var badge = new RectangleF(portrait.Right - 46, portrait.Y + 6, 42, 20);
+                Theme.FillRound(g, badge, 9, Theme.Green);
+                Theme.TextCentered(g, "OUT", Theme.F(12), Color.White, badge);
+            }
+        }
+
+        private void DrawBottomBar(Graphics g)
+        {
+            var bar = new RectangleF(28, 704, MainW - 56, 44);
+            Theme.FillRound(g, bar, 14, Theme.Crimson);
+            float x = 48;
+            if (model.State.Out.Count == 0)
+            {
+                Theme.Text(g, "No one's out yet. Pick an animal and press Bring out!", Theme.F(16, false), Theme.CreamText, x, 716);
+            }
+            else
+            {
+                Theme.Text(g, "On your desktop:", Theme.F(16), Theme.CreamText, x, 716);
+                x += Theme.Measure(g, "On your desktop:", Theme.F(16)) + 14;
+                foreach (string id in model.State.Out)
+                {
+                    PetInfo p = Roster.Find(id);
+                    float w = Theme.Measure(g, p.Name, Theme.F(16)) + 26;
+                    var chip = new RectangleF(x, 710, w, 32);
+                    string hid = "chip." + id;
+                    ui.Add(hid, chip, () => OpenPanel(id));
+                    Theme.FillRound(g, chip, 10, ui.IsHover(hid) ? Lighter(ChipColor(id)) : ChipColor(id));
+                    Theme.Text(g, p.Name, Theme.F(16), Color.White, x + 13, 715);
+                    x += w + 8;
+                }
+            }
+            string count = model.State.Out.Count + " / " + AppState.MaxOut + " out";
+            Theme.Text(g, count, Theme.F(15), Theme.CreamText, 690, 717);
+            BarButton(g, "bar.all", new RectangleF(788, 710, 196, 32), "Bring everyone out", () =>
+            {
+                if (model.IsFull) ShowToast(SelectModel.FullMessage);
+                else model.BringEveryoneOut();
+            });
+            BarButton(g, "bar.none", new RectangleF(994, 710, 196, 32), "Put everyone away", () => model.PutEveryoneAway());
+            ui.Add("bar.settings", new RectangleF(1200, 710, 32, 32), () => overlay = Overlay.Settings);
+            Theme.Gear(g, new PointF(1216, 726), 10, ui.IsHover("bar.settings") ? Color.White : Theme.CreamText, Theme.Crimson);
+        }
+
+        private static Color Lighter(Color c) => Color.FromArgb(Math.Min(255, c.R + 30), Math.Min(255, c.G + 30), Math.Min(255, c.B + 30));
+
+        private void BarButton(Graphics g, string id, RectangleF r, string label, Action click)
+        {
+            ui.Add(id, r, click);
+            Theme.FillRound(g, r, 10, ui.IsHover(id) ? Color.FromArgb(214, 76, 92) : Theme.CrimsonLight);
+            Theme.TextCentered(g, label, Theme.F(15), Theme.CreamText, r);
+        }
+
+        // ================= Buttons =================
+
+        private void PrimaryButton(Graphics g, string id, RectangleF r, string label, bool enabled, Action click, float size = 20, bool playIcon = false)
+        {
+            ui.Add(id, r, click);
+            Color bg = !enabled ? Color.FromArgb(214, 150, 156) : (ui.IsHover(id) ? Theme.ButtonRedHover : Theme.ButtonRed);
+            if (ui.IsPressed(id) && enabled) bg = Theme.Crimson;
+            Theme.FillRound(g, r, 12, bg);
+            float tw = Theme.Measure(g, label, Theme.F(size));
+            float total = tw + (playIcon ? 26 : 0);
+            float x = r.X + (r.Width - total) / 2;
+            if (playIcon)
+            {
+                Theme.Play(g, new RectangleF(x, r.Y + r.Height / 2 - 8, 14, 16), Color.White);
+                x += 26;
+            }
+            Theme.Text(g, label, Theme.F(size), Color.White, x, r.Y + (r.Height - Theme.F(size).Height) / 2);
+        }
+
+        private void SecondaryButton(Graphics g, string id, RectangleF r, string label, bool enabled, Action click, bool gearIcon = false, float size = 18)
+        {
+            ui.Add(id, r, click, enabled);
+            Color bg = ui.IsHover(id) && enabled ? Theme.MutedHover : Theme.Muted;
+            Theme.FillRound(g, r, 12, bg);
+            float tw = Theme.Measure(g, label, Theme.F(size));
+            float total = tw + (gearIcon ? 28 : 0);
+            float x = r.X + (r.Width - total) / 2;
+            if (gearIcon)
+            {
+                Theme.Gear(g, new PointF(x + 9, r.Y + r.Height / 2), 9, Theme.Ink, bg);
+                x += 28;
+            }
+            Theme.Text(g, label, Theme.F(size), enabled ? Theme.Ink : Theme.LockedText, x, r.Y + (r.Height - Theme.F(size).Height) / 2);
+        }
+
+        // ================= Settings overlay =================
+
+        private void Dim(Graphics g)
+        {
+            using (var b = new SolidBrush(Color.FromArgb(120, 60, 10, 20))) g.FillRectangle(b, 0, 0, MainW, MainH);
+            ui.Add("dim", new RectangleF(0, 0, MainW, MainH), () => overlay = Overlay.None);
+        }
+
+        private void DrawSettings(Graphics g)
+        {
+            Dim(g);
+            var card = new RectangleF(280, 104, 720, 556);
+            ui.Add("settings.card", card, null);
+            Theme.FillRound(g, card, 24, Theme.Cream);
+            Theme.StrokeRound(g, card, 24, Theme.Crimson, 5);
+            Theme.Text(g, "Settings", Theme.F(32), Theme.Crimson, card.X + 36, card.Y + 26);
+            CloseX(g, "settings.x", new RectangleF(card.Right - 62, card.Y + 22, 40, 40), () => overlay = Overlay.None);
+
+            AppState s = model.State;
+            float y = card.Y + 92;
+            Toggle(g, "set.top", card.X + 36, y, card.Width - 72, "Animals stay on top of other windows",
+                "Off: they play on your desktop, behind your apps", s.AlwaysOnTop, v => s.AlwaysOnTop = v); y += 74;
+            Toggle(g, "set.full", card.X + 36, y, card.Width - 72, "Hide animals during full-screen videos and games",
+                "They come back when you're done", s.HideInFullscreen, v => s.HideInFullscreen = v); y += 74;
+            Toggle(g, "set.dock", card.X + 36, y, card.Width - 72, "Show the animal buttons on the desktop",
+                "Little faces near the taskbar: click one for that animal's controls", s.ShowDock, v => s.ShowDock = v); y += 74;
+            Toggle(g, "set.battery", card.X + 36, y, card.Width - 72, "Battery saver",
+                "Calmer, lighter animation for longer battery life", s.BatterySaver, v => s.BatterySaver = v); y += 74;
+            Toggle(g, "set.start", card.X + 36, y, card.Width - 72, "Start Arpita's Animals when Windows starts",
+                "Your animals come back out every time", s.StartWithWindows, v => s.StartWithWindows = v);
+
+            PrimaryButton(g, "set.done", new RectangleF(card.Right - 186, card.Bottom - 72, 150, 46), "Done", true, () => overlay = Overlay.None);
+        }
+
+        private void Toggle(Graphics g, string id, float x, float y, float w, string label, string hint, bool value, Action<bool> set)
+        {
+            var row = new RectangleF(x, y, w, 62);
+            ui.Add(id, row, () => { set(!value); SettingsChanged?.Invoke(); });
+            if (ui.IsHover(id)) Theme.FillRound(g, new RectangleF(x - 12, y - 4, w + 24, 66), 12, Color.FromArgb(250, 238, 232));
+            Theme.Text(g, label, Theme.F(19), Theme.Ink, x, y + 6);
+            Theme.Text(g, hint, Theme.F(14, false), Theme.InkSoft, x, y + 34);
+            var sw = new RectangleF(x + w - 64, y + 14, 64, 34);
+            Theme.FillRound(g, sw, 17, value ? Theme.ButtonRed : Theme.LockedLine);
+            float knobX = value ? sw.Right - 30 : sw.X + 4;
+            using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, knobX, sw.Y + 4, 26, 26);
+        }
+
+        private void CloseX(Graphics g, string id, RectangleF r, Action click)
+        {
+            ui.Add(id, r, click);
+            Theme.FillRound(g, r, 10, ui.IsHover(id) ? Theme.Muted : Color.FromArgb(0, 0, 0, 0));
+            using (var p = new Pen(Theme.Crimson, 3.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+            {
+                g.DrawLine(p, r.X + 12, r.Y + 12, r.Right - 12, r.Bottom - 12);
+                g.DrawLine(p, r.Right - 12, r.Y + 12, r.X + 12, r.Bottom - 12);
+            }
+        }
+
+        // ================= Animal control panel =================
+
+        private void DrawPanelOverlay(Graphics g)
+        {
+            Dim(g);
+            var card = new RectangleF((MainW - PanelW) / 2, (MainH - PanelH) / 2 + 20, PanelW, PanelH);
+            DrawPanel(g, card, panelPet, false);
+        }
+
+        /// <summary>One animal's controls. Used as an overlay on the select screen and on its
+        /// own in the small window that opens from the desktop dock.</summary>
+        private void DrawPanel(Graphics g, RectangleF card, string petId, bool standalone)
+        {
+            PetInfo p = Roster.Find(petId) ?? Roster.All[0];
+            bool isOut = model.State.IsOut(p.Id);
+            ui.Add("panel.card", card, null);
+            Theme.FillRound(g, card, standalone ? 0 : 24, Theme.Cream);
+            if (!standalone) Theme.StrokeRound(g, card, 24, Theme.Crimson, 5);
+            else
+            {
+                using (var b = new SolidBrush(Theme.Crimson)) g.FillRectangle(b, card.X, card.Y, card.Width, 64);
+                using (var b = new SolidBrush(Theme.CrimsonDark)) g.FillRectangle(b, card.X, card.Y + 64, card.Width, 5);
+            }
+
+            // Header: portrait, name, status
+            float top = standalone ? card.Y + 84 : card.Y + 26;
+            if (standalone)
+            {
+                Theme.Text(g, "Arpita's Animals", Theme.F(22), Theme.CreamText, card.X + 24, card.Y + 18);
+                Theme.Heart(g, card.X + 24 + Theme.Measure(g, "Arpita's Animals", Theme.F(22)) + 10, card.Y + 26, 2.6f, true,
+                    Color.FromArgb(255, 150, 160), Color.FromArgb(255, 210, 214));
+                TitleButtonAt(g, "panel.home", new RectangleF(card.Right - 104, card.Y + 14, 38, 38), () => PetAction?.Invoke(p.Id, "open-main"),
+                    (gg, r) => Theme.House(gg, new RectangleF(r.X + 10, r.Y + 9, 18, 18), Theme.CreamText));
+                TitleButtonAt(g, "panel.x", new RectangleF(card.Right - 56, card.Y + 14, 38, 38), () => Close?.Invoke(),
+                    (gg, r) =>
+                    {
+                        using (var pen = new Pen(Theme.CreamText, 3) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+                        {
+                            gg.DrawLine(pen, r.X + 12, r.Y + 12, r.Right - 12, r.Bottom - 12);
+                            gg.DrawLine(pen, r.Right - 12, r.Y + 12, r.X + 12, r.Bottom - 12);
+                        }
+                    });
+            }
+            else
+            {
+                CloseX(g, "panel.x", new RectangleF(card.Right - 62, card.Y + 22, 40, 40), () => overlay = Overlay.None);
+            }
+
+            uint a = p.Accent;
+            var face = new RectangleF(card.X + 30, top, 86, 86);
+            Theme.FillRound(g, face, 16, Color.FromArgb((int)((a >> 16) & 255), (int)((a >> 8) & 255), (int)(a & 255)));
+            art.DrawPortrait(g, p.Id, new RectangleF(face.X + 6, face.Y + 8, face.Width - 12, face.Height - 12), time, 4);
+            Theme.Text(g, p.Name + "'s controls", Theme.F(30), Theme.Crimson, face.Right + 20, top + 6);
+            string status = isOut ? "On the desktop" : "Resting";
+            var pill = new RectangleF(face.Right + 22, top + 50, Theme.Measure(g, status, Theme.F(14)) + 34, 26);
+            Theme.FillRound(g, pill, 13, isOut ? Theme.Green : Theme.Muted);
+            using (var dot = new SolidBrush(isOut ? Color.White : Theme.InkSoft)) g.FillEllipse(dot, pill.X + 10, pill.Y + 9, 8, 8);
+            Theme.Text(g, status, Theme.F(14), isOut ? Color.White : Theme.Ink, pill.X + 24, pill.Y + 4);
+            var outBtn = new RectangleF(card.Right - 196, top + 44, 166, 38);
+            if (isOut) SecondaryButton(g, "panel.out", outBtn, "Put away", true, () => model.PutAway(p.Id), false, 16);
+            else PrimaryButton(g, "panel.out", outBtn, "Bring out", !model.IsFull, () =>
+            {
+                if (model.BringOut(p.Id) == BringOutResult.Full) ShowToast(SelectModel.FullMessage);
+            }, 16, true);
+
+            // Size slider
+            float y = top + 112;
+            Theme.Text(g, "Size", Theme.F(19), Theme.Ink, card.X + 30, y + 6);
+            var track = new RectangleF(card.X + 150, y + 14, card.Width - 300, 10);
+            double size = model.State.SizeOf(p.Id);
+            double k = (size - AppState.MinSize) / (AppState.MaxSize - AppState.MinSize);
+            Theme.FillRound(g, track, 5, Theme.Muted);
+            Theme.FillRound(g, new RectangleF(track.X, track.Y, (float)(track.Width * k), track.Height), 5, Theme.Red);
+            float knob = track.X + (float)(track.Width * k);
+            using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, knob - 13, track.Y - 8, 26, 26);
+            using (var pen = new Pen(Theme.Crimson, 3)) g.DrawEllipse(pen, knob - 13, track.Y - 8, 26, 26);
+            ui.Add("panel.size", new RectangleF(track.X - 16, track.Y - 16, track.Width + 32, 42), null, true, mx =>
+            {
+                double v = AppState.MinSize + Math.Max(0, Math.Min(1, (mx - track.X) / track.Width)) * (AppState.MaxSize - AppState.MinSize);
+                model.SetSize(p.Id, Math.Round(v * 20) / 20);
+            });
+            Theme.Text(g, "Small", Theme.F(13, false), Theme.InkSoft, track.X - 2, y + 32);
+            Theme.Text(g, "Big", Theme.F(13, false), Theme.InkSoft, track.Right - 20, y + 32);
+            Theme.Text(g, Math.Round(size * 100) + "%", Theme.F(17), Theme.Ink, track.Right + 26, y + 6);
+
+            // Actions
+            y += 74;
+            Theme.Text(g, "Things to do", Theme.F(19), Theme.Ink, card.X + 30, y);
+            y += 34;
+            List<PanelItem> items = Panels.For(p);
+            int col = 0;
+            float colW = (card.Width - 60 - 16) / 2;
+            foreach (PanelItem it in items)
+            {
+                if (it.Kind != PanelItemKind.Action) continue;
+                var r = new RectangleF(card.X + 30 + col * (colW + 16), y, colW, 52);
+                DrawActionRow(g, r, p, it, isOut);
+                col++;
+                if (col == 2) { col = 0; y += 62; }
+            }
+            if (col != 0) y += 62;
+
+            if (!standalone)
+                PrimaryButton(g, "panel.done", new RectangleF(card.Right - 176, card.Bottom - 66, 146, 44), "Done", true, () => overlay = Overlay.None, 18);
+        }
+
+        private void TitleButtonAt(Graphics g, string id, RectangleF r, Action click, Action<Graphics, RectangleF> icon)
+        {
+            ui.Add(id, r, click);
+            Theme.FillRound(g, r, 8, ButtonFill(id));
+            icon(g, r);
+        }
+
+        private void DrawActionRow(Graphics g, RectangleF r, PetInfo p, PanelItem it, bool isOut)
+        {
+            string id = "act." + it.Key;
+            bool soon = it.ComingSoon;
+            bool blocked = !soon && it.NeedsOut && !isOut;
+            bool hover = ui.IsHover(id);
+            Color bg = soon ? Theme.Locked : (blocked ? Theme.Locked : (hover ? Color.FromArgb(255, 226, 226) : Color.FromArgb(255, 238, 236)));
+            Theme.FillRound(g, r, 12, bg);
+            Theme.StrokeRound(g, r, 12, soon || blocked ? Theme.LockedLine : (hover ? Theme.Red : Theme.CrimsonLight), 2);
+            Color text = soon || blocked ? Theme.LockedText : Theme.Ink;
+            Theme.Text(g, it.Label, Theme.F(16), text, r.X + 16, r.Y + 7);
+            string sub = soon ? "Coming soon" : blocked ? "Bring " + p.Name + " out first" : (it.Hint ?? "");
+            Theme.Text(g, sub, Theme.F(12.5f, false), soon || blocked ? Theme.LockedText : Theme.InkSoft, r.X + 16, r.Y + 29);
+            ui.Add(id, r, () =>
+            {
+                if (soon) ShowToast(it.Label + " is coming in the next update!");
+                else if (blocked) ShowToast("Bring " + p.Name + " out first!");
+                else PetAction?.Invoke(p.Id, it.Key);
+            });
+        }
+
+        // ================= Toast =================
+
+        private void DrawToast(Graphics g)
+        {
+            if (toast == null) return;
+            double fade = Math.Min(1, Math.Max(0, (toastUntil + 0.4 - time) / 0.4));
+            int a = (int)(255 * fade);
+            float w = Math.Min(MainW - 120, Theme.Measure(g, toast, Theme.F(17)) + 60);
+            var r = new RectangleF((MainW - w) / 2, 642, w, 48);
+            Theme.FillRound(g, r, 24, Color.FromArgb(a, Theme.CrimsonDark));
+            Theme.TextCentered(g, toast, Theme.F(17), Color.FromArgb(a, Theme.CreamText), r);
+        }
+
+        // Panel-only windows draw their toast near the bottom of their own canvas.
+        public void PaintPanelToast(Graphics g)
+        {
+            if (toast == null) return;
+            double fade = Math.Min(1, Math.Max(0, (toastUntil + 0.4 - time) / 0.4));
+            int a = (int)(255 * fade);
+            float w = Math.Min(PanelW - 40, Theme.Measure(g, toast, Theme.F(15)) + 40);
+            var r = new RectangleF((PanelW - w) / 2, PanelH - 58, w, 40);
+            Theme.FillRound(g, r, 20, Color.FromArgb(a, Theme.CrimsonDark));
+            Theme.TextCentered(g, toast, Theme.F(15), Color.FromArgb(a, Theme.CreamText), r);
+        }
+    }
+}

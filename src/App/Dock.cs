@@ -1,0 +1,204 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Imaging;
+using System.Windows.Forms;
+using ArpitaCore;
+
+namespace ArpitaApp
+{
+    /// <summary>
+    /// The little bar on the desktop (near the taskbar) with a face for each animal that's out.
+    /// Click a face for that animal's controls, the house for the main screen. Drag to move it.
+    /// </summary>
+    internal sealed class Dock : IDisposable
+    {
+        private const float Item = 48, Gap = 8, Pad = 10, Label = 30;
+
+        private readonly SpriteLibrary art;
+        private readonly LayeredWindow win = new LayeredWindow(false);
+        private readonly Func<double> dpi;
+        private List<string> ids = new List<string>();
+        private int hover = -1;
+        private Point downAt;
+        private Point winAtDown;
+        private bool down, dragging;
+        private Point pos;
+        private bool hasPos;
+        private string lastKey;
+
+        public event Action OpenMain;
+        public event Action<string> OpenPanel;
+        /// <summary>Raised after the user drags the dock somewhere new.</summary>
+        public event Action<Point> Moved;
+
+        public Dock(SpriteLibrary art, Func<double> dpi)
+        {
+            this.art = art;
+            this.dpi = dpi;
+            win.Text = "Arpita's Animals";
+            win.MouseMove += OnMove;
+            win.MouseDown += OnDown;
+            win.MouseUp += OnUp;
+            win.MouseLeave += (s, e) => { if (!down) { hover = -1; Redraw(); } };
+            win.SetOnTop(true);
+        }
+
+        public void SetPosition(Point? p)
+        {
+            hasPos = p.HasValue;
+            if (p.HasValue) pos = p.Value;
+            lastKey = null;
+        }
+
+        /// <summary>Shows the dock with these animals (or hides it when `visible` is false).</summary>
+        public void Update(List<string> outIds, bool visible)
+        {
+            if (!visible) { win.HideWindow(); lastKey = null; return; }
+            ids = new List<string>(outIds);
+            if (hover > ids.Count) hover = -1;
+            Redraw();
+        }
+
+        public void Hide() { win.HideWindow(); lastKey = null; }
+
+        public void ReassertZOrder() => win.ReassertZOrder();
+
+        private double K => dpi();
+
+        private void Redraw(bool force = false)
+        {
+            string key = string.Join(",", ids) + "|" + hover + "|" + K + "|" + pos + hasPos;
+            if (!force && key == lastKey) return;
+            lastKey = key;
+            using (Bitmap bmp = RenderDock(art, ids.ToArray(), K, hover))
+            {
+                if (!hasPos)
+                {
+                    Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+                    pos = new Point(wa.Right - bmp.Width - 16, wa.Bottom - bmp.Height - 8);
+                }
+                pos = ClampToScreen(pos, bmp.Size);
+                win.SetContent(bmp, pos.X, pos.Y);
+            }
+        }
+
+        private static Point ClampToScreen(Point p, Size s)
+        {
+            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
+            int x = Math.Max(wa.Left, Math.Min(p.X, wa.Right - s.Width));
+            int y = Math.Max(wa.Top, Math.Min(p.Y, wa.Bottom - s.Height));
+            return new Point(x, y);
+        }
+
+        /// <summary>Index under the mouse: 0 = house, 1.. = animals; -1 = none.</summary>
+        private int IndexAt(Point client)
+        {
+            double k = K;
+            float y0 = (float)(Label * k), y1 = (float)((Label + Pad * 2 + Item) * k);
+            if (client.Y < y0 || client.Y > y1) return -1;
+            float x = (float)(client.X / k) - Pad;
+            if (x < 0) return -1;
+            int i = (int)(x / (Item + Gap));
+            if (i > ids.Count || x - i * (Item + Gap) > Item) return -1;
+            return i;
+        }
+
+        private void OnMove(object sender, MouseEventArgs e)
+        {
+            if (down && !dragging && (Math.Abs(Cursor.Position.X - downAt.X) > 4 || Math.Abs(Cursor.Position.Y - downAt.Y) > 4))
+                dragging = true;
+            if (dragging)
+            {
+                pos = new Point(winAtDown.X + Cursor.Position.X - downAt.X, winAtDown.Y + Cursor.Position.Y - downAt.Y);
+                hasPos = true;
+                Redraw();
+                return;
+            }
+            int h = IndexAt(e.Location);
+            if (h != hover) { hover = h; Redraw(); }
+        }
+
+        private void OnDown(object sender, MouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left) return;
+            down = true;
+            dragging = false;
+            downAt = Cursor.Position;
+            winAtDown = pos;
+        }
+
+        private void OnUp(object sender, MouseEventArgs e)
+        {
+            if (!down) return;
+            down = false;
+            if (dragging)
+            {
+                dragging = false;
+                Moved?.Invoke(pos);
+                return;
+            }
+            int i = IndexAt(e.Location);
+            if (i == 0) OpenMain?.Invoke();
+            else if (i > 0 && i <= ids.Count) OpenPanel?.Invoke(ids[i - 1]);
+        }
+
+        /// <summary>Draws the dock (shared with the screenshot renderer).</summary>
+        public static Bitmap RenderDock(SpriteLibrary art, string[] ids, double k, int? hover)
+        {
+            int n = ids.Length + 1;
+            float wl = Pad * 2 + n * Item + (n - 1) * Gap;
+            float hl = Label + Pad * 2 + Item;
+            var bmp = new Bitmap(Math.Max(1, (int)Math.Ceiling(wl * k)), Math.Max(1, (int)Math.Ceiling(hl * k)), PixelFormat.Format32bppArgb);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.Clear(Color.Transparent);
+                Theme.Setup(g);
+                g.ScaleTransform((float)k, (float)k);
+                var bar = new RectangleF(0.5f, Label, wl - 1, hl - Label - 0.5f);
+                Theme.FillRound(g, bar, 18, Color.FromArgb(242, Theme.Crimson));
+                Theme.StrokeRound(g, bar, 18, Theme.CrimsonDark, 2);
+
+                for (int i = 0; i < n; i++)
+                {
+                    var r = new RectangleF(Pad + i * (Item + Gap), Label + Pad, Item, Item);
+                    bool hot = hover == i;
+                    if (i == 0)
+                    {
+                        Theme.FillRound(g, r, 14, hot ? Color.FromArgb(214, 76, 92) : Theme.CrimsonLight);
+                        Theme.House(g, new RectangleF(r.X + 13, r.Y + 12, 22, 22), Theme.CreamText);
+                    }
+                    else
+                    {
+                        PetInfo p = Roster.Find(ids[i - 1]);
+                        uint a = p.Accent;
+                        using (var b = new SolidBrush(Color.FromArgb((int)((a >> 16) & 255), (int)((a >> 8) & 255), (int)(a & 255))))
+                            g.FillEllipse(b, r);
+                        var clip = new GraphicsPath();
+                        clip.AddEllipse(r);
+                        GraphicsState st = g.Save();
+                        g.SetClip(clip);
+                        art.DrawPortrait(g, p.Id, new RectangleF(r.X + 3, r.Y + 6, r.Width - 6, r.Height - 6), 0, 2);
+                        g.Restore(st);
+                        using (var pen = new Pen(hot ? Color.White : Theme.CreamText, hot ? 3.5f : 2.5f)) g.DrawEllipse(pen, r);
+                    }
+                }
+
+                if (hover.HasValue && hover.Value >= 0 && hover.Value < n)
+                {
+                    string label = hover.Value == 0 ? "Arpita's Animals" : Roster.Find(ids[hover.Value - 1]).Name + "'s controls";
+                    float tw = Theme.Measure(g, label, Theme.F(13)) + 20;
+                    float cx = Pad + hover.Value * (Item + Gap) + Item / 2;
+                    float lx = Math.Max(0, Math.Min(wl - tw, cx - tw / 2));
+                    var lr = new RectangleF(lx, 2, tw, Label - 6);
+                    Theme.FillRound(g, lr, 10, Theme.CrimsonDark);
+                    Theme.TextCentered(g, label, Theme.F(13), Theme.CreamText, lr);
+                }
+            }
+            return bmp;
+        }
+
+        public void Dispose() => win.Dispose();
+    }
+}
