@@ -14,7 +14,7 @@ namespace ArpitaApp
     /// </summary>
     internal sealed class MainUi
     {
-                private enum Overlay { None, Settings, Panel }
+    private enum Overlay { None, Settings, Panel, Ocean }
 
         public const float MainW = 1280, MainH = 760;
         public const float PanelW = 680, PanelH = 640;
@@ -30,6 +30,9 @@ namespace ArpitaApp
         private string toast;
         private double toastUntil;
         private string lastFrameSignature = "";
+        private string oceanDecorationKind = "coral";
+        private bool oceanDecorating;
+        private bool oceanBubbles = true;
 
         // Hooks to the rest of the app
         public Action Minimize;
@@ -61,6 +64,7 @@ namespace ArpitaApp
         }
 
         public void OpenSettings() { overlay = Overlay.Settings; }
+        public void OpenOceanWorld() { overlay = Overlay.Ocean; }
 
         public void OpenPanel(string petId)
         {
@@ -108,7 +112,16 @@ namespace ArpitaApp
             return h != null && (h.Click != null || h.Drag != null) && h.Id != "dim";
         }
         public bool MouseDown(PointF p) => ui.MouseDown(p);
-        public bool MouseUp(PointF p) => ui.MouseUp(p);
+        public bool MouseUp(PointF p)
+        {
+            if (overlay == Overlay.Ocean && oceanDecorating && p.Y >= 590 && p.Y < 668 && p.X > 150 && p.X < MainW - 24)
+            {
+                model.State.OceanDecorations.Add(new Dictionary<string, object> { ["kind"] = oceanDecorationKind, ["x"] = Math.Round(p.X / 8) * 8, ["y"] = Math.Round(p.Y / 8) * 8 });
+                SettingsChanged?.Invoke();
+                return true;
+            }
+            return ui.MouseUp(p);
+        }
         public void MouseLeave() => ui.MouseLeave();
         public bool IsDraggingControl => ui.IsDragging;
 
@@ -141,11 +154,15 @@ namespace ArpitaApp
                 }
                 else
                 {
-                    DrawBackground(g);
-                    DrawSelect(g);
-                    DrawTitleBar(g);
-                    if (overlay == Overlay.Settings) DrawSettings(g);
-                    else if (overlay == Overlay.Panel) DrawPanelOverlay(g);
+                    if (overlay == Overlay.Ocean) DrawOceanWorld(g);
+                    else
+                    {
+                        DrawBackground(g);
+                        DrawSelect(g);
+                        DrawTitleBar(g);
+                        if (overlay == Overlay.Settings) DrawSettings(g);
+                        else if (overlay == Overlay.Panel) DrawPanelOverlay(g);
+                    }
                     DrawToast(g);
                 }
             }
@@ -182,6 +199,87 @@ namespace ArpitaApp
                         gg.DrawLine(p, r.Right - 12, r.Y + 12, r.X + 12, r.Bottom - 12);
                     }
                 });
+            ui.Add("title.ocean", new RectangleF(820, 14, 190, 38), () => overlay = Overlay.Ocean);
+            Theme.FillRound(g, new RectangleF(820, 14, 190, 38), 10, ui.IsHover("title.ocean") ? Color.FromArgb(214, 76, 92) : Theme.CrimsonLight);
+            Theme.TextCentered(g, "Ocean World", Theme.F(16), Theme.CreamText, new RectangleF(820, 14, 190, 38));
+        }
+
+        // Static blocks make up the aquarium; the existing pet clips and a few bubbles animate only while visible.
+        private void DrawOceanWorld(Graphics g)
+        {
+            using (var b = new SolidBrush(Color.FromArgb(14, 70, 112))) g.FillRectangle(b, 0, 0, MainW, MainH);
+            using (var b = new SolidBrush(Color.FromArgb(20, 111, 151))) g.FillRectangle(b, 0, 72, MainW, 500);
+            using (var b = new SolidBrush(Color.FromArgb(35, 142, 164))) g.FillRectangle(b, 0, 72, MainW, 16);
+            using (var b = new SolidBrush(Color.FromArgb(40, 108, 195, 192)))
+                for (int i = 0; i < 6; i++) g.FillPolygon(b, new[] { new PointF(360 + i * 110, 88), new PointF(392 + i * 110, 88), new PointF(560 + i * 110, 500), new PointF(500 + i * 110, 500) });
+            // A raised shoreline keeps ground walkers out of the swimming lane and above the bottom dock.
+            using (var b = new SolidBrush(Color.FromArgb(15, 58, 90))) g.FillRectangle(b, 0, 500, MainW, 45);
+            using (var b = new SolidBrush(Color.FromArgb(44, 98, 75))) g.FillRectangle(b, 0, 545, MainW, 94);
+            using (var b = new SolidBrush(Color.FromArgb(77, 139, 85))) g.FillRectangle(b, 0, 545, MainW, 12);
+            using (var b = new SolidBrush(Color.FromArgb(219, 185, 111))) g.FillRectangle(b, 0, 639, MainW, 41);
+            for (int x = 24; x < MainW; x += 56)
+            {
+                using (var b = new SolidBrush(x % 3 == 0 ? Color.FromArgb(108, 157, 125) : Color.FromArgb(48, 111, 96)))
+                    g.FillRectangle(b, x, 551 + (x % 4) * 4, 24, 12);
+                using (var b = new SolidBrush(Color.FromArgb(232, 202, 137))) g.FillRectangle(b, x + 18, 648, 22, 8);
+            }
+            foreach (var d in model.State.OceanDecorations)
+            {
+                string kind = Json.Str(d.TryGetValue("kind", out object kv) ? kv : null) ?? "coral";
+                float x = (float)(Json.Num(d.TryGetValue("x", out object xv) ? xv : null) ?? 0);
+                float y = (float)(Json.Num(d.TryGetValue("y", out object yv) ? yv : null) ?? 0);
+                DrawOceanDecoration(g, kind, x, y);
+            }
+            // Aquatic companions swim in the water; terrestrial companions walk the raised lane.
+            art.DrawPortrait(g, "bubbles", new RectangleF(250 + (float)Math.Sin(time * .45) * 18, 255, 110, 90), time, 4, "swim");
+            art.DrawPortrait(g, "gilly", new RectangleF(860 + (float)Math.Sin(time * .35) * 20, 365, 100, 86), time, 4, "swim");
+            art.DrawPortrait(g, "olly", new RectangleF(430 + (float)Math.Sin(time * .25) * 8, 488, 70, 62), time, 3, "walk");
+            art.DrawPortrait(g, "zorro", new RectangleF(760 + (float)Math.Sin(time * .3) * 9, 488, 70, 62), time, 3, "walk");
+            if (oceanBubbles)
+            {
+                using (var p = new Pen(Color.FromArgb(175, 178, 238, 235), 3))
+                    for (int i = 0; i < 9; i++)
+                    {
+                        int x = 80 + i * 137;
+                        int y = 128 + (i * 43) % 340 - (int)(time * 12 % 44);
+                        g.DrawRectangle(p, x, y, 8, 8);
+                    }
+            }
+            using (var b = new SolidBrush(Theme.Cream)) g.FillRectangle(b, 0, 0, MainW, 72);
+            Theme.Text(g, "‹  Back", Theme.F(20), Theme.Crimson, 28, 22);
+            ui.Add("ocean.back", new RectangleF(16, 8, 115, 55), () => overlay = Overlay.None);
+            Theme.TextCentered(g, "Ocean World", Theme.F(26), Theme.Crimson, new RectangleF(420, 12, 440, 46));
+            using (var b = new SolidBrush(Theme.Cream)) g.FillRectangle(b, 0, 680, MainW, 80);
+            PixelButton(g, "ocean.decorate", new RectangleF(290, 692, 210, 52), oceanDecorating ? "Place: " + oceanDecorationKind : "Decorate", () => oceanDecorating = !oceanDecorating);
+            PixelButton(g, "ocean.item", new RectangleF(515, 692, 210, 52), "Next decoration", () => oceanDecorationKind = oceanDecorationKind == "coral" ? "kelp" : oceanDecorationKind == "kelp" ? "shell" : "coral");
+            PixelButton(g, "ocean.bubbles", new RectangleF(740, 692, 210, 52), oceanBubbles ? "Bubbles: On" : "Bubbles: Off", () => oceanBubbles = !oceanBubbles);
+            Theme.TextCentered(g, oceanDecorating ? "Choose a decoration, then click the shore to place it" : "Swimmers below · walkers on the raised land above the dock", Theme.F(14, false), Theme.InkSoft, new RectangleF(190, 645, 900, 28));
+        }
+
+        private void PixelButton(Graphics g, string id, RectangleF r, string text, Action click)
+        {
+            ui.Add(id, r, click);
+            using (var b = new SolidBrush(ui.IsHover(id) ? Theme.MutedHover : Theme.Cream)) g.FillRectangle(b, r);
+            using (var p = new Pen(Theme.Crimson, 3)) g.DrawRectangle(p, r.X, r.Y, r.Width, r.Height);
+            Theme.TextCentered(g, text, Theme.F(16), Theme.Ink, r);
+        }
+
+        private static void DrawOceanDecoration(Graphics g, string kind, float x, float y)
+        {
+            if (kind == "shell")
+            {
+                using (var b = new SolidBrush(Color.FromArgb(255, 221, 183))) g.FillRectangle(b, x - 12, y - 8, 24, 16);
+                using (var b = new SolidBrush(Color.FromArgb(221, 150, 153))) { g.FillRectangle(b, x - 8, y - 8, 3, 12); g.FillRectangle(b, x - 1, y - 8, 3, 12); g.FillRectangle(b, x + 6, y - 8, 3, 12); }
+            }
+            else if (kind == "kelp")
+            {
+                using (var b = new SolidBrush(Color.FromArgb(95, 171, 105))) { g.FillRectangle(b, x - 10, y - 64, 10, 64); g.FillRectangle(b, x + 5, y - 49, 9, 49); g.FillRectangle(b, x - 25, y - 42, 9, 42); }
+            }
+            else
+            {
+                using (var b = new SolidBrush(Color.FromArgb(236, 113, 145))) { g.FillRectangle(b, x - 5, y - 44, 12, 44); g.FillRectangle(b, x - 24, y - 60, 11, 24); g.FillRectangle(b, x + 10, y - 58, 11, 24); g.FillRectangle(b, x - 38, y - 76, 13, 22); g.FillRectangle(b, x + 24, y - 74, 13, 22); }
+                using (var b = new SolidBrush(Color.FromArgb(82, 115, 104))) g.FillRectangle(b, x - 34, y, 70, 10);
+            }
         }
 
         private Color ButtonFill(string id) => ui.IsHover(id) ? Color.FromArgb(214, 76, 92) : Theme.CrimsonLight;
