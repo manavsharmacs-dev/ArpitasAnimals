@@ -259,3 +259,5 @@ When Manny's session with you ends, make sure that:
 - Completed Bandit after that note: screen-edge climb movement in `GraphPet`, scurry behavior, drawn-only props, four skins, tests and screenshots. The preview was generated at `/tmp/bandit_preview.png` and inspected.
 - Next unfinished companions: Noodle, Mochi, Gilly, Sprout, Pebble, Pudding and Tater. Continue in the order in `PROGRESS.md` and keep pushing validated small commits.
 - Bandit’s remote validation is green in run `49229871420`: 47 tests passed, the Windows build and screenshots succeeded, the smoke test passed, and Pages deployed.
+- Completed Noodle after Bandit: ground slither graph, constant-length body, no blink, four skins, tests and screenshots. Preview: `/tmp/noodle_preview.png`.
+- Next unfinished companions: Mochi, Gilly, Sprout, Pebble, Pudding and Tater. Noodle’s slither intentionally reuses GraphPet’s ground wander movement.

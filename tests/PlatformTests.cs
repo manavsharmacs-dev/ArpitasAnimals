@@ -78,11 +78,11 @@ namespace ArpitaTests
         [Test]
         public static void RosterHasAllAnimalsAndFifteenSlots()
         {
-            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit", string.Join(",", Roster.All.Select(p => p.Id)));
+            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle", string.Join(",", Roster.All.Select(p => p.Id)));
             var m = new SelectModel(new AppState());
             PetInfo[] slots = m.Slots();
             Assert.Equal(15, slots.Length);
-            Assert.Equal(8, slots.Count(p => p != null));
+            Assert.Equal(9, slots.Count(p => p != null));
             foreach (PetInfo p in Roster.All) Assert.Equal(5, p.Stats.Length, p.Id);
         }
 
@@ -94,7 +94,7 @@ namespace ArpitaTests
             m.Changed += () => changes++;
             m.ToggleFavorite("bruno");
             m.ToggleFavorite("quacky");
-            Assert.Equal("quacky,bruno,olly,zorro,atlas,sheldon,bubbles,bandit", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
+            Assert.Equal("quacky,bruno,olly,zorro,atlas,sheldon,bubbles,bandit,noodle", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
             m.SetFavoritesOnly(true);
             Assert.Equal("quacky,bruno", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
             m.ToggleFavorite("bruno");   // un-heart

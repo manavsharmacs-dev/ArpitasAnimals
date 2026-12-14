@@ -94,6 +94,16 @@ namespace ArpitaApp
                 Shot(new MainUi(baModel, art), 0.1, Path.Combine(dir, "15-bandit.png"));
                 Shot(new MainUi(baModel, art, "bandit"), 0.1, Path.Combine(dir, "16-bandit-controls.png"));
                 art.SkinOf = id => "default";
+
+                // Noodle, wearing his Banana skin
+                var noState = new AppState { Selected = "noodle" };
+                noState.Out.Add("noodle");
+                noState.SettingsFor("noodle")[Panels.SkinSetting] = "Banana";
+                art.SkinOf = id => Panels.SkinOf(noState, id);
+                var noModel = new SelectModel(noState);
+                Shot(new MainUi(noModel, art), 0.1, Path.Combine(dir, "17-noodle.png"));
+                Shot(new MainUi(noModel, art, "noodle"), 0.1, Path.Combine(dir, "18-noodle-controls.png"));
+                art.SkinOf = id => "default";
             }
         }
 

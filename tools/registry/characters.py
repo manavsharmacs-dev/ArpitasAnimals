@@ -165,6 +165,38 @@ EXTENSIONS = {
             },
         },
     },
+    "noodle": {
+        "implemented": True,
+        "app": {
+            "species": "Ball Python",
+            "bio": "A gentle, curious ball python who slithers slowly, flicks his tongue and curls up for a nap.",
+            "accent": "FFB98252", "stats": [2, 4, 1, 2, 5], "tags": ["snake", "gentle"],
+            "scale": 1.9, "walk_speed": 18, "run_speed": 42, "call_hint": "Slithers over slowly",
+        },
+        "actions": [
+            {"key": "tongue_flick", "label": "Flick his tongue", "hint": "What's that smell?"},
+            {"key": "raise_head", "label": "Look around", "hint": "A curious little noodle"},
+            {"key": "coil", "label": "Coil up", "hint": "Comfy"},
+        ],
+        "graph": {
+            "start": "idle",
+            "nodes": {
+                "idle":        {"clip": "idle", "secs": [4, 10], "next": {"slither": 25, "sleep": 16, "coil": 12, "tongue_flick": 12, "raise_head": 8, "idle": 27}},
+                "slither":     {"clip": "slither", "secs": [5, 14], "move": "wander", "next": {"idle": 1}},
+                "sleep":       {"clip": "sleep", "secs": [18, 40], "next": {"idle": 1}},
+                "coil":        {"clip": "coil", "once": True, "next": {"idle": 1}},
+                "uncoil":       {"clip": "uncoil", "once": True, "next": {"slither": 1}},
+                "tongue_flick": {"clip": "tongue_flick", "once": True, "next": {"idle": 1}},
+                "raise_head":   {"clip": "raise_head", "once": True, "next": {"idle": 1}},
+                "peek":          {"clip": "peek", "once": True, "next": {"idle": 1}},
+                "happy":         {"clip": "happy", "once": True, "next": {"idle": 1}},
+            },
+            "events": {
+                "click": {"*": "happy"},
+                "startled": {"*": "peek"},
+            },
+        },
+    },
     "sheldon": {
         "implemented": True,
         "app": {
