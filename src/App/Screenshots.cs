@@ -37,9 +37,18 @@ namespace ArpitaApp
                 model.SetFavoritesOnly(false);
                 select.OpenSettings();
                 Shot(select, 0.1, Path.Combine(dir, "04-settings.png"));
-                select.OpenOceanWorld();
-                Shot(select, 0.1, Path.Combine(dir, "37-ocean-world.png"));
-                select.ShowSelect();
+                {
+                    // Ocean World with a mix: a paddler, a land-only cat, a diver or two, plus the swimmers who live there.
+                    var oceanState = new AppState { Selected = "zorro" };
+                    foreach (string id in new[] { "zorro", "mochi", "tater", "pebble", "sheldon" }) oceanState.Out.Add(id);
+                    var oceanUi = new MainUi(new SelectModel(oceanState), art);
+                    oceanUi.OpenOceanWorld();
+                    for (int i = 0; i < 30 * 22; i++) oceanUi.Tick(1.0 / 30);
+                    Shot(oceanUi, 0.0, Path.Combine(dir, "37-ocean-world.png"));
+                    oceanUi.OpenOceanWorld(underwater: true);
+                    for (int i = 0; i < 30 * 9; i++) oceanUi.Tick(1.0 / 30);
+                    Shot(oceanUi, 0.0, Path.Combine(dir, "38-ocean-world-underwater.png"));
+                }
                 select.OpenPanel("olly");
                 Shot(select, 0.1, Path.Combine(dir, "05-olly-controls.png"));
 

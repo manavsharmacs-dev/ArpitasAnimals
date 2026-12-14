@@ -185,3 +185,14 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Engine: shared **errands** (`src/Core/Errands.cs`) that can take over any animal; `World` + `Director` (`src/Core/World.cs`, `Director.cs`); Windows drawing in `src/App/WorldViews.cs`, `Postcard.cs`, `TreatTray.cs`.
 - Tests: 87 passed (19 new in `tests/WorldTests.cs`).
 - Not yet: love notes (on hold). Merged on top of the Ocean World prototype (58d942d) without touching it.
+
+## Ocean World: water in front, land raised behind, and a dive button
+- Water fills the bottom of the screen (where the buttons sit); the land is raised up behind it, with every land home standing on it. Club Arpita is down on the seabed.
+- **The ▼ button sinks the view underwater** (the whole screen becomes sea: swimmers, divers, kelp, Club Arpita on the seabed); **▲ brings it back up** to the land. ~1 second ease, with a rush of bubbles.
+- Everyone knows what water is (`src/Core/Ocean.cs`):
+  - **Swimmers** (Manav, Arpa, Gilly) never leave the sea: surface, dive, leap out (Manav, Arpa), hang out at Club Arpita.
+  - **Divers** (Pebble, Sheldon, Sprout, Pudding) jump in off the land, swim underwater, then swim up and hop back out.
+  - **Paddlers** (Zorro, Bruno, Quacky, Tater) jump in and float with their heads up (Tater in his soak pose), then hop back out.
+  - **Land-only** (Olly, Twix, Bandit, Noodle) stay on the land and peer down at the water: Twix hisses at it, Bandit washes his snack. Atlas flies out low over the water and back.
+- The sea is drawn over whatever is in it (deeper = darker), splashes when they go in and out, bubbles from divers. Animates only while the screen is open. Decorations untouched (next).
+- Tests: 96 passed (9 in `tests/OceanTests.cs`).

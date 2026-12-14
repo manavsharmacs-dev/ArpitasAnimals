@@ -14,7 +14,7 @@ namespace ArpitaApp
     /// </summary>
     internal sealed class MainUi
     {
-    private enum Overlay { None, Settings, Panel, Ocean }
+        private enum Overlay { None, Settings, Panel, Ocean }
 
         public const float MainW = 1280, MainH = 760;
         public const float PanelW = 680, PanelH = 640;
@@ -64,7 +64,7 @@ namespace ArpitaApp
         }
 
         public void OpenSettings() { overlay = Overlay.Settings; }
-        public void OpenOceanWorld() { overlay = Overlay.Ocean; }
+        public void OpenOceanWorld(bool underwater = false) { overlay = Overlay.Ocean; oceanUnder = underwater; oceanCam = underwater ? 1 : 0; }
 
         public void OpenPanel(string petId)
         {
@@ -87,13 +87,20 @@ namespace ArpitaApp
             if (toast != null) repaint = true;
 
             // Repaint when any visible portrait moves to its next animation frame.
+            if (overlay == Overlay.Ocean)
+            {
+                EnsureOcean();
+                ocean.Update(Math.Min(dt, 0.1));
+                oceanCam = Math.Max(0, Math.Min(1, oceanCam + (oceanUnder ? 1 : -1) * dt / 0.9));   // sink/rise over ~1 second
+                repaint = true;
+            }
             string sig = FrameSignature();
             if (sig != lastFrameSignature) { lastFrameSignature = sig; repaint = true; }
             return repaint;
         }
 
-        /// <summary>Nothing in the window needs a fast timer: portraits animate at a few frames a second.</summary>
-        public bool WantsFastFrames => false;
+        /// <summary>Only Ocean World needs a fast timer; elsewhere portraits animate at a few frames a second.</summary>
+        public bool WantsFastFrames => overlay == Overlay.Ocean;
 
         private string FrameSignature()
         {
@@ -204,25 +211,169 @@ namespace ArpitaApp
             Theme.TextCentered(g, "Ocean World", Theme.F(16), Theme.CreamText, new RectangleF(820, 14, 190, 38));
         }
 
-        // Static blocks make up the aquarium; the existing pet clips and a few bubbles animate only while visible.
+        // ================= Ocean World =================
+        // A side-on beach: land on the left, a sandy slope into the sea, the ocean on the right.
+        // The animals she has out (plus the swimmers, who live here) each know what to do with water.
+
+        private OceanScene ocean;
+        private string oceanCast;
+        private readonly Dictionary<string, Bitmap> oceanBitmaps = new Dictionary<string, Bitmap>();
+        private readonly Dictionary<Frame, Frame> oceanDry = new Dictionary<Frame, Frame>();
+
+        private void EnsureOcean()
+        {
+            var ids = new List<string>(model.State.Out);
+            bool anyLand = ids.Exists(id => OceanAbilities.For(id) != SwimKind.Aquatic);
+            if (!anyLand) foreach (string id in new[] { "zorro", "tater", "pebble" }) if (!ids.Contains(id)) ids.Add(id);
+            foreach (string id in new[] { "bubbles", "clover", "gilly" }) if (!ids.Contains(id)) ids.Add(id);
+            string cast = string.Join(",", ids);
+            if (ocean != null && cast == oceanCast) return;
+            oceanCast = cast;
+            ocean = new OceanScene();
+            var actors = new List<OceanActor>();
+            foreach (string id in ids)
+            {
+                PetInfo info = Roster.Find(id);
+                if (info != null) actors.Add(new OceanActor(info, art.Get(id)));
+            }
+            ocean.Populate(actors);
+        }
+
+        private Bitmap OceanBitmap(string key, Frame f, double scale)
+        {
+            key += "|" + scale.ToString("0.00");
+            if (!oceanBitmaps.TryGetValue(key, out Bitmap b))
+            {
+                if (oceanBitmaps.Count > 600) { foreach (Bitmap old in oceanBitmaps.Values) old.Dispose(); oceanBitmaps.Clear(); }
+                b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, scale);
+                oceanBitmaps[key] = b;
+            }
+            return b;
+        }
+
+        /// <summary>A swimmer's frame without the little ripple marks drawn under it for the desktop
+        /// (here the real water does that job).</summary>
+        private Frame Dry(Frame f)
+        {
+            if (oceanDry.TryGetValue(f, out Frame done)) return done;
+            int n = f.W * f.H;
+            var comp = new int[n];
+            var keep = new bool[n];
+            int best = 0, id = 0;
+            var stack = new Stack<int>();
+            for (int i = 0; i < n; i++)
+            {
+                if (comp[i] != 0 || (f.Px[i] >> 24) == 0) continue;
+                id++;
+                var members = new List<int>();
+                stack.Push(i); comp[i] = id;
+                while (stack.Count > 0)
+                {
+                    int c = stack.Pop(); members.Add(c);
+                    int cx = c % f.W, cy = c / f.W;
+                    if (cx > 0 && comp[c - 1] == 0 && (f.Px[c - 1] >> 24) != 0) { comp[c - 1] = id; stack.Push(c - 1); }
+                    if (cx < f.W - 1 && comp[c + 1] == 0 && (f.Px[c + 1] >> 24) != 0) { comp[c + 1] = id; stack.Push(c + 1); }
+                    if (cy > 0 && comp[c - f.W] == 0 && (f.Px[c - f.W] >> 24) != 0) { comp[c - f.W] = id; stack.Push(c - f.W); }
+                    if (cy < f.H - 1 && comp[c + f.W] == 0 && (f.Px[c + f.W] >> 24) != 0) { comp[c + f.W] = id; stack.Push(c + f.W); }
+                }
+                if (members.Count > best) { best = members.Count; Array.Clear(keep, 0, n); foreach (int m in members) keep[m] = true; }
+            }
+            int bottom = 0;
+            for (int i = 0; i < n; i++) if (keep[i]) bottom = Math.Max(bottom, i / f.W);
+            var px = new uint[n];
+            for (int i = 0; i < n; i++)
+            {
+                if (!keep[i]) continue;
+                uint c = f.Px[i];
+                int r = (int)((c >> 16) & 255), gr = (int)((c >> 8) & 255), bl = (int)(c & 255);
+                bool water = bl >= 170 && gr >= 130 && r <= 170 && bl > r + 30;
+                if (water && i / f.W >= bottom - 2) continue;    // a water strip joined to the body (Arpa, Pudding)
+                px[i] = c;
+            }
+            var result = new Frame(f.W, f.H, px);
+            oceanDry[f] = result;
+            return result;
+        }
+
+        // The view: up at the land (0), or sunk underwater (1), easing between them.
+        private bool oceanUnder;
+        private double oceanCam;
+        private const float OceanTop = 72;
+
+        /// <summary>How far the view has sunk (world pixels).</summary>
+        private float OceanCamY(OceanTerrain T) => (float)(Ease(oceanCam) * (T.SurfaceY - 110));
+        private static double Ease(double k) => k * k * (3 - 2 * k);
+
+        private void ToggleUnderwater()
+        {
+            oceanUnder = !oceanUnder;
+            // a rush of bubbles as the view sinks (or rises)
+            for (int i = 0; i < 26; i++)
+                ocean?.Bubbles.Add(new OceanBubble { X = 60 + i * 46 + Math.Sin(i) * 14, Y = ocean.Terrain.SurfaceY + 520 - (i % 5) * 40, Vx = 0, Vy = -(140 + (i % 4) * 30), Life = 3 });
+        }
+
         private void DrawOceanWorld(Graphics g)
         {
-            using (var b = new SolidBrush(Color.FromArgb(14, 70, 112))) g.FillRectangle(b, 0, 0, MainW, MainH);
-            using (var b = new SolidBrush(Color.FromArgb(20, 111, 151))) g.FillRectangle(b, 0, 72, MainW, 500);
-            using (var b = new SolidBrush(Color.FromArgb(35, 142, 164))) g.FillRectangle(b, 0, 72, MainW, 16);
-            using (var b = new SolidBrush(Color.FromArgb(40, 108, 195, 192)))
-                for (int i = 0; i < 6; i++) g.FillPolygon(b, new[] { new PointF(360 + i * 110, 88), new PointF(392 + i * 110, 88), new PointF(560 + i * 110, 500), new PointF(500 + i * 110, 500) });
-            // A raised shoreline keeps ground walkers out of the swimming lane and above the bottom dock.
-            using (var b = new SolidBrush(Color.FromArgb(15, 58, 90))) g.FillRectangle(b, 0, 500, MainW, 45);
-            using (var b = new SolidBrush(Color.FromArgb(44, 98, 75))) g.FillRectangle(b, 0, 545, MainW, 94);
-            using (var b = new SolidBrush(Color.FromArgb(77, 139, 85))) g.FillRectangle(b, 0, 545, MainW, 12);
-            using (var b = new SolidBrush(Color.FromArgb(219, 185, 111))) g.FillRectangle(b, 0, 639, MainW, 41);
-            for (int x = 24; x < MainW; x += 56)
+            EnsureOcean();
+            OceanTerrain T = ocean.Terrain;
+            float cam = OceanCamY(T);
+            float land = (float)T.LandY, sy = (float)T.SurfaceY, bed = (float)T.SeabedY;
+
+            GraphicsState st = g.Save();
+            g.SetClip(new RectangleF(0, OceanTop, MainW, MainH - OceanTop));
+            g.TranslateTransform(0, -cam);
+
+            // sky and the pixel sun
+            using (var b = new LinearGradientBrush(new RectangleF(0, OceanTop - 2, MainW, sy - OceanTop + 4), Color.FromArgb(120, 196, 238), Color.FromArgb(214, 238, 246), 90f))
+                g.FillRectangle(b, 0, OceanTop - 2, MainW, sy - OceanTop + 4);
+            g.InterpolationMode = InterpolationMode.NearestNeighbor;
+            g.PixelOffsetMode = PixelOffsetMode.Half;
+            g.DrawImage(OceanBitmap("sun" + ((int)(time * 2) % 2), SkyArt.Sun(time), 3), 1100, 90);
+            using (var b = new SolidBrush(Color.FromArgb(150, 255, 255, 255)))
             {
-                using (var b = new SolidBrush(x % 3 == 0 ? Color.FromArgb(108, 157, 125) : Color.FromArgb(48, 111, 96)))
-                    g.FillRectangle(b, x, 551 + (x % 4) * 4, 24, 12);
-                using (var b = new SolidBrush(Color.FromArgb(232, 202, 137))) g.FillRectangle(b, x + 18, 648, 22, 8);
+                g.FillEllipse(b, 180, 120, 120, 30); g.FillEllipse(b, 230, 108, 90, 30);
+                g.FillEllipse(b, 820, 150, 140, 28); g.FillEllipse(b, 880, 138, 80, 26);
             }
+
+            // the raised land at the back: far hills, grass on top, a sandy bank down to the water
+            using (var b = new SolidBrush(Color.FromArgb(150, 196, 140)))
+            {
+                GraphicsState hills = g.Save();
+                g.IntersectClip(new RectangleF(0, OceanTop - 2, MainW, land - OceanTop + 4));
+                g.FillEllipse(b, -120, land - 90, 520, 200); g.FillEllipse(b, 300, land - 70, 600, 180); g.FillEllipse(b, 820, land - 100, 560, 220);
+                g.Restore(hills);
+            }
+            using (var b = new SolidBrush(Color.FromArgb(124, 178, 84))) g.FillRectangle(b, 0, land, MainW, 12);
+            using (var b = new SolidBrush(Color.FromArgb(226, 196, 136))) g.FillRectangle(b, 0, land + 12, MainW, sy - land);
+            using (var b = new SolidBrush(Color.FromArgb(92, 146, 64)))
+                for (int x = 6; x < MainW; x += 22) g.FillRectangle(b, x, land + 10, 10, 4);
+            using (var b = new SolidBrush(Color.FromArgb(206, 172, 112)))
+                for (int x = 14; x < MainW; x += 37) g.FillRectangle(b, x, land + 26 + (x % 3) * 9, 9, 3);
+            // under the water: the bank drops away to the deep, then the seabed
+            using (var b = new SolidBrush(Color.FromArgb(230, 200, 140))) g.FillRectangle(b, 0, bed, MainW, 200);
+            using (var b = new SolidBrush(Color.FromArgb(206, 172, 112)))
+                for (int x = 10; x < MainW; x += 34) g.FillRectangle(b, x, bed + 6 + (x % 3) * 3, 12, 3);
+            // rocks and kelp on the seabed
+            using (var rock = new SolidBrush(Color.FromArgb(108, 118, 128)))
+            using (var kelp = new SolidBrush(Color.FromArgb(70, 150, 96)))
+                for (int i = 0; i < 9; i++)
+                {
+                    float x = 40 + i * 140 + (i % 2) * 30;
+                    if (i % 3 == 0) g.FillEllipse(rock, x, bed - 16, 46, 24);
+                    else
+                        for (int k = 0; k < 14; k++)
+                            g.FillRectangle(kelp, x + (float)Math.Sin(time * 1.2 + k * 0.5 + i) * 4, bed - 6 - k * 9, 6, 9);
+                }
+
+            // homes: up on the land, Club Arpita on the seabed
+            foreach (OceanHome h in ocean.Homes)
+            {
+                Frame hf = SpriteLibrary.LoadHome(h.Kind.Kind);
+                if (hf == null) continue;
+                Bitmap hb = OceanBitmap("home." + h.Kind.Kind, hf, h.Scale);
+                g.DrawImage(hb, (float)(h.X - hb.Width / 2.0), (float)(h.BaseY - hb.Height));
+            }
+
             foreach (var d in model.State.OceanDecorations)
             {
                 string kind = Json.Str(d.TryGetValue("kind", out object kv) ? kv : null) ?? "coral";
@@ -230,30 +381,81 @@ namespace ArpitaApp
                 float y = (float)(Json.Num(d.TryGetValue("y", out object yv) ? yv : null) ?? 0);
                 DrawOceanDecoration(g, kind, x, y);
             }
-            // Aquatic companions swim in the water; terrestrial companions walk the raised lane.
-            art.DrawPortrait(g, "bubbles", new RectangleF(250 + (float)Math.Sin(time * .45) * 18, 255, 110, 90), time, 4, "swim");
-            art.DrawPortrait(g, "gilly", new RectangleF(860 + (float)Math.Sin(time * .35) * 20, 365, 100, 86), time, 4, "swim");
-            art.DrawPortrait(g, "olly", new RectangleF(430 + (float)Math.Sin(time * .25) * 8, 488, 70, 62), time, 3, "walk");
-            art.DrawPortrait(g, "zorro", new RectangleF(760 + (float)Math.Sin(time * .3) * 9, 488, 70, 62), time, 3, "walk");
-            if (oceanBubbles)
+
+            // the animals
+            var order = new List<OceanActor>(ocean.Actors);
+            order.Sort((a, b) => a.Y.CompareTo(b.Y));
+            foreach (OceanActor a in order)
             {
-                using (var p = new Pen(Color.FromArgb(175, 178, 238, 235), 3))
-                    for (int i = 0; i < 9; i++)
-                    {
-                        int x = 80 + i * 137;
-                        int y = 128 + (i * 43) % 340 - (int)(time * 12 % 44);
-                        g.DrawRectangle(p, x, y, 8, 8);
-                    }
+                Frame raw = a.Frame;
+                Frame f = a.Kind == SwimKind.Aquatic || a.Info.Id == "pudding" ? Dry(raw) : raw;
+                f = art.Oriented(f, a.FacingRight);
+                Bitmap bmp = OceanBitmap(a.Info.Id + "#" + f.GetHashCode() + (a.FacingRight ? "R" : "L"), f, a.Scale);
+                float left = (float)(a.X - a.Sprites.Anchor(raw, a.FacingRight) * a.Scale);
+                float ttop = (float)(a.Y - (a.Sprites.GroundRow + 1) * a.Scale);
+                g.DrawImage(bmp, left, ttop);
             }
-            using (var b = new SolidBrush(Theme.Cream)) g.FillRectangle(b, 0, 0, MainW, 72);
-            Theme.Text(g, "‹  Back", Theme.F(20), Theme.Crimson, 28, 22);
+            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+            g.PixelOffsetMode = PixelOffsetMode.Default;
+
+            // the sea over everything in it, darker the deeper it goes
+            using (var b = new LinearGradientBrush(new RectangleF(0, sy, MainW, bed - sy + 4), Color.FromArgb(100, 40, 160, 210), Color.FromArgb(140, 14, 64, 128), 90f))
+                g.FillRectangle(b, 0, sy, MainW, bed - sy + 4);
+            using (var b = new SolidBrush(Color.FromArgb(24, 255, 255, 255)))
+                for (int i = 0; i < 7; i++)
+                {
+                    float x0 = (float)(60 + i * 190 + Math.Sin(time * 0.3 + i) * 14);
+                    g.FillPolygon(b, new[] { new PointF(x0, sy), new PointF(x0 + 30, sy), new PointF(x0 + 160, bed), new PointF(x0 + 100, bed) });
+                }
+            using (var p = new Pen(Color.FromArgb(220, 214, 244, 255), 3))
+            {
+                var pts = new List<PointF>();
+                for (float x = 0; x <= MainW; x += 8) pts.Add(new PointF(x, sy + (float)Math.Sin(time * 2 + x * 0.05) * 1.6f));
+                g.DrawLines(p, pts.ToArray());
+            }
+
+            // bubbles, splashes, ambient bubbles
+            using (var p = new Pen(Color.FromArgb(200, 225, 248, 255), 2))
+            using (var drop = new SolidBrush(Color.FromArgb(220, 200, 240, 255)))
+                foreach (OceanBubble bub in ocean.Bubbles)
+                {
+                    if (bub.Splash) g.FillRectangle(drop, (float)bub.X - 2, (float)bub.Y - 2, 4, 4);
+                    else g.DrawEllipse(p, (float)bub.X - 3, (float)bub.Y - 3, 6, 6);
+                }
+            if (oceanBubbles)
+                using (var p = new Pen(Color.FromArgb(150, 210, 244, 255), 2))
+                    for (int i = 0; i < 14; i++)
+                    {
+                        float x = 30 + i * 92;
+                        float range = bed - sy - 16;
+                        float y = bed - 8 - (float)((time * 22 + i * 47) % range);
+                        g.DrawEllipse(p, x + (float)Math.Sin(time * 2 + i) * 3, y, 5, 5);
+                    }
+            g.Restore(st);
+
+            // the bar at the top
+            using (var b = new SolidBrush(Theme.Cream)) g.FillRectangle(b, 0, 0, MainW, OceanTop);
+            Theme.Text(g, "\u2039  Back", Theme.F(20), Theme.Crimson, 28, 22);
             ui.Add("ocean.back", new RectangleF(16, 8, 115, 55), () => overlay = Overlay.None);
             Theme.TextCentered(g, "Ocean World", Theme.F(26), Theme.Crimson, new RectangleF(420, 12, 440, 46));
-            using (var b = new SolidBrush(Theme.Cream)) g.FillRectangle(b, 0, 680, MainW, 80);
-            PixelButton(g, "ocean.decorate", new RectangleF(290, 692, 210, 52), oceanDecorating ? "Place: " + oceanDecorationKind : "Decorate", () => oceanDecorating = !oceanDecorating);
-            PixelButton(g, "ocean.item", new RectangleF(515, 692, 210, 52), "Next decoration", () => oceanDecorationKind = oceanDecorationKind == "coral" ? "kelp" : oceanDecorationKind == "kelp" ? "shell" : "coral");
-            PixelButton(g, "ocean.bubbles", new RectangleF(740, 692, 210, 52), oceanBubbles ? "Bubbles: On" : "Bubbles: Off", () => oceanBubbles = !oceanBubbles);
-            Theme.TextCentered(g, oceanDecorating ? "Choose a decoration, then click the shore to place it" : "Swimmers below · walkers on the raised land above the dock", Theme.F(14, false), Theme.InkSoft, new RectangleF(190, 645, 900, 28));
+            string hint = oceanDecorating ? "Choose a decoration, then click to place it"
+                : oceanUnder ? "Underwater \u00b7 tap \u25b2 to come back up" : "Tap \u25bc to go underwater";
+            Theme.TextCentered(g, hint, Theme.F(13, false), Theme.InkSoft, new RectangleF(880, 22, 380, 28));
+
+            // buttons floating on the water, with the dive arrow in the middle
+            PixelButton(g, "ocean.decorate", new RectangleF(180, 694, 200, 50), oceanDecorating ? "Place: " + oceanDecorationKind : "Decorate", () => oceanDecorating = !oceanDecorating);
+            PixelButton(g, "ocean.item", new RectangleF(394, 694, 200, 50), "Next decoration", () => oceanDecorationKind = oceanDecorationKind == "coral" ? "kelp" : oceanDecorationKind == "kelp" ? "shell" : "coral");
+            PixelButton(g, "ocean.bubbles", new RectangleF(686, 694, 200, 50), oceanBubbles ? "Bubbles: On" : "Bubbles: Off", () => oceanBubbles = !oceanBubbles);
+            var arrow = new RectangleF(612, 688, 60, 60);
+            ui.Add("ocean.dive", arrow, ToggleUnderwater);
+            using (var b = new SolidBrush(ui.IsHover("ocean.dive") ? Color.FromArgb(214, 76, 92) : Theme.Crimson)) g.FillEllipse(b, arrow);
+            using (var p = new Pen(Theme.Cream, 3)) g.DrawEllipse(p, arrow.X + 2, arrow.Y + 2, arrow.Width - 4, arrow.Height - 4);
+            float cx = arrow.X + arrow.Width / 2, cy = arrow.Y + arrow.Height / 2;
+            float dir = oceanUnder ? -1 : 1;
+            // bob gently, pointing the way it'll go
+            cy += (float)Math.Sin(time * 3) * 2 * dir;
+            using (var b = new SolidBrush(Theme.Cream))
+                g.FillPolygon(b, new[] { new PointF(cx - 13, cy - 6 * dir), new PointF(cx + 13, cy - 6 * dir), new PointF(cx, cy + 9 * dir) });
         }
 
         private void PixelButton(Graphics g, string id, RectangleF r, string text, Action click)
