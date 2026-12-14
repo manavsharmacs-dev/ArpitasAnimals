@@ -88,6 +88,7 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Completed Sprout: added the shared bounded hop arc with crouch → hop → land sequence, croak/tongue-catch actions, click/startled reactions and four skins.
 - Added original pixel art for all 13 registry clips, art metadata, embedded-resource wiring, chip colour, Strawberry spotlight/control screenshots and regression tests.
 - Validation: generated `/tmp/sprout_preview.png`; registry, graph targets, palette coverage and all 13 PNG dimensions passed; `git diff --check` passed. The local .NET suite remains unavailable because `dotnet` is not installed; CI validation follows the push.
+- Remote validation: GitHub Actions run `49235277360` passed 55 tests, 0 failures, built the Windows app, rendered screenshots, passed the 20-second smoke test and deployed GitHub Pages.
 
 ## Open questions for Claude
 - Sprout's hop uses the shared safe bounded arc. The next unfinished companions are Pebble, Pudding and Tater.
