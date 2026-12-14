@@ -24,11 +24,12 @@ namespace ArpitaApp
             sets["quacky"] = Art.Quacky();
             sets["zorro"] = LoadDog("zorro");
             sets["bruno"] = LoadDog("bruno");
+            sets["atlas"] = LoadDog("atlas");
         }
 
         public SpriteSet Get(string id) => sets.TryGetValue(id, out SpriteSet s) ? s : sets["olly"];
 
-        // ---------- Dogs: PNG sheets embedded in the exe ----------
+        // ---------- Dogs and Atlas: PNG sheets embedded in the exe ----------
 
         private static SpriteSet LoadDog(string name)
         {
@@ -41,7 +42,7 @@ namespace ArpitaApp
                 AnchorX = Json.Num(Json.Get(meta, "anchorX")) ?? cw / 2.0,
             };
             var anims = Json.Obj(Json.Get(meta, "anims"));
-            foreach (string clip in new[] { "idle", "walk", "run", "sleep", "sit", "lie", "wag" })
+            foreach (string clip in anims.Keys)
             {
                 var a = Json.Obj(Json.Get(anims, clip));
                 if (a == null) continue;

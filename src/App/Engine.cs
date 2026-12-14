@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows.Forms;
+using Timer = System.Windows.Forms.Timer;
 using ArpitaCore;
 using OllyCore;
 
@@ -28,6 +31,18 @@ namespace ArpitaApp
         private bool pausedForFullscreen;
         private bool hidden;
 
+        // Atlas: window tops to perch on, and his fun facts (fetched in the background).
+        private readonly Perches perches = new Perches();
+        private double lastPerchScan;
+        private readonly FunFacts facts;
+        private readonly SynchronizationContext ui;
+        private bool fetching;
+        private double nextFetchAt;
+        private int fetchFailures;
+
+        /// <summary>Something in the saved state changed (e.g. a fact was told): save soon.</summary>
+        public event Action StateDirty;
+
         /// <summary>Double-click on an animal: open the main screen with them selected.</summary>
         public event Action<string> OpenAnimal;
         /// <summary>Right-click menu → Controls.</summary>
@@ -39,6 +54,8 @@ namespace ArpitaApp
         {
             this.state = state;
             this.art = art;
+            facts = new FunFacts(state.SettingsFor("atlas"));
+            ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) dpi = Math.Max(1.0, g.DpiX / 96.0);
             RefreshScreen();
             timer.Tick += Tick;
@@ -82,7 +99,15 @@ namespace ArpitaApp
                 PetInfo info = Roster.Find(id);
                 if (info == null) continue;
                 double x = Rng.Range(ctx.Screen.MinX + 120, Math.Max(ctx.Screen.MinX + 121, ctx.Screen.MaxX - 260));
-                var pet = new StandInPet(info, art.Get(id), () => state.SizeOf(info.Id), x);
+                DesktopPet pet;
+                if (id == "atlas")
+                {
+                    var atlas = new AtlasPet(info, art.Get(id), () => state.SizeOf(info.Id), x, ctx.Screen.MaxY, facts,
+                        (key, def) => state.SettingsFor("atlas").TryGetValue(key, out object v) && v is string sv ? sv : def);
+                    atlas.Spoke += () => StateDirty?.Invoke();
+                    pet = atlas;
+                }
+                else pet = new StandInPet(info, art.Get(id), () => state.SizeOf(info.Id), x);
                 pets.Add(pet);
                 views[pet] = new PetView(this, pet);
             }
@@ -100,6 +125,9 @@ namespace ArpitaApp
             {
                 case Panels.CallOver: pet.CallTo(ctx.Cursor.X); break;
                 case Panels.Hop: pet.Hop(); break;
+                case Panels.Fact: (pet as AtlasPet)?.TellFact(); break;
+                case Panels.Study: (pet as AtlasPet)?.StudyTime(); break;
+                case Panels.Nap: (pet as AtlasPet)?.NapTime(); break;
             }
             WakeUp();
         }
@@ -156,9 +184,14 @@ namespace ArpitaApp
                 }
 
                 bool paused = hidden || pausedForFullscreen;
+                AtlasPet atlasOut = null;
+                foreach (DesktopPet p in pets) if (p is AtlasPet a && !a.Done) atlasOut = a;
+                if (atlasOut != null) AtlasHousekeeping(atlasOut, now, paused);
+
                 if (!paused && pets.Count > 0)
                 {
                     var ctx = Context(Cursor.Position);
+                    ctx.Perches = atlasOut != null ? perches.Current : (IReadOnlyList<Surface>)new Surface[0];
                     // Movement in small steps for smoothness, at most 4 per tick.
                     double remaining = dt;
                     int steps = 0;
@@ -195,6 +228,50 @@ namespace ArpitaApp
 
         public int AnimalsOnScreen => pets.Count;
 
+        // ---------- Atlas ----------
+
+        private void AtlasHousekeeping(AtlasPet atlas, double now, bool paused)
+        {
+            if (!paused)
+            {
+                // Window tops to perch on: a full scan about once a second, and his own window every frame.
+                if (now - lastPerchScan > 1.0) { lastPerchScan = now; perches.Refresh(primary, dpi); }
+                else if (atlas.PerchWindow != 0) perches.Follow(atlas.PerchWindow, primary, dpi);
+            }
+
+            // His very first hello, once he's landed.
+            var store = state.SettingsFor("atlas");
+            if (atlas.HasLanded && !(store.TryGetValue("greeted", out object g) && g is bool gb && gb))
+            {
+                store["greeted"] = true;
+                atlas.Greet();
+                StateDirty?.Invoke();
+            }
+
+            // Keep a few new facts queued up. Small, occasional requests in the background.
+            bool newDay = facts.FetchedDay != FunFacts.DayKey(DateTime.Now);
+            if (!fetching && now >= nextFetchAt && (facts.WantsMore || newDay))
+            {
+                fetching = true;
+                DateTime today = DateTime.Now;
+                Task.Run(() => FunFacts.FetchAsync(today, newDay)).ContinueWith(t =>
+                {
+                    List<Fact> got = t.Status == TaskStatus.RanToCompletion ? t.Result : new List<Fact>();
+                    ui.Post(_ =>
+                    {
+                        fetching = false;
+                        // A day with no "on this day" results (offline) is retried later, not marked done.
+                        bool gotDay = newDay && got.Exists(f => f.Source == "onthisday");
+                        int added = facts.Accept(got, gotDay ? FunFacts.DayKey(today) : null);
+                        if (got.Count == 0) fetchFailures++; else fetchFailures = 0;
+                        // Offline: try again in 5, 10, 20... up to 60 minutes. Online: a short rest between batches.
+                        nextFetchAt = Now + (got.Count == 0 ? Math.Min(3600, 300 * Math.Pow(2, fetchFailures - 1)) : 20);
+                        if (added > 0) StateDirty?.Invoke();
+                    }, null);
+                });
+            }
+        }
+
         public void Dispose()
         {
             timer.Stop();
@@ -230,6 +307,8 @@ namespace ArpitaApp
                 };
                 win.MouseDoubleClick += (s, e) => { if (e.Button == MouseButtons.Left) engine.OpenAnimal?.Invoke(pet.Info.Id); };
                 menu.Items.Add(pet.Info.Name + "'s controls…", null, (s, e) => engine.OpenControls?.Invoke(pet.Info.Id));
+                if (pet is AtlasPet)
+                    menu.Items.Add("Tell me a fun fact", null, (s, e) => engine.PetAction(pet.Info.Id, Panels.Fact));
                 menu.Items.Add("Come here!", null, (s, e) => engine.PetAction(pet.Info.Id, Panels.CallOver));
                 menu.Items.Add("Put " + pet.Info.Name + " away", null, (s, e) => engine.PutAwayRequested?.Invoke(pet.Info.Id));
                 menu.Items.Add(new ToolStripSeparator());
@@ -237,9 +316,58 @@ namespace ArpitaApp
                 win.ContextMenuStrip = menu;
             }
 
-            public void SetOnTop(bool v) => win.SetOnTop(v);
-            public void ReassertZOrder() => win.ReassertZOrder();
-            public void Hide() { win.HideWindow(); lastFrame = null; }
+            // Speech bubble (Atlas)
+            private LayeredWindow bubbleWin;
+            private int bubbleFor = -1;
+
+            public void SetOnTop(bool v) { win.SetOnTop(v); bubbleWin?.SetOnTop(v); }
+            public void ReassertZOrder() { win.ReassertZOrder(); bubbleWin?.ReassertZOrder(); }
+            public void Hide() { win.HideWindow(); bubbleWin?.HideWindow(); bubbleKey = null; lastFrame = null; }
+
+            private string bubbleKey;
+            private Size bubbleSize;
+            private int[] idleBounds;
+
+            /// <summary>Shows Atlas's bubble over his head (or below him near the top of the screen).
+            /// Only redraws when the words or the tail position change; otherwise it just moves.</summary>
+            private void RenderBubble(int left, int top, double scale, Rectangle screen, double dpi)
+            {
+                var atlas = pet as AtlasPet;
+                if (atlas == null) return;
+                if (atlas.SpeechText == null)
+                {
+                    if (bubbleKey != null) { bubbleWin?.HideWindow(); bubbleKey = null; }
+                    return;
+                }
+                if (bubbleWin == null)
+                {
+                    bubbleWin = new LayeredWindow(false) { Text = "Atlas says" };
+                    bubbleWin.SetOnTop(engine.state.AlwaysOnTop);
+                    bubbleWin.MouseClick += (s, e) => { atlas.DismissSpeech(); engine.WakeUp(); };
+                }
+                if (idleBounds == null) idleBounds = pet.Sprites.Get("idle").Frames[0].OpaqueBounds();
+                int headTop = top + (int)(idleBounds[1] * scale);
+                int feet = top + (int)((idleBounds[1] + idleBounds[3]) * scale);
+                int cx = left + (int)((idleBounds[0] + idleBounds[2] / 2.0) * scale);
+
+                if (bubbleFor != atlas.SpeechId)
+                {
+                    using (Bitmap probe = Bubble.Render(atlas.SpeechLead, atlas.SpeechText, dpi, true)) bubbleSize = probe.Size;
+                    bubbleFor = atlas.SpeechId;
+                }
+                int bw = bubbleSize.Width, bh = bubbleSize.Height;
+                bool down = headTop - bh - 2 >= screen.Top + 4;
+                int by = down ? headTop - bh - 2 : feet + 2;
+                int bx = Math.Max(screen.Left + 4, Math.Min(screen.Right - bw - 4, cx - bw / 2));
+                int tail = cx - bx;
+                string key = atlas.SpeechId + "|" + down + "|" + tail / 4;
+                if (key != bubbleKey)
+                {
+                    using (Bitmap b = Bubble.Render(atlas.SpeechLead, atlas.SpeechText, dpi, down, tail)) bubbleWin.SetContent(b, bx, by);
+                    bubbleKey = key;
+                }
+                else bubbleWin.MoveTo(bx, by);
+            }
             public void Invalidate() { lastFrame = null; }
 
             public void Render(Rectangle primary, double dpi)
@@ -268,6 +396,7 @@ namespace ArpitaApp
                     win.MoveTo(left, top);
                     lastPos = new Point(left, top);
                 }
+                if (pet is AtlasPet) RenderBubble(left, top, scale, primary, dpi);
             }
 
             private void ClearCache()
@@ -280,6 +409,8 @@ namespace ArpitaApp
             {
                 win.HideWindow();
                 win.Dispose();
+                bubbleWin?.HideWindow();
+                bubbleWin?.Dispose();
                 menu.Dispose();
                 ClearCache();
             }

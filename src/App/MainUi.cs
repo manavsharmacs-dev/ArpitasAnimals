@@ -17,7 +17,7 @@ namespace ArpitaApp
                 private enum Overlay { None, Settings, Panel }
 
         public const float MainW = 1280, MainH = 760;
-        public const float PanelW = 680, PanelH = 560;
+        public const float PanelW = 680, PanelH = 640;
 
         private readonly SelectModel model;
         private readonly SpriteLibrary art;
@@ -201,6 +201,7 @@ namespace ArpitaApp
             ["quacky"] = Color.FromArgb(40, 112, 72),
             ["zorro"] = Color.FromArgb(176, 136, 70),
             ["bruno"] = Color.FromArgb(70, 70, 92),
+            ["atlas"] = Color.FromArgb(128, 78, 44),
         };
 
         private static Color ChipColor(string id) => ChipColors.TryGetValue(id, out Color c) ? c : Theme.CrimsonLight;
@@ -602,6 +603,14 @@ namespace ArpitaApp
             }
             if (col != 0) y += 62;
 
+            // Settings of its own (e.g. Atlas's fun-fact frequency, perching)
+            foreach (PanelItem it in items)
+            {
+                var row = new RectangleF(card.X + 30, y, card.Width - 60, 52);
+                if (it.Kind == PanelItemKind.Choice) { DrawChoiceRow(g, row, p, it); y += 62; }
+                else if (it.Kind == PanelItemKind.Toggle) { DrawToggleRow(g, row, p, it); y += 62; }
+            }
+
             if (!standalone)
                 PrimaryButton(g, "panel.done", new RectangleF(card.Right - 176, card.Bottom - 66, 146, 44), "Done", true, () => overlay = Overlay.None, 18);
         }
@@ -611,6 +620,40 @@ namespace ArpitaApp
             ui.Add(id, r, click);
             Theme.FillRound(g, r, 8, ButtonFill(id));
             icon(g, r);
+        }
+
+        private void DrawChoiceRow(Graphics g, RectangleF r, PetInfo p, PanelItem it)
+        {
+            Theme.FillRound(g, r, 12, Color.FromArgb(255, 244, 240));
+            Theme.Text(g, it.Label, Theme.F(16), Theme.Ink, r.X + 16, r.Y + 14);
+            string value = model.PetSetting(p.Id, it.Key, it.Default ?? it.Options[0]);
+            float x = r.Right - 10;
+            for (int i = it.Options.Length - 1; i >= 0; i--)
+            {
+                string opt = it.Options[i];
+                float w = Theme.Measure(g, opt, Theme.F(14)) + 26;
+                x -= w;
+                var pill = new RectangleF(x, r.Y + 9, w, 34);
+                string id = "choice." + it.Key + "." + opt;
+                bool on = string.Equals(value, opt, StringComparison.OrdinalIgnoreCase);
+                Theme.FillRound(g, pill, 17, on ? Theme.ButtonRed : (ui.IsHover(id) ? Theme.MutedHover : Theme.Muted));
+                Theme.TextCentered(g, opt, Theme.F(14), on ? Color.White : Theme.Ink, pill);
+                ui.Add(id, pill, () => { model.SetPetSetting(p.Id, it.Key, opt); SettingsChanged?.Invoke(); });
+                x -= 6;
+            }
+        }
+
+        private void DrawToggleRow(Graphics g, RectangleF r, PetInfo p, PanelItem it)
+        {
+            string id = "toggle." + it.Key;
+            bool on = model.PetSetting(p.Id, it.Key, it.Default ?? "on") != "off";
+            Theme.FillRound(g, r, 12, ui.IsHover(id) ? Color.FromArgb(255, 236, 232) : Color.FromArgb(255, 244, 240));
+            Theme.Text(g, it.Label, Theme.F(16), Theme.Ink, r.X + 16, r.Y + 7);
+            if (it.Hint != null) Theme.Text(g, it.Hint, Theme.F(12.5f, false), Theme.InkSoft, r.X + 16, r.Y + 29);
+            var sw = new RectangleF(r.Right - 74, r.Y + 11, 60, 30);
+            Theme.FillRound(g, sw, 15, on ? Theme.ButtonRed : Theme.LockedLine);
+            using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, on ? sw.Right - 27 : sw.X + 3, sw.Y + 3, 24, 24);
+            ui.Add(id, r, () => { model.SetPetSetting(p.Id, it.Key, on ? "off" : "on"); SettingsChanged?.Invoke(); });
         }
 
         private void DrawActionRow(Graphics g, RectangleF r, PetInfo p, PanelItem it, bool isOut)

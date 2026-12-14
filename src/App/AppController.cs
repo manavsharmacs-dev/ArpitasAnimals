@@ -56,6 +56,7 @@ namespace ArpitaApp
             engine.OpenAnimal += id => ShowMain(id);
             engine.OpenControls += id => ShowPanel(id, Cursor.Position);
             engine.PutAwayRequested += id => model.PutAway(id);
+            engine.StateDirty += SaveSoon;
 
             dock = new Dock(art, () => engine.Dpi);
             if (state.DockX.HasValue && state.DockY.HasValue) dock.SetPosition(new Point(state.DockX.Value, state.DockY.Value));

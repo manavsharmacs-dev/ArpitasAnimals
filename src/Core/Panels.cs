@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace ArpitaCore
 {
-    public enum PanelItemKind { Size, Action, Toggle }
+    public enum PanelItemKind { Size, Action, Toggle, Choice }
 
     /// <summary>One control in an animal's control panel.</summary>
     public sealed class PanelItem
@@ -15,6 +15,9 @@ namespace ArpitaCore
         public bool ComingSoon;
         /// <summary>Only works while the animal is out on the desktop.</summary>
         public bool NeedsOut;
+        /// <summary>Choice: the options (stored value = option text, lower case). Toggle/Choice: default.</summary>
+        public string[] Options;
+        public string Default;
     }
 
     /// <summary>
@@ -26,6 +29,12 @@ namespace ArpitaCore
     {
         public const string CallOver = "call";
         public const string Hop = "hop";
+        public const string Fact = "fact";
+        public const string Study = "study";
+        public const string Nap = "nap";
+        public const string PerchSetting = "perch";
+        public const string FactsSetting = "factEvery";
+        public static readonly string[] FactOptions = { "Off", "Rarely", "Sometimes", "Often" };
 
         public static List<PanelItem> For(PetInfo pet)
         {
@@ -56,6 +65,14 @@ namespace ArpitaCore
                     items.Add(Soon("bed", "Nap in his bed"));
                     items.Add(Soon("scratch", "Scratch behind the ears"));
                     items.Add(Soon("fetch", "Play fetch"));
+                    break;
+                case "atlas":
+                    items[1].Hint = "Flies over to your mouse";
+                    items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Fact, Label = "Tell me a fun fact", Hint = "He knows a LOT", NeedsOut = true });
+                    items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Study, Label = "Study time", Hint = "Reads his little book", NeedsOut = true });
+                    items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Nap, Label = "Nap time", Hint = "Shh...", NeedsOut = true });
+                    items.Add(new PanelItem { Kind = PanelItemKind.Choice, Key = FactsSetting, Label = "Fun facts", Options = FactOptions, Default = "Sometimes" });
+                    items.Add(new PanelItem { Kind = PanelItemKind.Toggle, Key = PerchSetting, Label = "Perch on my windows", Hint = "Off: he stays near the taskbar", Default = "on" });
                     break;
             }
             return items;

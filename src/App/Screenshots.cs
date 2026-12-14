@@ -52,6 +52,17 @@ namespace ArpitaApp
 
                 // The desktop: animals on the taskbar plus the dock
                 DesktopPreview(art, Path.Combine(dir, "08-desktop.png"));
+
+                // Atlas: his spotlight and his controls
+                var atlasState = new AppState { Selected = "atlas" };
+                atlasState.Out.Add("atlas");
+                atlasState.Favorites.Add("atlas");
+                var atlasModel = new SelectModel(atlasState);
+                var atlasUi = new MainUi(atlasModel, art);
+                Shot(atlasUi, 0.1, Path.Combine(dir, "09-atlas.png"));
+                atlasModel.SetPetSetting("atlas", Panels.FactsSetting, "Often");
+                var atlasPanel = new MainUi(atlasModel, art, "atlas");
+                Shot(atlasPanel, 0.1, Path.Combine(dir, "10-atlas-controls.png"));
             }
         }
 
@@ -83,14 +94,17 @@ namespace ArpitaApp
                     g.FillRectangle(b, 0, 0, w, h);
                 using (var b = new SolidBrush(Color.FromArgb(235, 32, 32, 40))) g.FillRectangle(b, 0, h - taskbar, w, taskbar);
                 // A pretend app window
-                using (var b = new SolidBrush(Color.FromArgb(245, 245, 248))) g.FillRectangle(b, 300, 90, 640, 400);
-                using (var b = new SolidBrush(Color.FromArgb(225, 225, 232))) g.FillRectangle(b, 300, 90, 640, 36);
+                using (var b = new SolidBrush(Color.FromArgb(245, 245, 248))) g.FillRectangle(b, 300, 230, 640, 330);
+                using (var b = new SolidBrush(Color.FromArgb(225, 225, 232))) g.FillRectangle(b, 300, 230, 640, 36);
 
                 var ctx = new PetContext { Screen = new RectD(0, 0, w, h), FloorY = taskbar };
-                string[] ids = { "olly", "zorro", "quacky", "bruno" };
-                double[] xs = { 160, 520, 690, 980 };
-                string[] clips = { "idle", "run", "fly", "walk" };
-                bool[] facing = { true, true, true, false };
+                string[] ids = { "olly", "zorro", "quacky", "bruno", "atlas" };
+                double[] xs = { 160, 520, 690, 980, 800 };
+                double[] baseY = { h - taskbar, h - taskbar, h - taskbar, h - taskbar, 230 };   // Atlas perches on the window
+                string[] clips = { "idle", "run", "fly", "walk", "talk" };
+                bool[] facing = { true, true, true, false, false };
+                g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
+                g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
                 for (int i = 0; i < ids.Length; i++)
                 {
                     PetInfo info = Roster.Find(ids[i]);
@@ -98,10 +112,17 @@ namespace ArpitaApp
                     Frame f = art.Oriented(set.Get(clips[i]).At(0.1), facing[i]);
                     double scale = info.DesktopScale;
                     float left = (float)(xs[i] - set.Anchor(f, facing[i]) * scale);
-                    float top = (float)(h - taskbar - (set.GroundRow + 1) * scale);
+                    float top = (float)(baseY[i] - (set.GroundRow + 1) * scale);
                     g.DrawImage(art.Raw(f), new RectangleF(left, top, (float)(f.W * scale), (float)(f.H * scale)));
+                    if (ids[i] == "atlas")
+                    {
+                        int[] ob = f.OpaqueBounds();
+                        float head = top + (float)(ob[1] * scale);
+                        using (Bitmap bub = Bubble.Render("Owl fact!", FactLibrary.Owls[2], 1.0, true, -1))
+                            g.DrawImage(bub, (float)(xs[i] - bub.Width / 2), head - bub.Height - 2);
+                    }
                 }
-                using (Bitmap dock = Dock.RenderDock(art, new[] { "olly", "zorro", "quacky", "bruno" }, 1.0, null))
+                using (Bitmap dock = Dock.RenderDock(art, new[] { "olly", "zorro", "quacky", "bruno", "atlas" }, 1.0, null))
                     g.DrawImage(dock, w - dock.Width - 16, h - taskbar - dock.Height - 12);
                 bmp.Save(path, ImageFormat.Png);
             }

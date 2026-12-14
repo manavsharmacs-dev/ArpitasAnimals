@@ -70,6 +70,14 @@ namespace ArpitaCore
                 Accent = 0xFFC4C6DA, Stats = new[] { 1, 5, 1, 2, 5 },
                 Tags = new[] { "dog" }, Chases = new[] { "bird" }, DesktopScale = 2.4, WalkSpeed = 30, RunSpeed = 120,
             },
+            new PetInfo
+            {
+                Id = "atlas", Name = "Atlas", Species = "Bookish Owl",
+                Bio = "Calm, curious and well-read. Perches on your windows and always has a fun fact ready.",
+                Accent = 0xFFF6DFC2, Stats = new[] { 2, 3, 2, 5, 3 },
+                // "owl", not "bird": the dogs leave him alone (he's friends with everyone).
+                Tags = new[] { "owl", "flier" }, DesktopScale = 2.2, WalkSpeed = 26, RunSpeed = 240,
+            },
         };
 
         public static PetInfo Find(string id)

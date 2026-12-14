@@ -177,7 +177,9 @@
     { id: "olly",   w: 33, h: 43, n: 6, spf: 0.4,  scale: 2.0, delay: 0.00, ground: 39 },
     { id: "quacky", w: 16, h: 14, n: 6, spf: 0.35, scale: 4.0, delay: 0.12, ground: 13 },
     { id: "zorro",  w: 29, h: 24, n: 4, spf: 0.3,  scale: 2.0, delay: 0.24, ground: 23 },
-    { id: "bruno",  w: 48, h: 40, n: 4, spf: 0.3,  scale: 2.4, delay: 0.36, ground: 39 }
+    { id: "bruno",  w: 48, h: 40, n: 4, spf: 0.3,  scale: 2.4, delay: 0.36, ground: 39 },
+    // Atlas pops out last and lands on top of the open present.
+    { id: "atlas",  w: 26, h: 28, n: 4, spf: 0.45, scale: 2.2, delay: 0.55, ground: 27, onBox: true }
   ];
 
   var main = document.getElementById("main");
@@ -215,6 +217,9 @@
     var room = W / 2 - boxHalf - 8;
     var need = Math.max(sideWidth(left, 1), sideWidth(right, 1));
     if (need > room) fit = Math.max(0.35, (room - gap * 2) / (need - gap * 2));
+    // The box top, measured from the stage line: 16 of the present's 31 rows of height.
+    var boxTop = present.getBoundingClientRect().height * 16 / 31 || 120;
+    ANIMALS.forEach(function (a) { if (a.onBox) { a.landPx = 0; a.landY = boxTop; } else a.landY = 0; });
     [[left, -1], [right, 1]].forEach(function (side) {
       var x = boxHalf + gap;
       side[0].forEach(function (a) {
@@ -246,12 +251,12 @@
   }
   setInterval(function () { if (landed) frameTick(); }, 100);
 
-  function facing(a) { return a.landPx < 0 ? 1 : -1; }   // face toward the present, like in the app
+  function facing(a) { return a.onBox ? 1 : a.landPx < 0 ? 1 : -1; }   // face toward the present, like in the app
   function placeLanded() {
     if (!landed) return;
     ANIMALS.forEach(function (a, i) {
       els[i].style.opacity = 1;
-      els[i].style.transform = "translateX(" + a.landPx + "px) scaleX(" + facing(a) + ")";
+      els[i].style.transform = "translateX(" + a.landPx + "px) translateY(" + (-a.landY) + "px) scaleX(" + facing(a) + ")";
     });
   }
 
@@ -260,7 +265,7 @@
       var el = els[i], f = facing(a);
       var frames = [];
       for (var j = 0; j <= 10; j++) {
-        var p = j / 10, x = a.landPx * p, y = -(1 - Math.pow(2 * p - 1, 2)) * 230 - (1 - p) * 40;
+        var p = j / 10, x = a.landPx * p, y = -(1 - Math.pow(2 * p - 1, 2)) * 230 - (1 - p) * 40 - a.landY * p;
         frames.push({ opacity: p < 0.08 ? p / 0.08 : 1, transform: "translateX(" + x + "px) translateY(" + y + "px) scaleX(" + f + ") scale(" + (0.4 + 0.6 * Math.min(1, p * 2)) + ")" });
       }
       if (el.animate && !reduceMotion) {
@@ -268,7 +273,7 @@
         anim.onfinish = function () { anim.cancel(); el.style.opacity = 1; el.style.transform = frames[10].transform; };
       }
     });
-    setTimeout(function () { landed = true; placeLanded(); }, reduceMotion ? 0 : 1400);
+    setTimeout(function () { landed = true; placeLanded(); }, reduceMotion ? 0 : 1600);
   }
 
   // ---- Confetti (runs only while pieces are falling) ----

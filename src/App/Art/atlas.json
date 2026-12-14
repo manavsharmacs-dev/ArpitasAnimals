@@ -1,0 +1,60 @@
+{
+ "cellW": 60,
+ "cellH": 50,
+ "groundY": 48,
+ "anchorX": 29.5,
+ "anims": {
+  "idle": {
+   "frames": 4,
+   "seconds": 0.45
+  },
+  "blink": {
+   "frames": 3,
+   "seconds": 0.12
+  },
+  "sit": {
+   "frames": 2,
+   "seconds": 0.6
+  },
+  "sleep": {
+   "frames": 4,
+   "seconds": 0.7
+  },
+  "walk": {
+   "frames": 6,
+   "seconds": 0.13
+  },
+  "fly": {
+   "frames": 6,
+   "seconds": 0.09
+  },
+  "land": {
+   "frames": 4,
+   "seconds": 0.12
+  },
+  "hop": {
+   "frames": 4,
+   "seconds": 0.1
+  },
+  "tilt": {
+   "frames": 3,
+   "seconds": 0.25
+  },
+  "happy": {
+   "frames": 3,
+   "seconds": 0.2
+  },
+  "curious": {
+   "frames": 3,
+   "seconds": 0.25
+  },
+  "study": {
+   "frames": 4,
+   "seconds": 0.5
+  },
+  "talk": {
+   "frames": 4,
+   "seconds": 0.16
+  }
+ }
+}

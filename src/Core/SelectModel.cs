@@ -117,6 +117,20 @@ namespace ArpitaCore
             Changed?.Invoke();
         }
 
+        /// <summary>An animal's own setting (from its control panel), e.g. Atlas's fun-fact frequency.</summary>
+        public string PetSetting(string id, string key, string fallback)
+        {
+            var d = state.SettingsFor(id);
+            return d.TryGetValue(key, out object v) && v is string s ? s : fallback;
+        }
+
+        public void SetPetSetting(string id, string key, string value)
+        {
+            if (Roster.Find(id) == null) return;
+            state.SettingsFor(id)[key] = value;
+            Changed?.Invoke();
+        }
+
         /// <summary>The friendly explanation shown when she tries to bring out a sixth animal.</summary>
         public static string FullMessage =>
             "Only " + AppState.MaxOut + " animals can play at once. Put one away first!";

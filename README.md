@@ -2,7 +2,7 @@
 
 A gift for Arpita: a little Windows app full of desktop pets. Pick animals from a character-select screen and they come out to play along the taskbar.
 
-**The animals:** Olly the orangutan, Quacky the duck, and Zorro and Bruno the dogs. There's room for 15.
+**The animals:** Olly the orangutan, Quacky the duck, Zorro and Bruno the dogs, and Atlas the owl. There's room for 15.
 
 ## What it does
 
@@ -11,7 +11,16 @@ A gift for Arpita: a little Windows app full of desktop pets. Pick animals from 
 - **Favorites.** Heart any animal. Favorites sort first, and an "All / Favorites" filter shows just the hearted ones.
 - **Up to 5 animals out at once.** "Bring everyone out" picks favorites first.
 - **Little faces near the taskbar.** Each animal that's out gets a round face button. Click it to open that animal's controls: size, come here, hop, and its own features. The 🏠 button opens the main screen, and the whole row can be dragged anywhere.
-- **The animals react to each other.** The dogs chase Quacky, and Quacky flaps away.
+- **The animals react to each other.** The dogs chase Quacky, and Quacky flaps away. Atlas is friends with everyone and sometimes drops in next to them.
+- **Atlas the owl:**
+  - He perches on the tops of her windows and rides along when she drags one. He flies between windows and the taskbar.
+  - He reads his little book, naps, and tilts his head at her cursor.
+  - **Fun facts that never run out**, in a speech bubble (click it to close). The facts come from three places:
+    1. His own library of 200+ checked facts, which also works offline.
+    2. Wikipedia's "on this day", which changes every day of the year.
+    3. A free trivia service.
+  - Every fact is filtered so nothing is grim or political, and none is repeated. A few are kept queued so there's always one ready, even offline.
+  - She can choose how often facts appear (Off / Rarely / Sometimes / Often), and "Tell me a fun fact" works any time.
 - **Clicking an animal on the desktop.** Click to make it hop, double-click to open it, or right-click for a menu.
 - **Easy on older laptops:**
   - The app runs about 8 updates a second when nothing is moving, and 1 a second when no animals are out.
@@ -29,7 +38,8 @@ A gift for Arpita: a little Windows app full of desktop pets. Pick animals from 
 | `src/OllyCore/` | Olly's sprite and pose code, shared with the Olly app |
 | `src/QuackyArt/` | Quacky's pixel art, shared with the Quacky app |
 | `src/App/` | The Windows app: custom-drawn UI, desktop animal windows, dock, tray, startup |
-| `src/App/Art/` | Zorro and Bruno sprite strips (embedded in the exe) |
+| `src/App/Art/` | Zorro, Bruno and Atlas sprite strips (embedded in the exe) |
+| `tools/atlas_art.py` | Draws Atlas pixel by pixel. Run it after changing a colour or a pose |
 | `site/` | The gift website (GitHub Pages). The workflow adds the freshly built exe next to it |
 | `tests/` | Unit tests. Run them with `dotnet run --project tests/ArpitasAnimals.Tests.csproj` |
 

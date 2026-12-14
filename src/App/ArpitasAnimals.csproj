@@ -27,10 +27,11 @@
     <Compile Include="../Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
-    <!-- Dog art, embedded as ArpitasAnimals.Art.<dog>.json and ArpitasAnimals.Art.<dog>.<clip>.png -->
+    <!-- Dog and owl art, embedded as ArpitasAnimals.Art.<dog>.json and ArpitasAnimals.Art.<dog>.<clip>.png -->
     <EmbeddedResource Include="Art/*.json" LogicalName="ArpitasAnimals.Art.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Art/zorro/*.png" LogicalName="ArpitasAnimals.Art.zorro.%(Filename)%(Extension)" />
     <EmbeddedResource Include="Art/bruno/*.png" LogicalName="ArpitasAnimals.Art.bruno.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Art/atlas/*.png" LogicalName="ArpitasAnimals.Art.atlas.%(Filename)%(Extension)" />
   </ItemGroup>
   <ItemGroup>
     <Reference Include="System.Windows.Forms" />

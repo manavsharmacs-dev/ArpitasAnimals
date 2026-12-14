@@ -15,9 +15,21 @@ namespace ArpitaCore
         public double Now;
         /// <summary>All animals out right now (including the one being updated).</summary>
         public IReadOnlyList<DesktopPet> Pets = new DesktopPet[0];
+        /// <summary>Window tops a flier can perch on (only gathered while one is out).</summary>
+        public IReadOnlyList<Surface> Perches = new Surface[0];
     }
 
-    public enum PetActivity { Arriving, Idle, Walking, Sitting, Sleeping, Chasing, Fleeing, Coming, Leaving }
+    public enum PetActivity { Arriving, Idle, Walking, Sitting, Sleeping, Chasing, Fleeing, Coming, Leaving, Flying, Studying }
+
+    /// <summary>The visible top edge of an app window, where a flier can perch (points, y up).
+    /// One window can give several pieces when other windows cover parts of its edge.</summary>
+    public sealed class Surface
+    {
+        public long Id;          // the window
+        public double Left;      // the window's left edge (to ride along when it moves)
+        public double X1, X2;    // the uncovered stretch of the edge
+        public double Y;
+    }
 
     /// <summary>
     /// An animal out on the desktop. The platform owns the list of these, ticks them, and
