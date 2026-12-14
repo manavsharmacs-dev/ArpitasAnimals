@@ -116,11 +116,11 @@
 
 <main id="main">
   <h1 id="title">A gift for Arpita</h1>
-  <div class="from" id="from">from Manny</div>
+  <div class="from" id="from">from Manav</div>
 
   <div class="card" id="card" aria-live="polite">
-    <p class="message">Great job finishing your finals. For doing so, I'm so proud of you, and thus, here's a gift for you.</p>
-    <div class="sig">Love, Manny<svg viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="#620C18" d="M1 0h2v1H1zM4 0h2v1H4zM0 1h1v2H0zM6 1h1v2H6zM3 1h1v1H3zM1 3h1v1H1zM5 3h1v1H5zM2 4h1v1H2zM4 4h1v1H4zM3 5h1v1H3z"/><path fill="#D6283A" d="M1 1h2v2H1zM4 1h2v2H4zM3 2h1v2H3zM2 3h1v1H2zM4 3h1v1H4z"/><path fill="#fff" d="M1 1h1v1H1z"/></svg></div>
+    <p class="message">HI BABY! Here's one of my Christmas gifts for you</p>
+    <div class="sig">Love, Manav<svg viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="#620C18" d="M1 0h2v1H1zM4 0h2v1H4zM0 1h1v2H0zM6 1h1v2H6zM3 1h1v1H3zM1 3h1v1H1zM5 3h1v1H5zM2 4h1v1H2zM4 4h1v1H4zM3 5h1v1H3z"/><path fill="#D6283A" d="M1 1h2v2H1zM4 1h2v2H4zM3 2h1v2H3zM2 3h1v1H2zM4 3h1v1H4z"/><path fill="#fff" d="M1 1h1v1H1z"/></svg></div>
     <a class="download" id="download" href="ArpitasAnimals.exe" download="ArpitasAnimals.exe">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>
       Download your animals
@@ -179,7 +179,10 @@
     { id: "zorro",  w: 29, h: 24, n: 4, spf: 0.3,  scale: 2.0, delay: 0.24, ground: 23 },
     { id: "bruno",  w: 48, h: 40, n: 4, spf: 0.3,  scale: 2.4, delay: 0.36, ground: 39 },
     // Atlas pops out last and lands on top of the open present.
-    { id: "atlas",  w: 26, h: 28, n: 4, spf: 0.45, scale: 2.2, delay: 0.55, ground: 27, onBox: true }
+    { id: "atlas",  w: 26, h: 28, n: 4, spf: 0.45, scale: 2.2, delay: 0.55, ground: 27, onBox: true },
+    { id: "pebble", w: 60, h: 50, n: 4, spf: 0.3,  scale: 1.2, delay: 0.68, ground: 47 },
+    { id: "pudding",w: 60, h: 50, n: 4, spf: 0.35, scale: 1.2, delay: 0.81, ground: 47 },
+    { id: "tater",  w: 60, h: 50, n: 4, spf: 0.4,  scale: 1.2, delay: 0.94, ground: 47 }
   ];
 
   var main = document.getElementById("main");
@@ -212,7 +215,7 @@
     function sideWidth(ids, f) {
       return ids.reduce(function (sum, a) { return sum + a.w * a.scale * k() * f + gap; }, 0);
     }
-    var left = [ANIMALS[1], ANIMALS[0]], right = [ANIMALS[2], ANIMALS[3]];   // nearest first
+    var left = [ANIMALS[1], ANIMALS[0], ANIMALS[5], ANIMALS[7]], right = [ANIMALS[2], ANIMALS[3], ANIMALS[6]];   // nearest first
     fit = 1;
     var room = W / 2 - boxHalf - 8;
     var need = Math.max(sideWidth(left, 1), sideWidth(right, 1));
