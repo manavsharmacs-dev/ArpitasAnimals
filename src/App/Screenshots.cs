@@ -104,6 +104,16 @@ namespace ArpitaApp
                 Shot(new MainUi(noModel, art), 0.1, Path.Combine(dir, "17-noodle.png"));
                 Shot(new MainUi(noModel, art, "noodle"), 0.1, Path.Combine(dir, "18-noodle-controls.png"));
                 art.SkinOf = id => "default";
+
+                // Mochi, wearing her Tuxedo skin
+                var moState = new AppState { Selected = "mochi" };
+                moState.Out.Add("mochi");
+                moState.SettingsFor("mochi")[Panels.SkinSetting] = "Tuxedo";
+                art.SkinOf = id => Panels.SkinOf(moState, id);
+                var moModel = new SelectModel(moState);
+                Shot(new MainUi(moModel, art), 0.1, Path.Combine(dir, "19-mochi.png"));
+                Shot(new MainUi(moModel, art, "mochi"), 0.1, Path.Combine(dir, "20-mochi-controls.png"));
+                art.SkinOf = id => "default";
             }
         }
 

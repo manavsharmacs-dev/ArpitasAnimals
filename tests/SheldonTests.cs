@@ -64,7 +64,7 @@ namespace ArpitaTests
             Assert.True(atlas.Graph == null, "Atlas must keep AtlasPet");
             Assert.Equal(4, atlas.Skins.Count);
             Assert.True(Panels.For(Roster.Find("atlas")).Any(i => i.Key == Panels.SkinSetting));
-            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle", string.Join(",", Roster.All.Select(p => p.Id)));
+            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle,mochi", string.Join(",", Roster.All.Select(p => p.Id)));
         }
     }
 

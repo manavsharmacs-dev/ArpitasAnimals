@@ -37,7 +37,8 @@ Each new animal is drawn by its own `tools/<id>_art.py`, using `tools/pixelkit.p
 | 03 | Bubbles (dolphin) | Done. Shared aquatic controller with safe waterline, swimming bob, bounded leap/flip arcs, dive/surface movement, splash frames, four skins, panel actions and screenshot coverage. |
 | 04 | Bandit (raccoon) | Done. Shared screen-edge climb controller, scurry/wander behavior, drawn-only box/apple props, four skins, panel actions and screenshot coverage. |
 | 05 | Noodle (ball python) | Done. Ground slither controller, constant-length body, no-blink behavior, four skins, tongue/raise-head/coil actions and screenshot coverage. |
-| 06–11 | Mochi, Gilly, Sprout, Pebble, Pudding, Tater | Not started. Mochi and Tater can use the ground controller as-is. Gilly and Pudding reuse the aquatic one. Sprout needs hop. Pebble needs slide. |
+| 06 | Mochi (cat) | Done. Shared ground graph plus pounce hop arc, tabby/tuxedo/orange/void skins, panel actions and screenshot coverage. |
+| 07–11 | Gilly, Sprout, Pebble, Pudding, Tater | Not started. Tater can use the ground controller as-is. Gilly and Pudding reuse the aquatic one. Sprout needs hop. Pebble needs slide. |
 
 ## Known gaps / fine-tuning later
 - Sheldon: the head could be a little bigger (chibi), and peek → hidden snaps rather than easing. "Come here" while he's hidden makes him walk immediately, without emerging first.

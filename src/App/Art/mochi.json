@@ -1,0 +1,100 @@
+{
+ "cellW": 60,
+ "cellH": 50,
+ "groundY": 48,
+ "anchorX": 30.5,
+ "anims": {
+  "idle": {
+   "frames": 4,
+   "seconds": 0.18,
+   "loop": true
+  },
+  "sleep": {
+   "frames": 4,
+   "seconds": 0.25,
+   "loop": true
+  },
+  "happy": {
+   "frames": 6,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "curious": {
+   "frames": 4,
+   "seconds": 0.15,
+   "loop": false
+  },
+  "startled": {
+   "frames": 4,
+   "seconds": 0.1,
+   "loop": false
+  },
+  "pet_reaction": {
+   "frames": 4,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "blink": {
+   "frames": 3,
+   "seconds": 0.09,
+   "loop": false
+  },
+  "walk": {
+   "frames": 8,
+   "seconds": 0.1,
+   "loop": true
+  },
+  "run": {
+   "frames": 8,
+   "seconds": 0.075,
+   "loop": false
+  },
+  "sit": {
+   "frames": 4,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "loaf": {
+   "frames": 4,
+   "seconds": 0.15,
+   "loop": false
+  },
+  "stretch": {
+   "frames": 6,
+   "seconds": 0.13,
+   "loop": false
+  },
+  "swipe": {
+   "frames": 4,
+   "seconds": 0.09,
+   "loop": false
+  },
+  "pounce": {
+   "frames": 6,
+   "seconds": 0.09,
+   "loop": false
+  }
+ },
+ "palettes": {
+  "default": {},
+  "tuxedo": {
+   "#9a8d8d": "#3F3A43",
+   "#c8baba": "#F2EFF0",
+   "#6e5b62": "#24212A",
+   "#f3e1c3": "#FFF9E8"
+  },
+  "orange_tabby": {
+   "#9a8d8d": "#C77B49",
+   "#c8baba": "#E4A56B",
+   "#6e5b62": "#8A4D32",
+   "#5b4650": "#7B452F"
+  },
+  "void": {
+   "#9a8d8d": "#302D3D",
+   "#c8baba": "#4B465B",
+   "#6e5b62": "#211E2C",
+   "#f3e1c3": "#AFA6C2",
+   "#211822": "#D6B85A"
+  }
+ }
+}

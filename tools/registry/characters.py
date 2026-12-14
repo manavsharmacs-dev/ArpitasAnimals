@@ -197,6 +197,33 @@ EXTENSIONS = {
             },
         },
     },
+    "mochi": {
+        "implemented": True,
+        "app": {
+            "species": "Sassy Cat", "bio": "A soft tabby cat who loafs, stretches and pounces at an imaginary yarn ball.",
+            "accent": "FFB28D82", "stats": [3, 5, 3, 3, 3], "tags": ["cat"],
+            "scale": 2.0, "walk_speed": 34, "run_speed": 85, "call_hint": "Pads over to you",
+        },
+        "actions": [
+            {"key": "pounce", "label": "Pounce!", "hint": "Yarn ball!"},
+            {"key": "stretch", "label": "Stretch", "hint": "Long cat"},
+            {"key": "swipe", "label": "Tiny paw swipe", "hint": "Boop"},
+        ],
+        "graph": {
+            "start": "idle",
+            "nodes": {
+                "idle": {"clip": "idle", "secs": [3, 8], "blink": True, "next": {"walk": 24, "sleep": 12, "loaf": 18, "stretch": 10, "pounce": 8, "idle": 28}},
+                "walk": {"clip": "walk", "secs": [4, 10], "move": "wander", "next": {"idle": 1}},
+                "sleep": {"clip": "sleep", "secs": [15, 35], "next": {"idle": 1}},
+                "loaf": {"clip": "loaf", "secs": [5, 14], "next": {"idle": 1}},
+                "stretch": {"clip": "stretch", "once": True, "next": {"idle": 1}},
+                "swipe": {"clip": "swipe", "once": True, "next": {"idle": 1}},
+                "pounce": {"clip": "pounce", "once": True, "move": "hop", "next": {"idle": 1}},
+                "happy": {"clip": "happy", "once": True, "next": {"idle": 1}},
+            },
+            "events": {"click": {"*": "happy"}, "startled": {"*": "pounce"}},
+        },
+    },
     "sheldon": {
         "implemented": True,
         "app": {

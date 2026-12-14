@@ -110,7 +110,7 @@ namespace ArpitaCore
             left = secs > 0 ? secs : n.Once ? clipLen : Rng.Range(n.MinSecs, Math.Max(n.MinSecs, n.MaxSecs));
             if (n.Move != "wander" && IsAquaticMove(n.Move) && !keepTarget) targetX = double.NaN;
             if (n.Move == "wander" && !keepTarget) targetX = double.NaN;
-            if (n.Move == "climb" && !keepTarget && !wasClimbing) { targetX = double.NaN; targetY = double.NaN; }
+            if ((n.Move == "climb" || n.Move == "hop") && !keepTarget && !wasClimbing) { targetX = double.NaN; targetY = double.NaN; }
             nextBlink = Rng.Range(2.5, 6);
         }
 
@@ -226,6 +226,15 @@ namespace ArpitaCore
                     Pos = new Vec(Pos.X, Math.Min(targetY, Pos.Y + climbSpeed * dt));
                 }
                 if (left <= 0) Advance();
+            }
+            else if (!aquatic && node.Move == "hop")
+            {
+                if (double.IsNaN(targetX)) targetX = MathUtil.Clamp(Pos.X + Rng.Range(-120, 120), minX, maxX);
+                motionT += dt;
+                double k = Math.Min(1, motionT / Math.Max(0.35, clipLen));
+                motionLift = 4 * k * (1 - k) * 22;
+                Step(targetX, Info.RunSpeed * 0.55, dt);
+                if (k >= 1 || left <= 0) { targetX = double.NaN; Advance(); }
             }
             else if (node.Move == "wander")
             {

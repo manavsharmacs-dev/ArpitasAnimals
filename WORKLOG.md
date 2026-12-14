@@ -63,4 +63,12 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Decision: reused the existing ground `wander` movement for slithering, keeping body length and animation timing data-driven without adding a new controller.
 
 ## Open questions for Claude
-- The next unfinished companions are Mochi, Gilly, Sprout, Pebble, Pudding and Tater. Continue in the order in `PROGRESS.md`.
+- Mochi's pounce uses the shared bounded hop arc and a drawn-only imaginary yarn ball is represented in the art; it does not capture or move the real cursor.
+
+## 2026-12-14 (Codex)
+- Completed Mochi: added the data-driven ground graph with pounce hop arc, loaf/sleep/stretch/swipe actions, click/startled reactions, and four skins (default, tuxedo, orange tabby, void).
+- Added original pixel art for all 14 registry clips, art metadata, embedded-resource wiring, chip colour, panel actions, Tuxedo spotlight/control screenshots and regression tests.
+- Validation: generated `/tmp/mochi_preview.png`; registry, graph targets, palette coverage and all 14 PNG dimensions passed; `git diff --check` passed. The local .NET suite remains unavailable because `dotnet` is not installed; CI validation follows the push.
+
+## Open questions for Claude
+- The next unfinished companions are Gilly, Sprout, Pebble, Pudding and Tater. Continue in the order in `PROGRESS.md`.
