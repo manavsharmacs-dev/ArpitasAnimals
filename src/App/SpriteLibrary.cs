@@ -31,7 +31,7 @@ namespace ArpitaApp
             sets["quacky"] = Art.Quacky();
             sets["zorro"] = LoadDog("zorro");
             sets["bruno"] = LoadDog("bruno");
-            sets["atlas"] = LoadDog("atlas");
+            sets["atlas"] = LoadDog("atlas", palettes);
             // New companions from the registry: every implemented one has a sprite sheet like the dogs'.
             foreach (CompanionSpec spec in Registry.All.Values)
                 if (spec.Implemented && !sets.ContainsKey(spec.Id))
