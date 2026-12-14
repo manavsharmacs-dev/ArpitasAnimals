@@ -224,6 +224,35 @@ EXTENSIONS = {
             "events": {"click": {"*": "happy"}, "startled": {"*": "pounce"}},
         },
     },
+    "gilly": {
+        "implemented": True,
+        "app": {
+            "species": "Cheerful Axolotl",
+            "bio": "A pastel axolotl who paddles, wiggles her feathery gills and blows tiny bubbles.",
+            "accent": "FFF0A6B8", "stats": [4, 4, 3, 5, 3], "tags": ["axolotl", "aquatic"],
+            "scale": 2.0, "walk_speed": 26, "run_speed": 62, "call_hint": "Paddles over to you",
+        },
+        "actions": [
+            {"key": "gill_wiggle", "label": "Wiggle her gills", "hint": "Fluffy little fans"},
+            {"key": "bubble", "label": "Blow bubbles", "hint": "Pop!"},
+            {"key": "float", "label": "Float peacefully", "hint": "A calm little drift"},
+        ],
+        "graph": {
+            "start": "swim",
+            "nodes": {
+                "swim":       {"clip": "swim", "secs": [5, 12], "move": "swim",
+                               "next": {"float": 14, "gill_wiggle": 12, "bubble": 10, "rest": 10, "happy": 8, "swim": 46}},
+                "float":      {"clip": "float", "secs": [4, 9], "move": "surface", "next": {"swim": 1}},
+                "gill_wiggle": {"clip": "gill_wiggle", "once": True, "next": {"swim": 1}},
+                "rest":       {"clip": "rest", "secs": [8, 18], "next": {"swim": 1}},
+                "bubble":     {"clip": "bubble", "once": True, "next": {"swim": 1}},
+                "happy":      {"clip": "happy", "once": True, "next": {"swim": 1}},
+                "curious":    {"clip": "curious", "once": True, "next": {"swim": 1}},
+                "startled":   {"clip": "startled", "once": True, "move": "dive", "next": {"swim": 1}},
+            },
+            "events": {"click": {"*": "happy"}, "startled": {"*": "startled"}},
+        },
+    },
     "sheldon": {
         "implemented": True,
         "app": {

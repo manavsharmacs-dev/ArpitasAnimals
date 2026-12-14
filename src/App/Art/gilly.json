@@ -1,0 +1,89 @@
+{
+ "cellW": 60,
+ "cellH": 50,
+ "groundY": 48,
+ "anchorX": 30.5,
+ "anims": {
+  "idle": {
+   "frames": 4,
+   "seconds": 0.18,
+   "loop": true
+  },
+  "sleep": {
+   "frames": 4,
+   "seconds": 0.25,
+   "loop": true
+  },
+  "happy": {
+   "frames": 6,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "curious": {
+   "frames": 4,
+   "seconds": 0.15,
+   "loop": false
+  },
+  "startled": {
+   "frames": 4,
+   "seconds": 0.1,
+   "loop": false
+  },
+  "pet_reaction": {
+   "frames": 4,
+   "seconds": 0.12,
+   "loop": false
+  },
+  "blink": {
+   "frames": 3,
+   "seconds": 0.09,
+   "loop": false
+  },
+  "swim": {
+   "frames": 8,
+   "seconds": 0.12,
+   "loop": true
+  },
+  "float": {
+   "frames": 4,
+   "seconds": 0.18,
+   "loop": true
+  },
+  "gill_wiggle": {
+   "frames": 4,
+   "seconds": 0.15,
+   "loop": false
+  },
+  "rest": {
+   "frames": 4,
+   "seconds": 0.18,
+   "loop": true
+  },
+  "bubble": {
+   "frames": 6,
+   "seconds": 0.12,
+   "loop": false
+  }
+ },
+ "palettes": {
+  "default": {},
+  "golden": {
+   "#f0a6b8": "#F2C85B",
+   "#ffd4df": "#FFF0A5",
+   "#c76d91": "#C38B2D",
+   "#fff0d5": "#FFF4D0"
+  },
+  "wild_type": {
+   "#f0a6b8": "#8C9B62",
+   "#ffd4df": "#C8D19A",
+   "#c76d91": "#55633D",
+   "#fff0d5": "#E8E1BC"
+  },
+  "melanoid": {
+   "#f0a6b8": "#4F4B5B",
+   "#ffd4df": "#858093",
+   "#c76d91": "#302D3A",
+   "#fff0d5": "#D6D2C8"
+  }
+ }
+}

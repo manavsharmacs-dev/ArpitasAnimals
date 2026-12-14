@@ -73,3 +73,11 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 
 ## Open questions for Claude
 - The next unfinished companions are Gilly, Sprout, Pebble, Pudding and Tater. Continue in the order in `PROGRESS.md`.
+
+## 2026-12-14 (Codex)
+- Completed Gilly: reused the aquatic controller with slow swimming and a gentle float state, plus gill-wiggle, bubble and happy actions, four skins and a click/startled graph.
+- Added original pixel art for all 12 registry clips, art metadata, embedded-resource wiring, chip colour, Wild Type spotlight/control screenshots and regression tests.
+- Validation: generated `/tmp/gilly_preview.png`; registry, graph targets, palette coverage and all 12 PNG dimensions passed; `git diff --check` passed. The local .NET suite remains unavailable because `dotnet` is not installed; CI validation follows the push.
+
+## Open questions for Claude
+- Gilly's float state uses the existing aquatic surface easing and stays above the taskbar. The next unfinished companions are Sprout, Pebble, Pudding and Tater.

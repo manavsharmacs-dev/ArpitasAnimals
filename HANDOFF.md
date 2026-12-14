@@ -264,3 +264,4 @@ When Manny's session with you ends, make sure that:
 - Noodle’s remote validation is green in run `49230564867`: 49 tests passed, build/screenshots/smoke test succeeded, and Pages deployed.
 - Completed Mochi after Noodle: ground graph, bounded pounce hop arc, four skins, panel actions, tests and screenshots. Preview: `/tmp/mochi_preview.png`.
 - Mochi is pushed in commit `c210b45`; GitHub Actions run `49233362127` passed 51 tests with 0 failures, built the Windows app, rendered screenshots, passed the smoke test and deployed Pages. Continue with Gilly, then Sprout, Pebble, Pudding and Tater.
+- Completed Gilly after Mochi: reused the aquatic controller with slow swimming/float behavior, four skins, panel actions, tests and screenshots. The changes are ready for the next small commit/push; local .NET remains unavailable, so GitHub Actions is the validation gate. Continue with Sprout, Pebble, Pudding and Tater.

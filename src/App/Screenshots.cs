@@ -114,6 +114,16 @@ namespace ArpitaApp
                 Shot(new MainUi(moModel, art), 0.1, Path.Combine(dir, "19-mochi.png"));
                 Shot(new MainUi(moModel, art, "mochi"), 0.1, Path.Combine(dir, "20-mochi-controls.png"));
                 art.SkinOf = id => "default";
+
+                // Gilly, wearing her Wild Type skin
+                var giState = new AppState { Selected = "gilly" };
+                giState.Out.Add("gilly");
+                giState.SettingsFor("gilly")[Panels.SkinSetting] = "Wild Type";
+                art.SkinOf = id => Panels.SkinOf(giState, id);
+                var giModel = new SelectModel(giState);
+                Shot(new MainUi(giModel, art), 0.1, Path.Combine(dir, "21-gilly.png"));
+                Shot(new MainUi(giModel, art, "gilly"), 0.1, Path.Combine(dir, "22-gilly-controls.png"));
+                art.SkinOf = id => "default";
             }
         }
 
