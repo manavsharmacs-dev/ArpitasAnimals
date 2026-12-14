@@ -38,6 +38,7 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Added Bubbles panel actions, lavender spotlight/control screenshots, shared aquatic movement tests, and README/progress updates.
 - Files touched: `tools/registry/characters.py`, `src/Registry/characters.json`, `tools/bubbles_art.py`, `src/App/Art/bubbles.json`, `src/App/Art/bubbles/*.png`, `src/Core/GraphPet.cs`, `src/App/ArpitasAnimals.csproj`, `src/App/MainUi.cs`, `src/App/Screenshots.cs`, `tests/BubblesTests.cs`, `README.md`, `PROGRESS.md`.
 - Validation: Bubbles art generator wrote 13 clips and `/tmp/bubbles_preview.png`; preview inspected. Standard-library registry/art checks passed for all 13 PNG dimensions and four palettes. `git diff --check` passed. The .NET test suite remains unrun because `dotnet` is not installed locally; CI must confirm the C# compile and tests.
+- Remote validation: GitHub Actions run `49228066846` passed with 45 tests, 0 failures, the .NET Framework build, UI screenshots, 20-second four-animal smoke test, and GitHub Pages deployment.
 - The existing dev-only Pillow dependency was installed into `/tmp/arpitasanimals-pydeps`; no runtime dependency was added to the application.
 
 ## Open questions for Claude

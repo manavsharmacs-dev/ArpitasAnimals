@@ -253,5 +253,6 @@ When Manny's session with you ends, make sure that:
 - Added source/art validation with standard-library checks. Pillow is unavailable, so `atlas_art.py --preview` was not run; the existing Atlas idle strip was inspected directly.
 - The registry was regenerated after the Bubbles source extension was added; unrelated companion flags were kept unchanged.
 - Completed Bubbles: shared aquatic controller, virtual waterline above the taskbar, bounded leap/flip/dive/surface movement, splash/ripple visuals, four skins, tests, and screenshots. The preview was generated at `/tmp/bubbles_preview.png` and inspected.
-- The .NET suite still needs CI validation because `dotnet` is not installed locally. Pillow was installed only into `/tmp/arpitasanimals-pydeps` for the existing art generator; it was not added to the app.
+- The local .NET suite remains unavailable because `dotnet` is not installed locally. Pillow was installed only into `/tmp/arpitasanimals-pydeps` for the existing art generator; it was not added to the app.
+- Remote validation is now complete: GitHub Actions run `49228066846` passed 45 tests with 0 failures, built the .NET Framework app, rendered screenshots, passed the 20-second smoke test, and deployed GitHub Pages.
 - Next unfinished implementation: Bandit, which needs the shared climb controller and simulated rummage props. Review the Sheldon-approval note in `PROGRESS.md` before proceeding if the project owner still wants that gate.
