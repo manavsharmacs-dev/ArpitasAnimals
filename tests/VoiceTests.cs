@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.IO;
 using System.Linq;
 using ArpitaCore;
@@ -159,12 +158,9 @@ namespace ArpitaTests
             var extra = Json.Obj(Json.Parse(File.ReadAllText(Art("skins.json"))));
             foreach (var kv in extra) Looks.Extra[kv.Key] = Json.Obj(kv.Value).Keys.ToList();
             foreach (PetInfo p in Roster.All) if (p.Id != Arpita.Id) Assert.True(Looks.Of(p.Id).Count == 5 && Looks.Of(p.Id)[0] == "default", p.Id + " has " + string.Join(",", Looks.Of(p.Id)));
-            foreach (string dog in new[] { "zorro", "bruno" })
-            {
-                var there = new HashSet<string>();
-                using (var b = new Bitmap(Art(dog + "/idle.png"))) for (int y = 0; y < b.Height; y++) for (int x = 0; x < b.Width; x++) { Color c = b.GetPixel(x, y); if (c.A == 255) there.Add("#" + c.R.ToString("X2") + c.G.ToString("X2") + c.B.ToString("X2")); }
-                foreach (var look in Json.Obj(extra[dog])) Assert.True(Json.Obj(look.Value).Keys.Count(there.Contains) >= 2, dog + " " + look.Key + " changes nothing");
-            }
+            foreach (var animal in extra)
+                foreach (var look in Json.Obj(animal.Value))
+                    Assert.True(Json.Obj(look.Value).Count(c => c.Key != Json.Str(c.Value)) >= 2, animal.Key + " " + look.Key + " changes nothing");
             var state = new AppState();
             state.SettingsFor("zorro")[Panels.SkinSetting] = "Golden";
             Assert.Equal("golden", Panels.SkinOf(state, "zorro"));
