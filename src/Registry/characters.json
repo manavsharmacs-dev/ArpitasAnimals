@@ -222,7 +222,7 @@
    "tags": [
     "turtle"
    ],
-   "scale": 2.0,
+   "scale": 1.5,
    "walk_speed": 12,
    "run_speed": 45,
    "call_hint": "Walks over... very slowly"
@@ -704,7 +704,7 @@
     "raccoon",
     "climber"
    ],
-   "scale": 2.0,
+   "scale": 1.5,
    "walk_speed": 46,
    "run_speed": 110,
    "call_hint": "Scurries over to you"
@@ -954,7 +954,7 @@
     "snake",
     "gentle"
    ],
-   "scale": 1.9,
+   "scale": 1.5,
    "walk_speed": 18,
    "run_speed": 42,
    "call_hint": "Slithers over slowly"
@@ -1190,7 +1190,7 @@
    "tags": [
     "cat"
    ],
-   "scale": 2.0,
+   "scale": 1.5,
    "walk_speed": 34,
    "run_speed": 85,
    "call_hint": "Pads over to you"
@@ -1414,7 +1414,7 @@
     "axolotl",
     "aquatic"
    ],
-   "scale": 2.0,
+   "scale": 1.5,
    "walk_speed": 26,
    "run_speed": 62,
    "call_hint": "Paddles over to you"
@@ -1640,7 +1640,7 @@
     "frog",
     "hoppy"
    ],
-   "scale": 2.0,
+   "scale": 1.5,
    "walk_speed": 24,
    "run_speed": 68,
    "call_hint": "Hops over to you"
@@ -1870,7 +1870,7 @@
     "penguin",
     "slide"
    ],
-   "scale": 2.0,
+   "scale": 1.5,
    "walk_speed": 22,
    "run_speed": 72,
    "call_hint": "Waddles over to you"
@@ -2108,7 +2108,7 @@
    "tags": [
     "seal"
    ],
-   "scale": 2,
+   "scale": 1.5,
    "walk_speed": 24,
    "run_speed": 65,
    "call_hint": "Scoots over to you"
@@ -2335,7 +2335,7 @@
    "tags": [
     "capybara"
    ],
-   "scale": 2,
+   "scale": 1.5,
    "walk_speed": 15,
    "run_speed": 48,
    "call_hint": "Waddles over slowly"

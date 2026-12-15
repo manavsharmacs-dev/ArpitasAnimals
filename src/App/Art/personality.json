@@ -1,0 +1,913 @@
+{
+ "about": "What the animals say. Edit any line, or add more; keep them under about 70 letters. 'chatty' is how often each one talks (0 to 1), 'friend' is who they like to visit. 'talks' are little conversations that happen when everyone in them is out. 'tricks' are the extra buttons: 'lines' says one, 'steps' says them in order ([text, seconds]), 'minutes' is a timer with 'start', 'end' and 'stop' lines. {christmas} becomes the days left.",
+ "animals": {
+  "olly": {
+   "friend": "quacky",
+   "chatty": 0.8,
+   "hello": [
+    "Ook! Arpita's here!",
+    "*happy orangutan noises*"
+   ],
+   "idle": [
+    "Is that cursor anybody's?",
+    "*scratches thoughtfully*",
+    "I could climb that window.",
+    "Do you have a banana? Asking for me.",
+    "I've decided to do nothing today.",
+    "My arms are longer than your to-do list."
+   ],
+   "click": [
+    "Hehe!",
+    "Ook!",
+    "Again!"
+   ],
+   "night": [
+    "*big yawn* Hammock time.",
+    "Night night, Arpita."
+   ],
+   "morning": [
+    "Morning! What's for breakfast? Banana?"
+   ],
+   "snow": [
+    "Cold! Cold cold cold!",
+    "Is this... shredded coconut?"
+   ],
+   "treat": [
+    "BANANA.",
+    "Best day ever.",
+    "*chews loudly*"
+   ]
+  },
+  "quacky": {
+   "friend": "olly",
+   "chatty": 0.9,
+   "hello": [
+    "Quack! Hi Arpita!",
+    "I flew all the way to the corner of your screen."
+   ],
+   "idle": [
+    "Quack. (That means you're doing great.)",
+    "Have you had water today? I'm standing in some.",
+    "Proud of you. Quack.",
+    "One thing at a time, Arpita.",
+    "You've got this. I've got bread."
+   ],
+   "click": [
+    "Quack!",
+    "Quack quack!",
+    "*happy waddle*"
+   ],
+   "night": [
+    "Rest up, Arpita. Tomorrow's yours too.",
+    "*tucks beak under wing*"
+   ],
+   "morning": [
+    "Good morning sunshine! Quack!"
+   ],
+   "snow": [
+    "I'm wearing a down jacket. Always."
+   ],
+   "treat": [
+    "Quaaaack! Delicious.",
+    "Crumbs are a love language."
+   ]
+  },
+  "atlas": {
+   "friend": "sheldon",
+   "chatty": 0.4,
+   "hello": [
+    "Good to see you, Arpita."
+   ],
+   "idle": [
+    "Hoo hoo... just thinking.",
+    "I've read that one.",
+    "Small steps count as steps."
+   ],
+   "click": [
+    "Hoo?",
+    "Hm? Oh! Hello."
+   ],
+   "night": [
+    "Ah. My time to shine.",
+    "Nighttime is the best reading time."
+   ],
+   "morning": [
+    "Is it... morning? Already?"
+   ],
+   "snow": [
+    "Every flake has six sides. Every one!"
+   ],
+   "treat": [
+    "Most kind of you.",
+    "A scholarly snack."
+   ]
+  },
+  "sheldon": {
+   "friend": "atlas",
+   "chatty": 0.4,
+   "hello": [
+    "Oh... hello... Arpita."
+   ],
+   "idle": [
+    "No rush.",
+    "I'll get there.",
+    "I'm moving. Watch closely.",
+    "Slow is a kind of fast.",
+    "Home is where the shell is."
+   ],
+   "click": [
+    "Oh... hi...",
+    "*peeks out*"
+   ],
+   "night": [
+    "I've been ready for bed since noon."
+   ],
+   "morning": [
+    "Morning? Five... more... hours."
+   ],
+   "snow": [
+    "Nope. *goes inside*"
+   ],
+   "treat": [
+    "Mmm... lettuce... worth the walk.",
+    "*nibbles... slowly*"
+   ]
+  },
+  "bubbles": {
+   "friend": "clover",
+   "chatty": 0.9,
+   "hello": [
+    "ARPITA! The water's perfect!",
+    "*splash* Hi hi hi!"
+   ],
+   "idle": [
+    "Watch this! Are you watching?",
+    "Arpa! Race you!",
+    "I did a flip. Did you see my flip?",
+    "This is my good side. They're both my good side."
+   ],
+   "click": [
+    "Eee-eee!",
+    "*happy clicks*",
+    "Boop!"
+   ],
+   "night": [
+    "Half of my brain is asleep. True story."
+   ],
+   "morning": [
+    "Morning swim! Who's in?"
+   ],
+   "snow": [
+    "Ha! I'm already wet!"
+   ],
+   "treat": [
+    "FISH! Thank you!",
+    "*catches it perfectly*"
+   ]
+  },
+  "clover": {
+   "friend": "bubbles",
+   "chatty": 0.8,
+   "hello": [
+    "Moo! Hi Arpita!",
+    "I'm a swimming cow. Don't question it."
+   ],
+   "idle": [
+    "Moo.",
+    "Did anyone else see that UFO?",
+    "Manav! Wait for me!",
+    "I float. It's a gift.",
+    "The grass is greener on the island."
+   ],
+   "click": [
+    "Moo!",
+    "*pleased moo*"
+   ],
+   "night": [
+    "Counting sheep is rude when you know some.",
+    "Moo... zzz."
+   ],
+   "morning": [
+    "Moo-rning!"
+   ],
+   "snow": [
+    "Is this what ice cream comes from?"
+   ],
+   "treat": [
+    "Nom. Moo. Nom.",
+    "Grass-fed and proud."
+   ]
+  },
+  "bandit": {
+   "friend": "noodle",
+   "chatty": 0.8,
+   "hello": [
+    "You didn't see me come in.",
+    "Psst. Hey Arpita."
+   ],
+   "idle": [
+    "What's in your Downloads folder? No reason.",
+    "I'm not a thief. I'm a collector.",
+    "*innocent whistling*",
+    "One person's trash is my everything.",
+    "Is anyone using that icon?"
+   ],
+   "click": [
+    "It wasn't me!",
+    "Hands! I have hands!"
+   ],
+   "night": [
+    "My shift starts now."
+   ],
+   "morning": [
+    "Ugh. Who turned the sun on?"
+   ],
+   "snow": [
+    "Footprints. That's evidence. Bad."
+   ],
+   "treat": [
+    "Finders keepers!",
+    "Five star trash. Amazing."
+   ]
+  },
+  "noodle": {
+   "friend": "bandit",
+   "chatty": 0.5,
+   "hello": [
+    "Ssso nice to sssee you, Arpita."
+   ],
+   "idle": [
+    "I'm all tail. Think about it.",
+    "Ssssh. I'm being a rope.",
+    "I give the bessst hugs.",
+    "Boop my sssnoot."
+   ],
+   "click": [
+    "Ssss! (That's a giggle.)",
+    "*tiny tongue*"
+   ],
+   "night": [
+    "Coiled up. Cosssy."
+   ],
+   "morning": [
+    "Sssunshine! Finally."
+   ],
+   "snow": [
+    "Too cold! I'm a tropical noodle!"
+   ],
+   "treat": [
+    "Ssscrumptious."
+   ]
+  },
+  "mochi": {
+   "friend": "pebble",
+   "chatty": 0.7,
+   "hello": [
+    "Oh. It's you. ...Hi. ♥",
+    "You may pet me. Twice."
+   ],
+   "idle": [
+    "I'm not ignoring you. I'm supervising.",
+    "That spot was mine. All the spots are mine.",
+    "The dogs are so loud.",
+    "I knocked something over. You'll find it.",
+    "Work later. Look at me now."
+   ],
+   "click": [
+    "Prrrp?",
+    "Purrrr.",
+    "That's one. You have one more."
+   ],
+   "night": [
+    "Time to run around for no reason."
+   ],
+   "morning": [
+    "Breakfast. Now. Please. Now."
+   ],
+   "snow": [
+    "HISS. Who ordered this?"
+   ],
+   "treat": [
+    "Acceptable.",
+    "*purrs against her will*"
+   ]
+  },
+  "gilly": {
+   "friend": "sheldon",
+   "chatty": 0.7,
+   "hello": [
+    "Hiii Arpita! *wiggles gills*"
+   ],
+   "idle": [
+    "I'm smiling! I'm always smiling!",
+    "*blub*",
+    "Do my gills look fluffy today?",
+    "Sheldon is the best bus.",
+    "I'm baby. Forever."
+   ],
+   "click": [
+    "Blub! ♥",
+    "*wiggle wiggle*"
+   ],
+   "night": [
+    "Sleepy blub..."
+   ],
+   "morning": [
+    "Good morning bubbles!"
+   ],
+   "snow": [
+    "It's bubbles but cold!"
+   ],
+   "treat": [
+    "Yum yum blub!"
+   ]
+  },
+  "sprout": {
+   "friend": "tater",
+   "chatty": 0.8,
+   "hello": [
+    "Ribbit! Hey Arpita!"
+   ],
+   "idle": [
+    "Ribbit.",
+    "There was a bug. There's no bug now.",
+    "I'm having a hoppy day. Sorry.",
+    "I sit. Therefore I ribbit."
+   ],
+   "click": [
+    "RIBBIT!",
+    "Boing!"
+   ],
+   "night": [
+    "Night choir starts at nine. I'm the lead."
+   ],
+   "morning": [
+    "Dew! Love that for me."
+   ],
+   "snow": [
+    "My pond is crunchy."
+   ],
+   "treat": [
+    "*thwip* Got it!",
+    "Better than flies. Don't tell the flies."
+   ]
+  },
+  "pebble": {
+   "friend": "mochi",
+   "chatty": 0.8,
+   "hello": [
+    "Hi Arpita! *slips* I'm fine!"
+   ],
+   "idle": [
+    "I found a pebble. It's for you. ♥",
+    "I can totally fly. I choose not to.",
+    "*falls over with confidence*",
+    "Walking is hard. Sliding is easy."
+   ],
+   "click": [
+    "Noot!",
+    "*flaps excitedly*"
+   ],
+   "night": [
+    "Huddle time! Who's huddling?"
+   ],
+   "morning": [
+    "Today I will not trip. *trips*"
+   ],
+   "snow": [
+    "SNOW! SNOW SNOW SNOW!",
+    "This is the best day of my life!"
+   ],
+   "treat": [
+    "FISH! *drops it* FISH!"
+   ]
+  },
+  "pudding": {
+   "friend": "pebble",
+   "chatty": 0.7,
+   "hello": [
+    "Arf! I mean, hi!",
+    "*claps for Arpita*"
+   ],
+   "idle": [
+    "*claps for you*",
+    "I'm ninety percent belly.",
+    "Ball? Nose. Ball on nose. Easy.",
+    "You did something good today. I can tell. *claps*"
+   ],
+   "click": [
+    "Ow ow ow! (That's a happy noise.)",
+    "*clap clap clap*"
+   ],
+   "night": [
+    "Rolling over now. Goodnight."
+   ],
+   "morning": [
+    "*claps for the sun*"
+   ],
+   "snow": [
+    "Finally, proper weather!"
+   ],
+   "treat": [
+    "*claps with mouth full*"
+   ]
+  },
+  "tater": {
+   "friend": "sprout",
+   "chatty": 0.4,
+   "hello": [
+    "Hey, Arpita. Nice to see you."
+   ],
+   "idle": [
+    "Everything's okay.",
+    "I have no enemies.",
+    "Breathe in. Breathe out. Orange on head.",
+    "Sit with me a minute?",
+    "It'll get done."
+   ],
+   "click": [
+    "Mm. Nice.",
+    "*content sigh*"
+   ],
+   "night": [
+    "Good day. Good night."
+   ],
+   "morning": [
+    "Slow mornings are the best ones."
+   ],
+   "snow": [
+    "Hot spring weather."
+   ],
+   "treat": [
+    "Mm. Orange.",
+    "Thank you, friend."
+   ]
+  },
+  "zorro": {
+   "friend": "bruno",
+   "chatty": 1,
+   "hello": [
+    "ARPITA! ARPITA! ARPITA!",
+    "YOU'RE BACK! Arf!"
+   ],
+   "morning": [
+    "MORNING! WALK? MORNING!"
+   ],
+   "night": [
+    "Not tired! Not... *yawn*"
+   ],
+   "snow": [
+    "It's SNOWING! I'm gonna bite it!"
+   ],
+   "treat": [
+    "Gone. Is there more?"
+   ]
+  },
+  "bruno": {
+   "friend": "zorro",
+   "chatty": 0.4,
+   "hello": [
+    "*leans on Arpita*",
+    "Woof. Missed you."
+   ],
+   "morning": [
+    "...five more minutes."
+   ],
+   "night": [
+    "Finally. Bed."
+   ],
+   "snow": [
+    "Cold paws. *sigh*"
+   ],
+   "treat": [
+    "*drools* ♥"
+   ]
+  },
+  "arpita": {
+   "friend": "zorro",
+   "chatty": 0.9,
+   "hello": [
+    "Hiii my babies!!",
+    "Okay who wants pets?!"
+   ],
+   "idle": [
+    "Hehehe",
+    "Everyone is SO cute today.",
+    "I could watch them all day.",
+    "*giggles*",
+    "Who's hungry?",
+    "This is the best island ever."
+   ],
+   "click": [
+    "Hehe, hi!",
+    "Stoppp! *giggles*",
+    "♥"
+   ],
+   "morning": [
+    "Good morning everybody!!"
+   ],
+   "night": [
+    "Shhh, the babies are sleeping.",
+    "One more cuddle, then bed."
+   ],
+   "snow": [
+    "SNOW! Babies, look!!"
+   ],
+   "treat": [
+    "Oh! For me? Hehe."
+   ],
+   "love": [
+    "I CAN'T. LOOK AT YOU!!",
+    "SO. CUTE. AAAAH!!",
+    "I'm gonna squish you!!",
+    "Those little PAWS!!",
+    "How are you REAL?!",
+    "I could just EAT you up!!"
+   ],
+   "love_zorro": [
+    "ZORROOO!! MY BABY!!",
+    "That FACE! That little WHITE FACE!!",
+    "Who's my tiny chaos baby?!"
+   ],
+   "love_bruno": [
+    "BRUNOOO!! My giant baby!!",
+    "Look at those EARS! I can't!!",
+    "You're not a dog, you're a COUCH! ♥"
+   ],
+   "pet": [
+    "Good baby. Such a good baby. ♥",
+    "Hehe, you like that?",
+    "So soft!!"
+   ],
+   "carry": [
+    "Up we go! Hehehe!",
+    "You're coming with me!",
+    "Who's a tiny little baby?"
+   ],
+   "dance": [
+    "Dance with me!!",
+    "Go baby, go baby!",
+    "Hahaha, look at those moves!"
+   ],
+   "treat_give": [
+    "Snack time! ♥",
+    "Open wide!"
+   ],
+   "race": [
+    "Catch me if you can!!",
+    "Hahaha, too slow!"
+   ],
+   "fetch": [
+    "Go get it!!",
+    "Ready? FETCH!"
+   ],
+   "ride": [
+    "WOOOO! Faster, Manav!!",
+    "Hahaha, best dolphin ever! ♥"
+   ]
+  }
+ },
+ "talks": [
+  [
+   "zorro: Bruno. Bruno. BRUNO.",
+   "bruno: ...what.",
+   "zorro: Hi!"
+  ],
+  [
+   "zorro: I'm the big dog.",
+   "bruno: *looks down* ...sure."
+  ],
+  [
+   "bruno: You're sitting on my paw.",
+   "zorro: It's my paw now!"
+  ],
+  [
+   "zorro: Who's a good boy?",
+   "bruno: Both of us.",
+   "zorro: CORRECT!"
+  ],
+  [
+   "olly: Quacky, can I ride on your back?",
+   "quacky: Quack! Absolutely not."
+  ],
+  [
+   "quacky: Olly, where's my bread?",
+   "olly: ...what bread? *chews*"
+  ],
+  [
+   "bubbles: Arpa! You swim so good today!",
+   "clover: You say that every day. Moo. ♥",
+   "bubbles: Because it's true every day!"
+  ],
+  [
+   "clover: Manav, do cows belong in the sea?",
+   "bubbles: You belong wherever I'm swimming. ♥"
+  ],
+  [
+   "bubbles: Race you to the club!",
+   "clover: Moo! You always cheat!"
+  ],
+  [
+   "mochi: You smell like wet dog.",
+   "bruno: ...thank you?"
+  ],
+  [
+   "mochi: Zorro. Personal space.",
+   "zorro: What's that? Can I chase it?"
+  ],
+  [
+   "atlas: Sheldon, have you finished that book?",
+   "sheldon: Page... two.",
+   "atlas: Since last winter. Splendid pace."
+  ],
+  [
+   "gilly: Sheldon, can I have a ride?",
+   "sheldon: Hop on... no hurry."
+  ],
+  [
+   "bandit: Noodle, be my lookout.",
+   "noodle: I don't have eyelidsss. Perfect."
+  ],
+  [
+   "bandit: What's a three letter word for trash?",
+   "tater: ...Art?",
+   "bandit: You get me."
+  ],
+  [
+   "sprout: Tater, what do you do all day?",
+   "tater: This.",
+   "sprout: Wow."
+  ],
+  [
+   "pebble: Twix, I brought you a pebble!",
+   "mochi: ...fine. I'll keep it. ♥"
+  ],
+  [
+   "pudding: *claps for Pebble*",
+   "pebble: I didn't do anything yet!",
+   "pudding: *claps harder*"
+  ],
+  [
+   "pebble: Is it snowing?",
+   "pudding: No.",
+   "pebble: Is it snowing NOW?"
+  ],
+  [
+   "quacky: Atlas, who's the better flyer?",
+   "atlas: Statistically? Me.",
+   "quacky: Quack. Rude."
+  ],
+  [
+   "tater: Nice evening.",
+   "sheldon: Very... nice.",
+   "tater: Mm."
+  ]
+ ],
+ "tricks": {
+  "olly": [
+   {
+    "key": "pep",
+    "title": "Pep talk",
+    "hint": "He believes in you",
+    "lines": [
+     "You climb one branch. Then the next branch. That's it. That's the secret.",
+     "Look how far you've come! *points at the ground*",
+     "You're strong. I checked. I'm an expert in strong.",
+     "Bad day? Make a nest. Try again tomorrow. Works for me.",
+     "I'd share my banana with you. I don't say that to everyone."
+    ]
+   }
+  ],
+  "quacky": [
+   {
+    "key": "water",
+    "title": "Water reminders",
+    "hint": "Every hour; again to stop",
+    "minutes": 60,
+    "repeat": true,
+    "start": "I'll remind you to drink water every hour. Quack!",
+    "end": "Water break! Take a sip. I'm watching. Quack.",
+    "stop": "Okay, no more water reminders. Stay hydrated!"
+   }
+  ],
+  "atlas": [
+   {
+    "key": "focus",
+    "title": "Study with me",
+    "hint": "25 quiet minutes; again to stop",
+    "minutes": 25,
+    "start": "25 minutes. You work, I'll read. Hoo hoo, begin!",
+    "end": "Time's up! That was excellent focus. Take five, you've earned it.",
+    "stop": "We'll pick it up later. No harm done.",
+    "hush": true
+   }
+  ],
+  "sheldon": [
+   {
+    "key": "breathe",
+    "title": "Breathe with me",
+    "hint": "A slow minute",
+    "steps": [
+     [
+      "Slow down with me...",
+      3
+     ],
+     [
+      "Breathe in... 2... 3... 4...",
+      5
+     ],
+     [
+      "Hold... 2... 3... 4...",
+      5
+     ],
+     [
+      "And out... 2... 3... 4... 5... 6...",
+      7
+     ],
+     [
+      "Again. In... 2... 3... 4...",
+      5
+     ],
+     [
+      "Hold... 2... 3... 4...",
+      5
+     ],
+     [
+      "And out... 2... 3... 4... 5... 6...",
+      7
+     ],
+     [
+      "One more. In... 2... 3... 4...",
+      5
+     ],
+     [
+      "Hold... 2... 3... 4...",
+      5
+     ],
+     [
+      "And all the way out...",
+      7
+     ],
+     [
+      "There. Better. No rush.",
+      4
+     ]
+    ]
+   }
+  ],
+  "bubbles": [
+   {
+    "key": "love",
+    "title": "Send some love",
+    "hint": "From Manav",
+    "lines": [
+     "You make my whole ocean better. ♥",
+     "If I had a fish for every time I thought of you, I'd have all the fish.",
+     "I'd swim any distance to see you smile.",
+     "You're my favorite human. Don't tell the others. Tell everyone.",
+     "Flip number one was for fun. Flip number two was for you. ♥"
+    ],
+    "hearts": true
+   }
+  ],
+  "bandit": [
+   {
+    "key": "loot",
+    "title": "Show me your loot",
+    "hint": "What did he find?",
+    "lines": [
+     "One shiny button. Slightly chewed. Priceless.",
+     "A sock. Just one. It's always just one.",
+     "Half a cookie! The good half.",
+     "Your missing pen! ...I'm keeping it.",
+     "A very nice rock. Pebble can't know.",
+     "A love letter! It says 'grocery list' but I can read between the lines."
+    ]
+   }
+  ],
+  "noodle": [
+   {
+    "key": "ask",
+    "title": "Ask Noodle",
+    "hint": "Think of a yes or no question",
+    "lines": [
+     "Yesss.",
+     "Noooodle says no.",
+     "Ssso much yes.",
+     "Assk again after a nap.",
+     "My tongue says... maybe.",
+     "Absssolutely.",
+     "Don't count on it. Count on me instead.",
+     "Signsss point to yes."
+    ]
+   }
+  ],
+  "mochi": [
+   {
+    "key": "judge",
+    "title": "Judge my day",
+    "hint": "She has notes",
+    "lines": [
+     "Seven out of ten. Would've been eight with more petting.",
+     "You worked too much. Sit. I'll supervise.",
+     "Outfit? Purrfect. I said what I said.",
+     "Adequate. That's my highest score.",
+     "You didn't nap once? Explain yourself."
+    ]
+   }
+  ],
+  "gilly": [
+   {
+    "key": "wish",
+    "title": "Make a wish",
+    "hint": "On a bubble",
+    "steps": [
+     [
+      "Ooh! Close your eyes and think of a wish!",
+      5
+     ],
+     [
+      "Got it? Okay... *biiig breath*",
+      3
+     ],
+     [
+      "*blows the biggest bubble ever*",
+      3
+     ],
+     [
+      "There it goes! Up, up, up!",
+      3
+     ],
+     [
+      "It's definitely coming true. ♥",
+      4
+     ]
+    ]
+   }
+  ],
+  "sprout": [
+   {
+    "key": "stretch",
+    "title": "Stretch break",
+    "hint": "Hop to it",
+    "lines": [
+     "Roll your shoulders. Back, back, back. Ribbit!",
+     "Reach for the sky! Pretend there's a fly up there.",
+     "Look at something far away for twenty seconds. I'll wait. Ribbit.",
+     "Stand up! Sit down! That's called a hop.",
+     "Stretch your neck. Left... right... excellent froggery."
+    ]
+   }
+  ],
+  "pebble": [
+   {
+    "key": "xmas",
+    "title": "How long until Christmas?",
+    "hint": "He's counting",
+    "lines": [
+     "{christmas}!! I can't wait I can't wait!",
+     "{christmas}! I've been practicing my snow angels!"
+    ]
+   }
+  ],
+  "pudding": [
+   {
+    "key": "applause",
+    "title": "Applause, please",
+    "hint": "For anything at all",
+    "lines": [
+     "*claps claps claps* BRAVO!",
+     "*standing ovation* (I can't stand. But I would.)",
+     "Ladies and gentlemen... ARPITA! *claps*",
+     "*claps so hard she falls over*"
+    ],
+    "hearts": true
+   }
+  ],
+  "tater": [
+   {
+    "key": "rest",
+    "title": "Take a little break",
+    "hint": "Five minutes; again to stop",
+    "minutes": 5,
+    "start": "Five minutes off. Nothing to do. Nowhere to be. Mm.",
+    "end": "That was nice. Back when you're ready.",
+    "stop": "All rested? Good."
+   }
+  ],
+  "clover": [
+   {
+    "key": "moo",
+    "title": "Moo-tivation",
+    "hint": "She means it",
+    "lines": [
+     "You are outstanding in your field. I should know, I'm a cow.",
+     "Moo-ve at your own pace.",
+     "Nobody told me cows can't swim. So I swim. Your turn.",
+     "Milk every moment. Hehe. Moo.",
+     "The herd is proud of you."
+    ]
+   }
+  ]
+ }
+}

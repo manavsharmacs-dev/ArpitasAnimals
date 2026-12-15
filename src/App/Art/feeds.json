@@ -1,0 +1,12 @@
+{
+ "about": "Things the animals look up online. One entry = one service; no code needed to add another. 'say' is what the animal says: {a.b.0.c} is replaced by that field of the JSON reply. 'hours' = how often to ask, 'count' = how many to fetch each time (kept for later, and for offline). 'on': false switches one off. Replies that are sad, political or too long are skipped.",
+ "feeds": [
+  {"id": "affirmation", "pet": "quacky", "url": "https://www.affirmations.dev/", "say": "{affirmation}", "lead": "Hey Arpita...", "hours": 12, "count": 4, "from": "affirmations.dev"},
+  {"id": "catfact", "pet": "mochi", "url": "https://catfact.ninja/fact", "say": "{fact}", "lead": "Cat fact. You're welcome.", "hours": 12, "count": 3, "from": "catfact.ninja"},
+  {"id": "dadjoke", "pet": "bubbles", "url": "https://icanhazdadjoke.com/", "say": "{joke}", "lead": "Okay okay okay, listen:", "hours": 12, "count": 3, "from": "icanhazdadjoke.com"},
+  {"id": "space", "pet": "atlas", "url": "https://api.spaceflightnewsapi.net/v4/articles/?limit=1", "say": "{results.0.title}", "lead": "News from space!", "hours": 24, "count": 1, "from": "Spaceflight News"},
+  {"id": "apod", "on": false, "pet": "atlas", "url": "https://api.nasa.gov/planetary/apod?api_key=DEMO_KEY", "say": "NASA's space picture today is called \"{title}\".", "lead": "Look up!", "hours": 24, "count": 1, "from": "NASA", "note": "Free key at api.nasa.gov; put it in place of DEMO_KEY."},
+  {"id": "dogfact", "on": false, "pet": "zorro", "url": "https://dogapi.dev/api/v2/facts?limit=1", "say": "{data.0.attributes.body}", "lead": "DOG FACT!", "hours": 24, "count": 2, "from": "dogapi.dev", "note": "Wasn't answering when this was built (Dec 2026)."},
+  {"id": "weather", "on": false, "pet": "sprout", "url": "https://api.open-meteo.com/v1/forecast?latitude=LAT&longitude=LON&current=temperature_2m&temperature_unit=fahrenheit", "say": "It's {current.temperature_2m} degrees outside. Ribbit.", "lead": "Frog forecast:", "hours": 1, "count": 1, "keep": false, "from": "Open-Meteo", "note": "Put her town's latitude and longitude in place of LAT and LON, then switch it on. The app never looks up where she is."}
+ ]
+}

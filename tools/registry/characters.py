@@ -186,7 +186,7 @@ EXTENSIONS = {
             "species": "Mischievous Raccoon",
             "bio": "A curious little raccoon who scurries, climbs the screen edge and rummages through imaginary treasures.",
             "accent": "FF8D879D", "stats": [4, 3, 5, 3, 2], "tags": ["raccoon", "climber"],
-            "scale": 2.0, "walk_speed": 46, "run_speed": 110, "call_hint": "Scurries over to you",
+            "scale": 1.5, "walk_speed": 46, "run_speed": 110, "call_hint": "Scurries over to you",
         },
         "actions": [
             {"key": "climb", "label": "Climb up", "hint": "Up the edge he goes"},
@@ -220,7 +220,7 @@ EXTENSIONS = {
             "species": "Ball Python",
             "bio": "A gentle, curious ball python who slithers slowly, flicks his tongue and curls up for a nap.",
             "accent": "FFB98252", "stats": [2, 4, 1, 2, 5], "tags": ["snake", "gentle"],
-            "scale": 1.9, "walk_speed": 18, "run_speed": 42, "call_hint": "Slithers over slowly",
+            "scale": 1.5, "walk_speed": 18, "run_speed": 42, "call_hint": "Slithers over slowly",
         },
         "actions": [
             {"key": "tongue_flick", "label": "Flick his tongue", "hint": "What's that smell?"},
@@ -251,7 +251,7 @@ EXTENSIONS = {
         "app": {
             "species": "Sassy Cat", "bio": "A soft tabby cat who loafs, stretches and pounces at an imaginary yarn ball.",
             "accent": "FFB28D82", "stats": [3, 5, 3, 3, 3], "tags": ["cat"],
-            "scale": 2.0, "walk_speed": 34, "run_speed": 85, "call_hint": "Pads over to you",
+            "scale": 1.5, "walk_speed": 34, "run_speed": 85, "call_hint": "Pads over to you",
         },
         "actions": [
             {"key": "pounce", "label": "Pounce!", "hint": "Yarn ball!"},
@@ -279,7 +279,7 @@ EXTENSIONS = {
             "species": "Cheerful Axolotl",
             "bio": "A pastel axolotl who paddles, wiggles her feathery gills and blows tiny bubbles.",
             "accent": "FFF0A6B8", "stats": [4, 4, 3, 5, 3], "tags": ["axolotl", "aquatic"],
-            "scale": 2.0, "walk_speed": 26, "run_speed": 62, "call_hint": "Paddles over to you",
+            "scale": 1.5, "walk_speed": 26, "run_speed": 62, "call_hint": "Paddles over to you",
         },
         "actions": [
             {"key": "gill_wiggle", "label": "Wiggle her gills", "hint": "Fluffy little fans"},
@@ -308,7 +308,7 @@ EXTENSIONS = {
             "species": "Silly Frog",
             "bio": "A relaxed little frog who crouches, hops after imaginary bugs and croaks hello.",
             "accent": "FF8FCB78", "stats": [4, 4, 4, 5, 3], "tags": ["frog", "hoppy"],
-            "scale": 2.0, "walk_speed": 24, "run_speed": 68, "call_hint": "Hops over to you",
+            "scale": 1.5, "walk_speed": 24, "run_speed": 68, "call_hint": "Hops over to you",
         },
         "actions": [
             {"key": "hop", "label": "Big hop!", "hint": "Boing"},
@@ -338,7 +338,7 @@ EXTENSIONS = {
             "species": "Determined Penguin",
             "bio": "A clumsy little penguin who waddles, belly-slides and flaps with great determination.",
             "accent": "FF536B86", "stats": [4, 4, 3, 3, 4], "tags": ["penguin", "slide"],
-            "scale": 2.0, "walk_speed": 22, "run_speed": 72, "call_hint": "Waddles over to you",
+            "scale": 1.5, "walk_speed": 22, "run_speed": 72, "call_hint": "Waddles over to you",
         },
         "actions": [
             {"key": "belly_slide", "label": "Belly slide", "hint": "Wheee!"},
@@ -367,7 +367,7 @@ EXTENSIONS = {
         "app": {
             "species": "Spotted Seal", "bio": "Pudding scoots along the taskbar and balances a ball on her nose.",
             "accent": "FFE6D3BC", "stats": [3, 5, 4, 3, 4], "tags": ["seal"],
-            "scale": 2, "walk_speed": 24, "run_speed": 65, "call_hint": "Scoots over to you",
+            "scale": 1.5, "walk_speed": 24, "run_speed": 65, "call_hint": "Scoots over to you",
         },
         "actions": [
             {"key": "balance_ball", "label": "Balance a ball", "hint": "Right on her nose"},
@@ -394,7 +394,7 @@ EXTENSIONS = {
         "app": {
             "species": "Sleepy Capybara", "bio": "Tater takes slow walks and enjoys sharing a quiet spot with friends.",
             "accent": "FFE0AE79", "stats": [1, 5, 1, 2, 5], "tags": ["capybara"],
-            "scale": 2, "walk_speed": 15, "run_speed": 48, "call_hint": "Waddles over slowly",
+            "scale": 1.5, "walk_speed": 15, "run_speed": 48, "call_hint": "Waddles over slowly",
         },
         "actions": [
             {"key": "lounge", "label": "Lounge", "hint": "A sunny spot"},
@@ -421,7 +421,7 @@ EXTENSIONS = {
             "species": "Sleepy Turtle",
             "bio": "Patient and gentle. Strolls very slowly, naps a lot, and hides in his shell when things get rowdy.",
             "accent": "FFDCEFC4", "stats": [1, 4, 1, 2, 5], "tags": ["turtle"],
-            "scale": 2.0, "walk_speed": 12, "run_speed": 45, "call_hint": "Walks over... very slowly",
+            "scale": 1.5, "walk_speed": 12, "run_speed": 45, "call_hint": "Walks over... very slowly",
         },
         "extra_animations": {"hidden": A(1, 400, True)},
         "extra_skins": {"pink": "Rose shell with a blush rim"},

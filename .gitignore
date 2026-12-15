@@ -8,3 +8,4 @@ screenshots/
 __pycache__/
 *.pyc
 mac/build/
+_to_delete/
