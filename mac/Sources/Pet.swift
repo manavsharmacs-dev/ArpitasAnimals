@@ -3,7 +3,7 @@ import AppKit
 // The animals' behaviour. A Swift port of the Windows app's engine (src/Core/GraphPet.cs and
 // StandInPet in Pets.cs): the 11 newer animals follow their behaviour graph from characters.json
 // (states, how long, how likely, how they move); Olly, Quacky, Zorro, Bruno and Atlas use the
-// simpler shared behaviour (wander, sit, nap, run; dogs chase, others flee).
+// simpler shared behaviour (wander, sit, nap, run). In the desktop world Zorro and Bruno are `DogPet`s (Dogs.swift).
 // Units: points, y up, origin at the bottom-left of the main screen — same as macOS.
 
 struct World {
@@ -21,7 +21,7 @@ func rnd(_ a: Double, _ b: Double) -> Double { a + Double.random(in: 0...1) * (b
 func chance(_ p: Double) -> Bool { Double.random(in: 0..<1) < p }
 func clamp<T: Comparable>(_ v: T, _ lo: T, _ hi: T) -> T { max(lo, min(hi, v)) }
 
-final class Pet {
+class Pet {
     let info: PetInfo
     var sprites: SpriteSet
     let spec: Spec?
@@ -59,7 +59,8 @@ final class Pet {
     // simple animals
     private var activity: Activity = .arriving
     private var timer = 1.0
-    private(set) weak var chaseTarget: Pet?
+    private weak var prey_: Pet?
+    var chaseTarget: Pet? { prey_ }
     private var chaseRest = 0.0
 
     init(info: PetInfo, sprites: SpriteSet, x: CGFloat) {
@@ -73,6 +74,14 @@ final class Pet {
         if graph != nil { enter(graph!.start) }
         timer = rnd(0.5, 1.5)
     }
+
+    // Speech: a little bubble over its head.
+    struct Speech { let text: String, head: String?, id: Int; var left: Double }
+    private(set) var speech: Speech?
+    private static var spoken = 0
+    func say(_ text: String, _ seconds: Double = 1.6, head: String? = nil) { Pet.spoken += 1; speech = Speech(text: text, head: head, id: Pet.spoken, left: seconds) }
+    func hush() { speech = nil }
+    func tickSpeech(_ dt: Double) { if speech != nil { speech!.left -= dt; if speech!.left <= 0 { speech = nil } } }
 
     var state: String { node?.name ?? "" }
     var swims: Bool { aquatic && !amphibious }
@@ -108,7 +117,7 @@ final class Pet {
         if leaving { return }
         targetX = tx
         if let g = graph {
-            if let n = g.nodes.values.first(where: { $0.move == "wander" || $0.move == "swim" }) { enter(n.name, keepTarget: true, secs: 60) }
+            if let n = g.nodes.values.first(where: { $0.move == "wander" || ($0.move == "swim" && !landOnly) }) { enter(n.name, keepTarget: true, secs: 60) }
             return
         }
         activity = .coming
@@ -122,11 +131,13 @@ final class Pet {
 
     @discardableResult func trigger(_ s: String) -> Bool {
         guard let g = graph, !leaving, g.nodes[s] != nil else { return false }
+        if landOnly && Pet.needsMoreThanLand(g.nodes[s]!) { return false }
         enter(s); return true
     }
 
     @discardableResult func fire(_ evt: String) -> Bool {
         guard let g = graph, !leaving, let to = g.onEvent(evt, node.name) else { return false }
+        if landOnly, let n = g.nodes[to], Pet.needsMoreThanLand(n) { return false }
         if to != node.name { enter(to) }
         return true
     }
@@ -169,7 +180,7 @@ final class Pet {
         return abs(tx - x) <= near
     }
 
-    private static func needsMoreThanLand(_ n: GraphNode) -> Bool { isAquaticMove(n.move) || n.move == "climb" || n.clip == "splash" }
+    private static func needsMoreThanLand(_ n: GraphNode) -> Bool { isAquaticMove(n.move) || n.move == "climb" || ["splash", "float", "surface"].contains(n.clip) }
 
     /// Back on land after a swim: start again from standing still.
     func restOnLand() {
@@ -336,8 +347,8 @@ final class Pet {
             }
         case .chasing:
             play("run")
-            guard let t = chaseTarget, !t.done, timer > 0 else { activity = .idle; timer = rnd(2, 4); chaseTarget = nil; break }
-            if step(t.x, info.run, dt, near: 12) { activity = .idle; timer = rnd(2, 4); chaseTarget = nil }
+            guard let t = prey_, !t.done, timer > 0 else { activity = .idle; timer = rnd(2, 4); prey_ = nil; break }
+            if step(t.x, info.run, dt, near: 12) { activity = .idle; timer = rnd(2, 4); prey_ = nil }
         case .fleeing:
             play(sprites.has("fly") ? "fly" : "run")
             if sprites.has("fly") { lift += CGFloat(sin(min(1, (3 - timer) / 3) * .pi)) * 40 }
@@ -370,7 +381,7 @@ final class Pet {
 
     /// Run from whoever is chasing; chase prey (Zorro chases nearly everyone, with a breather in between).
     private func reactToOthers(_ w: World, _ dt: Double) -> Bool {
-        for p in w.pets where p !== self && p.activity == .chasing && p.chaseTarget === self && abs(p.x - x) < 260 {
+        for p in w.pets where p !== self && p.activityNow == .chasing && p.chaseTarget === self && abs(p.x - x) < 260 {
             activity = .fleeing
             let away: CGFloat = x >= p.x ? 1 : -1
             let half = widthPt / 2
@@ -389,7 +400,7 @@ final class Pet {
             }
             if let prey = best {
                 activity = .chasing
-                chaseTarget = prey
+                prey_ = prey
                 timer = 2.5 + 2 * energy
                 chaseRest = info.chases.count > 2 ? rnd(14, 30) : 0
                 // Graph animals react in their own way (Sheldon hides, swimmers dive...).

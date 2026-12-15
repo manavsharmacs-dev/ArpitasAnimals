@@ -69,6 +69,8 @@ struct Spec {
     let controllers: [String]
     let graph: Graph?
     let skins: [String]
+    /// Extra buttons: its own little tricks.
+    let actions: [(String, String)]
 }
 
 enum Registry {
@@ -95,7 +97,8 @@ enum Registry {
                 graph = Graph(start: g["start"] as? String ?? "idle", nodes: ns, events: evs)
             }
             let skins = (d["skins"] as? [String: Any]).map { Array($0.keys).sorted { $0 == "default" ? true : ($1 == "default" ? false : $0 < $1) } } ?? ["default"]
-            out[id] = Spec(id: id, controllers: d["controllers"] as? [String] ?? [], graph: graph, skins: skins)
+            out[id] = Spec(id: id, controllers: d["controllers"] as? [String] ?? [], graph: graph, skins: skins,
+                           actions: (d["actions"] as? [[String: Any]] ?? []).compactMap { a in (a["key"] as? String).flatMap { k in (a["label"] as? String).map { (k, $0) } } })
         }
         return out
     }()
@@ -131,6 +134,8 @@ final class SpriteSet {
 enum Art {
     private static var cache: [String: SpriteSet] = [:]
     static var skinOf: (String) -> String = { _ in "default" }
+    /// Its art wearing a particular look, whatever it has on now.
+    static func get(_ id: String, as skin: String) -> SpriteSet { let now = skinOf; skinOf = { _ in skin }; defer { skinOf = now }; return get(id) }
 
     /// The animal's art in its chosen look (colours swapped exactly, like the Windows app).
     static func get(_ id: String) -> SpriteSet {
@@ -145,6 +150,7 @@ enum Art {
     /// The animal alone, without the ripples, spray and sparkles painted around it for the plain desktop
     /// (the world has real water). Same idea as the Windows app's `Dry`.
     static func dry(_ id: String) -> SpriteSet {
+        if id == "arpita" { return get(id) }
         let key = id + "|" + skinOf(id) + "|dry"
         if let s = cache[key] { return s }
         let src = get(id), out = SpriteSet()
@@ -204,9 +210,13 @@ enum Art {
         return (ctx.makeImage() ?? f, box)
     }
 
+    /// The looks everyone has on top of the ones in their own json (skins.json, made by tools/skins.py).
+    private static let extra = Res.json("art/skins.json") as? [String: [String: [String: String]]] ?? [:]
+
     static func skins(_ id: String) -> [String] {
-        guard let meta = Res.json("art/\(id).json") as? [String: Any], let pals = meta["palettes"] as? [String: Any] else { return ["default"] }
-        return Array(pals.keys).sorted { $0 == "default" ? true : ($1 == "default" ? false : $0 < $1) }
+        if id == "arpita" { return ArpitaArt.looks }
+        let own = (Res.json("art/\(id).json") as? [String: Any])?["palettes"] as? [String: Any] ?? [:]
+        return ["default"] + (Array(own.keys).filter { $0 != "default" } + Array((extra[id] ?? [:]).keys)).sorted()
     }
 
     static func skinLabel(_ s: String) -> String {
@@ -214,6 +224,7 @@ enum Art {
     }
 
     private static func load(_ id: String, skin: String) -> SpriteSet {
+        if id == "arpita" { return ArpitaArt.make(skin) }
         let set = SpriteSet()
         guard let meta = Res.json("art/\(id).json") as? [String: Any] else { return set }
         set.cellW = Int(num(meta["cellW"]) ?? 60)
@@ -224,6 +235,7 @@ enum Art {
         if let pals = meta["palettes"] as? [String: Any], let p = pals[skin] as? [String: String] {
             for (from, to) in p { map[hex(from)] = hex(to) }
         }
+        for (from, to) in extra[id]?[skin] ?? [:] { map[hex(from)] = hex(to) }
         let anims = meta["anims"] as? [String: Any] ?? [:]
         for (name, v) in anims {
             guard let a = v as? [String: Any], let strip = png("art/\(id)/\(name).png", recolor: map) else { continue }

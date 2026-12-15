@@ -117,6 +117,28 @@ extension AppModel {
         let come = NSMenuItem(title: "Come here!", action: #selector(AppModel.menuComeHere(_:)), keyEquivalent: "")
         come.target = self; come.representedObject = pet.info.id
         menu.addItem(come)
+        if ocean.isActive {
+            if let f = ocean.actors.first(where: { $0.pet === pet }) {
+                let kinds = Love.Kind.allCases.filter { ocean.canLove($0, f) }, names: [Love.Kind: String] = [.squish: "Cuteness attack!", .pet: "Pet " + pet.info.name, .carry: "Pick " + pet.info.name + " up", .dance: "Dance together", .treat: "Give a treat", .race: "Catch me if you can", .fetch: "Play fetch", .ride: "Ride Manav"]
+                if !kinds.isEmpty {
+                    let with = NSMenuItem(title: "Arpita…", action: nil, keyEquivalent: ""), sub = NSMenu()
+                    for k in kinds { let i = NSMenuItem(title: names[k]!, action: #selector(AppModel.menuArpitaInteract(_:)), keyEquivalent: ""); i.target = self; i.representedObject = [pet.info.id, k.rawValue]; sub.addItem(i) }
+                    with.submenu = sub; menu.addItem(with)
+                }
+            }
+        }
+        if ocean.isActive {
+            let dog = pet as? DogPet, all = OceanWorldModel.actions(pet.info.id).filter { $0.key != "call" }
+            // The dogs' full list; just the highlights for everyone else.
+            for a in dog != nil ? all : all.filter({ pet.info.id == "arpita" || ["found", "home"].contains($0.key) || $0.key.hasPrefix("trick:") }) {
+                let it = NSMenuItem(title: a.title, action: #selector(AppModel.menuAct(_:)), keyEquivalent: "")
+                it.target = self; it.representedObject = [pet.info.id, a.key]
+                if a.key == "leash" { it.state = dog!.leashed ? .on : .off }
+                if a.key == "bed" { it.state = dog!.inBed ? .on : .off }
+                menu.addItem(it)
+            }
+            menu.addItem(.separator())
+        }
         let skins = Art.skins(pet.info.id)
         if skins.count > 1 {
             let look = NSMenuItem(title: "Look", action: nil, keyEquivalent: "")
@@ -134,9 +156,17 @@ extension AppModel {
         away.target = self; away.representedObject = pet.info.id
         menu.addItem(away)
         menu.addItem(.separator())
-        let open = NSMenuItem(title: "Open Arpita's Animals", action: #selector(AppModel.menuOpen(_:)), keyEquivalent: "")
-        open.target = self
+        let open = NSMenuItem(title: pet is DogPet ? pet.info.name + "'s control panel…" : "Open Arpita's Animals", action: #selector(AppModel.menuOpen(_:)), keyEquivalent: "")
+        open.target = self; open.representedObject = pet.info.id
         menu.addItem(open)
         return menu
+    }
+}
+
+extension AppModel {
+    @objc func menuAct(_ item: NSMenuItem) { if let a = item.representedObject as? [String], a.count == 2 { ocean.act(a[0], a[1]) } }
+    @objc func menuArpitaInteract(_ item: NSMenuItem) {
+        guard let args = item.representedObject as? [String], args.count == 2 else { return }
+        if let k = Love.Kind(rawValue: args[1]) { ocean.startLove(k, with: args[0]) }
     }
 }

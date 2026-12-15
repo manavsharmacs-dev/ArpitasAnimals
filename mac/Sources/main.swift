@@ -140,6 +140,7 @@ final class AppModel: NSObject, ObservableObject {
         let cursor = CGPoint(x: mouse.x - origin.x, y: mouse.y - origin.y)
         // Re-fits itself if the Dock is shown, hidden or resized.
         if let screen = panel.screen ?? NSScreen.main { ocean.layout(size: panel.frame.size, dock: max(0, screen.visibleFrame.minY - screen.frame.minY)) }
+        ocean.pack.mouseBusy = NSEvent.pressedMouseButtons != 0
         var remaining = dt
         while remaining > 1e-6 { let s = min(remaining, 1.0 / 30); ocean.tick(dt: s, cursor: cursor); remaining -= s }
         // Flooded = in front of the apps. Draining keeps it there until the water is back down.
@@ -147,7 +148,7 @@ final class AppModel: NSObject, ObservableObject {
         panel.place(front: front)
         pickerWindow?.level = front ? NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1) : .normal
         // On the desktop only the animals take clicks; underwater the sea does, not the apps hidden behind it.
-        let ignore = !front && ocean.actor(at: cursor) == nil
+        let ignore = !front && !ocean.wantsMouse(at: cursor)
         if panel.ignoresMouseEvents != ignore { panel.ignoresMouseEvents = ignore }
         let covered = !front && !panel.occlusionState.contains(.visible)
         let next: TimeInterval = covered ? 0.5 : ocean.wantsFast ? 1.0 / 30 : 1.0 / 10
@@ -171,12 +172,20 @@ final class AppModel: NSObject, ObservableObject {
         }
         let m = NSMenu()
         let open = NSMenuItem(title: "Choose animals…", action: #selector(menuOpen(_:)), keyEquivalent: "o"); open.target = self; m.addItem(open)
-        let sea = NSMenuItem(title: ocean.isActive ? "Leave Ocean World" : "Enter Ocean World", action: #selector(menuOcean(_:)), keyEquivalent: ""); sea.target = self; m.addItem(sea)
+        let sea = NSMenuItem(title: ocean.isActive ? "Close the island" : "Open the island", action: #selector(menuOcean(_:)), keyEquivalent: ""); sea.target = self; m.addItem(sea)
         if ocean.isActive {
             let dive = NSMenuItem(title: ocean.underwater ? "Back up to the land" : "Go underwater", action: #selector(menuDive(_:)), keyEquivalent: ""); dive.target = self; m.addItem(dive)
             let place = NSMenuItem(title: "Place coral at a click…", action: #selector(menuCoral(_:)), keyEquivalent: ""); place.target = self; m.addItem(place)
             let grass = NSMenuItem(title: "Place sea grass at a click…", action: #selector(menuGrass(_:)), keyEquivalent: ""); grass.target = self; m.addItem(grass)
             let weed = NSMenuItem(title: "Place seaweed at a click…", action: #selector(menuWeed(_:)), keyEquivalent: ""); weed.target = self; m.addItem(weed)
+        }
+        if ocean.isActive {
+            let bird = NSMenuItem(title: "Birdhouse on your cottage", action: nil, keyEquivalent: ""), sub = NSMenu()
+            for (v, t) in [("left", "On the left wall"), ("right", "On the right wall"), ("off", "None")] {
+                let i = NSMenuItem(title: t, action: #selector(menuBirdhouse(_:)), keyEquivalent: ""); i.target = self; i.representedObject = v
+                i.state = ocean.birdhouseSide == v ? .on : .off; sub.addItem(i)
+            }
+            bird.submenu = sub; m.addItem(bird)
         }
         m.addItem(.separator())
         let top = NSMenuItem(title: "Keep animals on top of apps", action: #selector(menuOnTop(_:)), keyEquivalent: ""); top.target = self
@@ -188,7 +197,8 @@ final class AppModel: NSObject, ObservableObject {
         statusItem.menu = m
     }
 
-    @objc func menuOpen(_ s: Any?) { showPicker(select: nil) }
+    @objc func menuOpen(_ s: Any?) { showPicker(select: (s as? NSMenuItem)?.representedObject as? String) }
+    @objc func menuBirdhouse(_ s: NSMenuItem) { if let v = s.representedObject as? String { ocean.birdhouseSide = v; buildStatusItem() } }
     @objc func menuOcean(_ s: Any?) { ocean.isActive ? hideOceanWorld() : showOceanWorld() }
     @objc func menuDive(_ s: Any?) { ocean.toggleDive(); buildStatusItem() }
     @objc func menuCoral(_ s: Any?) { ocean.chooseDecoration("coral") }
@@ -210,9 +220,10 @@ final class AppModel: NSObject, ObservableObject {
     func showPicker(select: String?) {
         if let id = select { selected = id }
         if pickerWindow == nil {
-            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 980, height: 640), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
+            let w = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1000, height: 680), styleMask: [.titled, .closable, .miniaturizable], backing: .buffered, defer: false)
             w.title = "Arpita's Animals"
             w.isReleasedWhenClosed = false
+            w.appearance = NSAppearance(named: .aqua)      // the picker is always cream, so its text must always be dark
             w.contentView = NSHostingView(rootView: PickerView(app: self))
             w.center()
             pickerWindow = w
@@ -226,6 +237,12 @@ final class AppModel: NSObject, ObservableObject {
             let screen = NSScreen.main ?? NSScreen.screens[0]
             oceanWindow = OceanWorldPanel(screen: screen, world: ocean, app: self)
             oceanControls = OceanControlPanel(screen: screen, world: ocean, stop: { [weak self] in self?.stopNow() })
+            // On the leash the dogs may tug the pointer along while she isn't moving it.
+            ocean.pack.tug = { [weak self] x in
+                guard let left = self?.oceanWindow?.frame.minX, let h = NSScreen.screens.first?.frame.height else { return }
+                CGWarpMouseCursorPosition(CGPoint(x: left + x, y: h - NSEvent.mouseLocation.y))
+                CGAssociateMouseAndMouseCursorPosition(1)
+            }
             ocean.onInputModeChange = { [weak self] in self?.buildStatusItem() }
             ocean.onDiveChange = { [weak self] in self?.buildStatusItem(); self?.scheduleTick(at: 1.0 / 30) }
             NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -269,6 +286,7 @@ if CommandLine.arguments.contains("--selftest") {
         var minX: CGFloat = .infinity, maxX: CGFloat = -.infinity
         for i in 0..<1800 { w.now = Double(i) / 30; p.update(1.0 / 30, w); minX = min(minX, p.x); maxX = max(maxX, p.x) }
         let good = !set.clips.isEmpty && set.has("idle") && minX >= 0 && maxX <= 1440
+        if info.id != "arpita" && Art.skins(info.id).count != 5 { print("BAD \(info.id) should have 5 looks: \(Art.skins(info.id))"); ok = false }
         if !good { ok = false }
         print("\(good ? "ok " : "BAD") \(info.id): \(set.clips.count) clips, graph: \(p.spec?.graph != nil), skins: \(Art.skins(info.id).count), x \(Int(minX))..\(Int(maxX)), state \(p.state)")
     }
@@ -284,6 +302,26 @@ if let i = CommandLine.arguments.firstIndex(of: "--worldtest") {
 
 let app = NSApplication.shared
 let model = AppModel()
+if let i = CommandLine.arguments.firstIndex(of: "--pickershots"), CommandLine.arguments.count > i + 1 {
+    // Saves pictures of the picker with the Mac in dark mode (it must look the same as in light mode).
+    let folder = CommandLine.arguments[i + 1]
+    try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
+    app.appearance = NSAppearance(named: .darkAqua)
+    model.out = ["zorro", "bruno", "arpita"]
+    for (n, (id, tab)) in [("zorro", "About"), ("bruno", "Personality"), ("zorro", "Things to do"), ("arpita", "Looks"), ("quacky", "About")].enumerated() {
+        model.selected = id
+        let view = NSHostingView(rootView: PickerView(app: model, tab: tab))
+        view.frame = NSRect(x: 0, y: 0, width: 1000, height: 680)
+        let w = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+        w.contentView = view; view.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+        if let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+            view.cacheDisplay(in: view.bounds, to: rep)
+            try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/picker\(n)-\(id)-\(tab.replacingOccurrences(of: " ", with: "")).png"))
+        }
+    }
+    exit(0)
+}
 app.setActivationPolicy(.accessory)
 model.start()
 app.run()

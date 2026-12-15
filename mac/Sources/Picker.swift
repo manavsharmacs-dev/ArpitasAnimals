@@ -1,111 +1,216 @@
 import SwiftUI
 
-/// The character select screen: every animal as a card; click to bring them out or put them away
-/// (up to 5 at once), pick their look, and read about them.
+/// The character select screen: every animal as a card; click to meet them, bring them out or put them away
+/// (up to 5 at once), pick their look, and give them things to do. Zorro and Bruno have their personality sliders here.
 struct PickerView: View {
     @ObservedObject var app: AppModel
-    private let crimson = Color(red: 0.6, green: 0.09, blue: 0.16)
-    private let cream = Color(red: 1.0, green: 0.97, blue: 0.94)
+    @State private var tab: String
+    @State private var traitsVersion = 0
+    init(app: AppModel, tab: String = "About") { self.app = app; _tab = State(initialValue: tab) }
+
+    // Every colour is written out (nothing follows the Mac's dark mode): the background is always cream,
+    // so text in the system's dark-mode colours would be washed out.
+    private let crimson = Color(red: 0.6, green: 0.09, blue: 0.16), red = Color(red: 0.8, green: 0.12, blue: 0.2)
+    private let cream = Color(red: 1.0, green: 0.97, blue: 0.94), muted = Color(red: 0.92, green: 0.86, blue: 0.83)
+    private let ink = Color(red: 0.24, green: 0.15, blue: 0.16), soft = Color(red: 0.45, green: 0.34, blue: 0.34)
 
     var body: some View {
         HStack(spacing: 0) {
-            detail.frame(width: 330)
-            Divider()
+            detail.frame(width: 350)
+            Rectangle().fill(muted).frame(width: 1)
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
                     Text("Choose your animals").font(.system(size: 22, weight: .bold)).foregroundColor(crimson)
                     Spacer()
-                    Button("Open Ocean World") { app.showOceanWorld() }.buttonStyle(.borderedProminent).tint(crimson)
-                    Text("\(app.out.count) / \(AppModel.maxOut) out").font(.system(size: 13, weight: .semibold)).foregroundColor(.secondary)
+                    pill(app.ocean.isActive ? "Close the island" : "Open the island", on: true) { app.menuOcean(nil) }
+                    Text("\(app.out.count) / \(AppModel.maxOut) out").font(.system(size: 13, weight: .semibold)).foregroundColor(soft)
                 }
                 Text("Click an animal to meet them. Double-click to bring them out or put them away.")
-                    .font(.system(size: 12)).foregroundColor(.secondary)
+                    .font(.system(size: 12)).foregroundColor(soft)
                 if let m = app.message { Text(m).font(.system(size: 12, weight: .semibold)).foregroundColor(crimson) }
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
                         ForEach(Roster.all, id: \.id) { p in card(p) }
+                        // Always at least four free places for whoever comes next, and no ragged last row.
+                        ForEach(0..<PickerView.openSlots(Roster.all.count), id: \.self) { _ in soonCard }
                     }.padding(.vertical, 4)
                 }
                 HStack {
-                    Button("Put everyone away") { app.putEveryoneAway() }
+                    pill("Put everyone away", on: false) { app.putEveryoneAway() }
                     Spacer()
-                    Toggle("Keep animals on top of apps", isOn: Binding(get: { app.onTop }, set: { app.setOnTop($0) }))
+                    Toggle("Keep animals on top of apps", isOn: Binding(get: { app.onTop }, set: { app.setOnTop($0) })).foregroundColor(ink).toggleStyle(.checkbox)
                 }
             }
             .padding(18)
         }
         .background(cream)
-        .frame(minWidth: 980, minHeight: 640)
+        .foregroundColor(ink)
+        .environment(\.colorScheme, .light)
+        .frame(minWidth: 1000, minHeight: 680)
     }
 
-    private func portrait(_ id: String, size: CGFloat) -> some View {
-        let set = Art.get(id)
+    static func openSlots(_ n: Int) -> Int { 4 + (4 - (n + 4) % 4) % 4 }
+
+    private func pill(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 12, weight: .semibold)).foregroundColor(on ? .white : ink).lineLimit(1)
+                .padding(.horizontal, 12).padding(.vertical, 6).background(Capsule().fill(on ? crimson : muted))
+        }.buttonStyle(.plain)
+    }
+
+    /// Everyone at the same scale (`k` times their size on the island), so a duck never looks bigger than a Great Dane.
+    private func portrait(_ p: PetInfo, _ set: SpriteSet, k: CGFloat) -> some View {
         let img = set.get("idle").frames.first
         return Group {
-            if let img = img {
-                Image(decorative: img, scale: 1).interpolation(.none).resizable().aspectRatio(contentMode: .fit)
-            } else { Color.clear }
-        }.frame(width: size, height: size * 0.8)
+            if let img = img { Image(decorative: img, scale: 1).interpolation(.none).resizable() } else { Color.clear }
+        }.frame(width: CGFloat(set.cellW) * p.scale * k, height: CGFloat(set.cellH) * p.scale * k)
     }
 
     private func card(_ p: PetInfo) -> some View {
-        let isOut = app.isOut(p.id)
-        let sel = app.selected == p.id
+        let isOut = app.isOut(p.id), sel = app.selected == p.id
         return VStack(spacing: 4) {
             ZStack(alignment: .topTrailing) {
                 RoundedRectangle(cornerRadius: 10).fill(Color(p.accent))
-                portrait(p.id, size: 110).padding(6)
+                portrait(p, Art.get(p.id), k: 1.02).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).padding(.bottom, 2)
                 if isOut {
                     Text("OUT").font(.system(size: 10, weight: .bold)).foregroundColor(.white)
-                        .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(Color.green)).padding(6)
+                        .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(Color(red: 0.27, green: 0.6, blue: 0.3))).padding(6)
                 }
-            }.frame(height: 96)
-            Text(p.name).font(.system(size: 14, weight: .bold)).foregroundColor(Color(white: 0.25))
+            }.frame(height: 106).clipShape(RoundedRectangle(cornerRadius: 10))
+            Text(p.name).font(.system(size: 14, weight: .bold)).foregroundColor(ink)
         }
         .padding(8)
         .background(RoundedRectangle(cornerRadius: 14).fill(Color.white))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(sel ? Color.red : Color(white: 0.75), lineWidth: sel ? 3 : 1.5))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(sel ? red : muted, lineWidth: sel ? 3 : 1.5))
         .contentShape(Rectangle())
         .onTapGesture(count: 2) { app.selected = p.id; app.toggle(p.id) }
         .onTapGesture { app.selected = p.id }
     }
 
+    private var soonCard: some View {
+        VStack(spacing: 4) {
+            ZStack { RoundedRectangle(cornerRadius: 10).fill(muted.opacity(0.5)); Text("?").font(.system(size: 38, weight: .heavy)).foregroundColor(soft.opacity(0.45)) }.frame(height: 106)
+            Text("Coming soon").font(.system(size: 12, weight: .semibold)).foregroundColor(soft.opacity(0.8))
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.5)))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(muted, style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])))
+    }
+
+    // MARK: the animal on the left
+
     private var detail: some View {
         let p = Roster.find(app.selected) ?? Roster.all.first!
-        let isOut = app.isOut(p.id)
-        let skins = Art.skins(p.id)
-        return VStack(alignment: .leading, spacing: 10) {
+        let isOut = app.isOut(p.id), dog = p.id == "zorro" || p.id == "bruno"
+        let tabs = ["About", "Things to do"] + (dog ? ["Personality"] : []) + ["Looks"], now = tabs.contains(tab) ? tab : "About"
+        return VStack(alignment: .leading, spacing: 9) {
             ZStack {
-                RoundedRectangle(cornerRadius: 14).fill(Color(red: 0.86, green: 0.93, blue: 0.98))
-                portrait(p.id, size: 220)
-            }.frame(height: 200)
-            Text(p.name.uppercased()).font(.system(size: 30, weight: .heavy)).foregroundColor(crimson)
-            Text(p.species).font(.system(size: 14)).foregroundColor(.secondary)
-            Text(p.bio).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+                RoundedRectangle(cornerRadius: 14).fill(Color(p.accent).opacity(0.7))
+                portrait(p, Art.get(p.id), k: 1.5).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 4)
+            }.frame(height: 158).clipShape(RoundedRectangle(cornerRadius: 14))
+            HStack(alignment: .firstTextBaseline) {
+                Text(p.name.uppercased()).font(.system(size: 28, weight: .heavy)).foregroundColor(crimson)
+                Text(p.species).font(.system(size: 13)).foregroundColor(soft)
+            }
+            HStack(spacing: 5) { ForEach(tabs, id: \.self) { t in tabButton(t, on: t == now) } }
+            Group {
+                switch now {
+                case "Things to do": doTab(p, isOut)
+                case "Personality": traitsTab(p)
+                case "Looks": looksTab(p)
+                default: aboutTab(p, dog)
+                }
+            }
+            Spacer(minLength: 0)
+            Button(action: { app.toggle(p.id) }) {
+                Text(isOut ? "Put away" : "▶  Bring out").font(.system(size: 16, weight: .bold)).foregroundColor(isOut ? ink : .white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 10).background(RoundedRectangle(cornerRadius: 10).fill(isOut ? muted : crimson))
+            }.buttonStyle(.plain)
+        }
+        .padding(18)
+    }
+
+    private func tabButton(_ t: String, on: Bool) -> some View {
+        Button { tab = t } label: {
+            Text(t).font(.system(size: 11.5, weight: .bold)).foregroundColor(on ? .white : ink).lineLimit(1).fixedSize()
+                .padding(.horizontal, 9).padding(.vertical, 5).background(Capsule().fill(on ? crimson : muted))
+        }.buttonStyle(.plain)
+    }
+
+    private func aboutTab(_ p: PetInfo, _ dog: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(p.bio).font(.system(size: 13)).foregroundColor(ink).fixedSize(horizontal: false, vertical: true)
             ForEach(Array(["Energy", "Cuddles", "Mischief", "Chatty", "Sleepy"].enumerated()), id: \.offset) { i, name in
                 HStack {
-                    Text(name).font(.system(size: 12, weight: .semibold)).frame(width: 70, alignment: .leading)
+                    Text(name).font(.system(size: 12.5, weight: .bold)).foregroundColor(ink).frame(width: 70, alignment: .leading)
                     ForEach(0..<5, id: \.self) { k in
-                        RoundedRectangle(cornerRadius: 3).fill(k < (i < p.stats.count ? p.stats[i] : 0) ? Color.red : Color(white: 0.88)).frame(width: 28, height: 12)
+                        RoundedRectangle(cornerRadius: 3).fill(k < (i < p.stats.count ? p.stats[i] : 0) ? red : muted).frame(width: 30, height: 13)
                     }
                 }
             }
-            if skins.count > 1 {
-                Picker("Look", selection: Binding(get: { app.skin(p.id) }, set: { app.setSkin(p.id, $0) })) {
-                    ForEach(skins, id: \.self) { Text(Art.skinLabel($0)).tag($0) }
-                }.pickerStyle(.menu)
+            HStack {
+                Text("Size").font(.system(size: 12.5, weight: .bold)).foregroundColor(ink)
+                Slider(value: Binding(get: { app.size(p.id) }, set: { app.setSize(p.id, $0) }), in: 0.6...1.8, step: 0.1).tint(red)
+                Text("\(Int((app.size(p.id) * 100).rounded()))%").font(.system(size: 12, weight: .semibold)).foregroundColor(ink).frame(width: 42)
             }
-            VStack(alignment: .leading, spacing: 4) {
-                HStack { Text("Size"); Spacer(); Text("\(Int(app.size(p.id) * 100))%") }
-                    .font(.system(size: 12, weight: .semibold))
-                Slider(value: Binding(get: { app.size(p.id) }, set: { app.setSize(p.id, $0) }), in: 0.6...1.8, step: 0.1)
+            if !dog && p.id != "arpita" {
+                HStack(spacing: 5) {
+                    Text("Talks").font(.system(size: 12.5, weight: .bold)).foregroundColor(ink).frame(width: 46, alignment: .leading)
+                    ForEach(Personality.options, id: \.self) { o in pill(o, on: traitsVersion >= 0 && Personality.setting(p.id) == o) { Personality.set(p.id, o); traitsVersion += 1 } }
+                }
             }
-            Spacer()
-            Button(action: { app.toggle(p.id) }) {
-                Text(isOut ? "Put away" : "▶  Bring out").font(.system(size: 16, weight: .bold)).frame(maxWidth: .infinity).padding(.vertical, 8)
-            }
-            .buttonStyle(.borderedProminent).tint(isOut ? .gray : crimson)
         }
-        .padding(18)
+    }
+
+    private func doTab(_ p: PetInfo, _ isOut: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            if !isOut { Text("Bring \(p.name) out first.").font(.system(size: 12)).foregroundColor(soft) }
+            else if !app.ocean.isActive { Text("Open the island first.").font(.system(size: 12)).foregroundColor(soft) }
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 7), GridItem(.flexible(), spacing: 7)], spacing: 7) {
+                ForEach(OceanWorldModel.actions(p.id), id: \.key) { a in
+                    Button { app.ocean.act(p.id, a.key) } label: {
+                        Text(a.title).font(.system(size: 12, weight: .semibold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
+                            .frame(maxWidth: .infinity).padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 9).fill(Color(red: 1, green: 0.93, blue: 0.92)))
+                            .overlay(RoundedRectangle(cornerRadius: 9).stroke(crimson.opacity(0.45), lineWidth: 1.2))
+                    }.buttonStyle(.plain).disabled(!isOut || !app.ocean.isActive).opacity(isOut && app.ocean.isActive ? 1 : 0.45)
+                }
+            }
+            if p.id == "zorro" || p.id == "bruno" {
+                Text("On the desktop: click to pet, double-click for \(p.id == "zorro" ? "belly rubs" : "scratches"), drag to pick him up. Fling his toys!")
+                    .font(.system(size: 11)).foregroundColor(soft).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func traitsTab(_ p: PetInfo) -> some View {
+        VStack(alignment: .leading, spacing: 3) {
+            ForEach(Trait.all, id: \.key) { t in
+                HStack(spacing: 5) {
+                    Text(t.title).font(.system(size: 11.5, weight: .bold)).foregroundColor(ink).frame(width: 84, alignment: .leading).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(t.lo).font(.system(size: 9.5)).foregroundColor(soft).frame(width: 60, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.8)
+                    Slider(value: Binding(get: { traitsVersion >= 0 ? Trait.value(p.id, t.key) : 0 }, set: { Trait.set(p.id, t.key, $0); traitsVersion += 1 }), in: 0...1).tint(red).controlSize(.mini)
+                    Text(t.hi).font(.system(size: 9.5)).foregroundColor(soft).frame(width: 62, alignment: .leading).lineLimit(1).minimumScaleFactor(0.8)
+                }.frame(height: 22)
+            }
+            pill("Reset to his real personality", on: false) { Trait.reset(p.id); traitsVersion += 1 }.padding(.top, 5)
+        }
+    }
+
+    private func looksTab(_ p: PetInfo) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+            ForEach(Art.skins(p.id), id: \.self) { s in
+                let on = app.skin(p.id) == s
+                Button { app.setSkin(p.id, s) } label: {
+                    VStack(spacing: 3) {
+                        portrait(p, Art.get(p.id, as: s), k: p.scale >= 2 ? 0.76 : 0.95)
+                        Text(s == "default" ? "Original" : Art.skinLabel(s)).font(.system(size: 10.5, weight: .bold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.7)
+                    }.frame(maxWidth: .infinity).padding(6)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Color.white))
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? red : muted, lineWidth: on ? 3 : 1.5))
+                    .contentShape(Rectangle())
+                }.buttonStyle(.plain)
+            }
+        }
     }
 }

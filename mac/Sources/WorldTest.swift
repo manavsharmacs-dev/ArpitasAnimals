@@ -20,6 +20,12 @@ enum WorldTest {
                     play(w, 1)
                     for a in w.actors where a.habitat != .swimmer { if a.place == .water { swam.insert(a.pet.info.id) } else if a.place == .land && swam.contains(a.pet.info.id) { returned.insert(a.pet.info.id) } }
                 }
+                // Every button for every animal, one after another and then all at once.
+                for a in w.actors { for x in OceanWorldModel.actions(a.pet.info.id) { w.act(a.pet.info.id, x.key); play(w, 2.5) } }
+                for _ in 0..<4 { for a in w.actors { if let x = OceanWorldModel.actions(a.pet.info.id).randomElement() { w.act(a.pet.info.id, x.key) } }; play(w, 4) }
+                for d in w.pack.dogs where d.leashed { d.toggleLeash() }
+                for d in w.pack.dogs where d.inBed { d.letOut() }
+                w.voice.startTalk(w.actors.map(\.pet)); play(w, 12)
                 w.toggleDive(); play(w, 25)
                 for a in w.actors where (a.habitat == .diver || a.habitat == .swimmer) && a.place != .water { problems["\(a.pet.info.id) didn't come underwater (\(a.place))", default: 0] += 1 }
                 w.toggleDive(); play(w, 70)
@@ -34,13 +40,27 @@ enum WorldTest {
 
         if let folder = folder {
             try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
-            for (name, cast) in [("a", ["zorro", "bubbles", "clover", "pebble", "tater"]), ("b", ["bruno", "mochi", "quacky", "gilly", "sprout"]), ("c", ["olly", "atlas", "bandit", "pudding", "sheldon"])] {
+            for (name, cast) in [("a", ["zorro", "bubbles", "clover", "pebble", "tater"]), ("b", ["bruno", "mochi", "quacky", "gilly", "sprout"]), ("c", ["olly", "atlas", "bandit", "pudding", "sheldon"]), ("d", ["arpita", "zorro", "bruno", "bubbles", "quacky"])] {
                 let w = OceanWorldModel()
                 w.layout(size: screen, dock: 0)
                 w.sync(ids: cast, size: { _ in 1 })
                 w.tick(dt: 1.0 / 30, cursor: .zero)
                 play(w, 4); save(w, "\(folder)/\(name)1-land.png")
                 play(w, 34); save(w, "\(folder)/\(name)2-later.png")
+                if name == "d" {
+                    // Arpita and the dogs: petting, leash, toys, a play fight and a nap in their bed.
+                    w.cursorNow = CGPoint(x: 900, y: 260)
+                    for k in [Love.Kind.squish, .carry, .dance, .race] {
+                        for _ in 0..<60 where w.love == nil || w.love!.kind != k { w.startLove(k); play(w, 1) }
+                        if k == .squish { play(w, 0.8); save(w, "\(folder)/love-eyes.png") }
+                        for _ in 0..<200 where w.love != nil && w.love!.stage < 2 { play(w, 0.1) }
+                        play(w, 1.6); save(w, "\(folder)/love-\(k.rawValue).png"); play(w, 9)
+                    }
+                     w.act("zorro", "ball"); w.act("zorro", "toy")
+                    play(w, 6); w.act("bruno", "potty"); w.voice.tellFound(w.actors.first { $0.pet.info.id == "quacky" }!.pet); play(w, 2.4); save(w, "\(folder)/d7-dogs.png")
+                    w.act("zorro", "fight"); play(w, 5); save(w, "\(folder)/d8-fight.png")
+                    play(w, 6); w.act("bruno", "bed"); w.act("zorro", "leash"); play(w, 3); save(w, "\(folder)/d9-bed-leash.png")
+                }
                 w.toggleDive()
                 play(w, 0.6); save(w, "\(folder)/\(name)3-flooding.png")
                 play(w, 0.5); save(w, "\(folder)/\(name)4-flooding.png")
