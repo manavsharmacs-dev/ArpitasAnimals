@@ -237,3 +237,17 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Coral, sea grass and seaweed now always stand on the seabed. Choosing one takes you underwater first.
 - Check it with `ArpitasAnimals --worldtest [folder]`: plays all 16 animals through land, flood, underwater and back, checks the habitat rules on every step and saves pictures.
 - Windows still has its own Ocean World inside the app window (`src/Core/Ocean.cs`). It has not been changed to match; there the dogs still swim.
+
+## Arpita character, Mac
+- Added selectable outfits, land petting, dolphin rides and automatic scuba gear in water. Outfit concepts await review. Swift sources typechecked.
+
+## The island on Windows, homes, looks, personalities, the dogs and Arpita (2026-12-15, Claude)
+Both apps now have the same world. **Windows no longer has its own Ocean World in the app window**: `src/Core/Ocean.cs` is gone, replaced by the desktop island (`Shore.cs`, `Scenery.cs`, `ShoreView.cs`), so the note above about dogs swimming on Windows no longer applies.
+- **Homes:** Arpita's cottage (new, drawn at her scale), a birdhouse on either side wall (setting: left / right / none), and a home for every animal on the Mac too. Club Arpita is on the seabed with moving lights; `IMusic` / `ClubMusic` is the plug for Spotify.
+- **Scale:** Arpita is 92 points tall and fits through her door. Land animals are 1.5 points a pixel (Quacky 2.5), Manav and Arpa 2. Picker cards on the Mac use one common scale.
+- **Looks:** original + 4 for every animal (`tools/skins.py` -> `src/App/Art/skins.json`).
+- **Personality:** `src/App/Art/personality.json` holds every line, conversation and trick for both apps. **APIs:** `src/App/Art/feeds.json`, one entry per service, no code needed.
+- **Dogs:** everything from ZorroBruno (`Dogs.cs`, `mac/Sources/Dogs.swift`), with the 11 personality sliders.
+- **Arpita:** on both apps. All her pictures come from one master drawing (`tools/arpita_art.py`), so her face, hair, hoops, necklace, height and build are identical in every outfit and pose; the tool stops if they aren't. Cuteness attacks, petting, carrying, dancing, treats, racing, fetch, riding Manav (`Arpita.cs`, `ArpitaLife.swift`).
+- **Mac picker:** text no longer washes out in dark mode; tabs for things to do, personality and looks; always at least four free places.
+- Checked: Windows 105 tests passed (3 runs), the real exe run under Wine (flooding, draining, window order); Mac `--selftest` and `--worldtest` passed (the world test presses every button for every animal). Not checked by eye on a real Windows PC or on Manny's screen.
