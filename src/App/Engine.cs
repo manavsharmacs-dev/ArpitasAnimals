@@ -139,7 +139,6 @@ namespace ArpitaApp
         private void ApplyWorldSettings()
         {
             DateTime t = DateTime.Now;
-            world.DayNightOn = WorldSetting("daynight", "on") != "off";
             world.HomesOn = WorldSetting("homes", "on") != "off";
             world.BirdhouseSide = WorldSetting("birdhouse", "right");
             bool on = WorldSetting("island", "on") != "off";
@@ -151,7 +150,10 @@ namespace ArpitaApp
                 ViewChanged?.Invoke();
             }
             world.ChristmasMode = WorldSetting("christmas", "auto");
-            world.Clock = World.ClockAt(t);
+            world.SignOn = WorldSetting("sign", "on") != "off";
+            if (world.Outside != null && (DateTime.UtcNow - world.Outside.AtUtc > TimeSpan.FromHours(3) || WorldSetting("town", "") == "")) world.Outside = null;      // too old to trust
+            world.SetTime(t, WorldSetting("daynight", "real"));
+            world.Shower = t.Minute % 8 < 4;
             world.Christmas = World.IsChristmas(world.ChristmasMode, t);
             world.Snowing = World.SnowingAt(t, world.Christmas);
         }
@@ -212,6 +214,10 @@ namespace ArpitaApp
         /// <summary>Party! Everyone lines up and marches across the screen.</summary>
         public void StartParty()
         {
+            // Underwater the party is at Club Arpita (if anyone's down there to go).
+            bool club = false;
+            if (Underwater) foreach (DesktopPet p in pets) if (p.Errand is Swim s && s.Submerged && Shore.Of(p.Info.Id) != Habitat.Paddler) { s.GoClub(); club = true; }
+            if (club) { WakeUp(); return; }
             if (Underwater) ToggleUnderwater();
             shore.EveryoneOut = island;
             world.PartyRequested = true;
@@ -291,6 +297,13 @@ namespace ArpitaApp
             var ctx = Context(Cursor.Position);
             if (pet is DogPet dog && DogAction(dog, action, ctx)) { WakeUp(); return; }
             if (island && action != Panels.Hop && action != Panels.CallOver && pet is GraphPet g && Shore.Of(id) == Habitat.Diver && action == "float") { pet.EndErrand(); pet.Give(new Swim()); WakeUp(); return; }
+            if (action == Panels.Club)
+            {
+                if (!Underwater) ToggleUnderwater();
+                if (!(pet.Errand is Swim)) { pet.EndErrand(); pet.Give(new Swim()); }
+                (pet.Errand as Swim)?.GoClub();
+                WakeUp(); return;
+            }
             if (action.StartsWith(Personality.TrickPrefix))
             {
                 string key = action.Substring(Personality.TrickPrefix.Length);
@@ -401,6 +414,7 @@ namespace ArpitaApp
                 foreach (DesktopPet p in pets) if (p is AtlasPet a && !a.Done) atlasOut = a;
                 if (atlasOut != null) AtlasHousekeeping(atlasOut, now, paused);
                 if (!paused && now >= nextAskAt) LookThingsUp(now);
+                if (!paused && now >= nextWeatherAt) LookOutside(now);
 
                 bool showing = pets.Count > 0 || island;
                 if (!paused && showing)
@@ -460,6 +474,7 @@ namespace ArpitaApp
 
         /// <summary>Puts everything in the right order: water in front, then the land and whoever is on it, front to back.
         /// On the desktop it's all behind her apps; while flooded it's all in front of them.</summary>
+        private static bool InClub(DesktopPet p) => p.Errand is Swim s && s.Inside;
         private void Arrange()
         {
             bool front = shore.Underwater || shore.Flood > 0;
@@ -470,7 +485,9 @@ namespace ArpitaApp
             order.Add(worldView.Fx);
             shoreView.AddFront(order);
             foreach (DesktopPet p in pets) if (Shore.InWater(p) && p.Errand is Ride) views[p].AddTo(order);      // Quacky on Arpa's back
-            foreach (DesktopPet p in pets) if (Shore.InWater(p) && !(p.Errand is Ride)) views[p].AddTo(order);
+            foreach (DesktopPet p in pets) if (Shore.InWater(p) && !(p.Errand is Ride) && !InClub(p)) views[p].AddTo(order);
+            order.Add(shoreView.Win("clubfront"));
+            foreach (DesktopPet p in pets) if (InClub(p)) views[p].AddTo(order);
             shoreView.AddBack(order);
             List<ShoreArt.Thing> things = ShoreArt.Things(shore, world, pets);
             var flying = new List<LayeredWindow>();
@@ -508,6 +525,35 @@ namespace ArpitaApp
         public int AnimalsOnScreen => pets.Count;
 
         // ---------- Things the animals look up online (Art/feeds.json) ----------
+
+        // ---------- The real weather (Weather.cs) ----------
+
+        private double nextWeatherAt = 3;
+        private bool askingWeather;
+
+        /// <summary>Ask again now (she chose a town).</summary>
+        public void RefreshWeather() { world.Outside = null; nextWeatherAt = 0; WakeUp(); }
+
+        private void LookOutside(double now)
+        {
+            nextWeatherAt = now + 30 * 60;
+            var set = state.SettingsFor("world");
+            string town = WorldSetting("town", "");
+            double? lat = Json.Num(Json.Get(set, "lat")), lon = Json.Num(Json.Get(set, "lon"));
+            if (askingWeather || town == "" || lat == null || lon == null) return;
+            askingWeather = true;
+            var place = new Weather.Place { Name = town, Lat = lat.Value, Lon = lon.Value };
+            bool metric = System.Globalization.RegionInfo.CurrentRegion.IsMetric;
+            Task.Run(() => Weather.Ask(place, metric)).ContinueWith(t => ui.Post(_ =>
+            {
+                askingWeather = false;
+                Weather got = t.Status == TaskStatus.RanToCompletion ? t.Result : null;
+                if (got == null) nextWeatherAt = Now + 5 * 60;                 // offline: try again soon
+                else if (WorldSetting("town", "") == town) world.Outside = got;
+                else nextWeatherAt = 0;                                          // she changed it meanwhile
+                WakeUp();
+            }, null));
+        }
 
         private void LookThingsUp(double now)
         {

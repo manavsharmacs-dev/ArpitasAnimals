@@ -187,11 +187,13 @@ namespace ArpitaApp
                 new[] { "zorro", "bruno", "quacky", "bubbles", "pebble" },
                 new[] { "mochi", "tater", "clover", "sprout", "olly" },
                 new[] { "sheldon", "noodle", "bandit", "gilly", "pudding" },
+                new[] { "arpita", "bubbles", "clover", "pebble", "gilly" },      // a night out at Club Arpita
             };
             for (int n = 0; n < casts.Length; n++)
             {
                 var world = new ArpitaCore.World { DayNightOn = true, Clock = n == 2 ? ArpitaCore.World.HalfCycle + 100 : 300, Christmas = n == 1, BirdhouseSide = n == 1 ? "left" : "right" };
                 if (n == 1) world.SnowDepth = 0.9;
+                if (n != 2) world.Outside = new Weather { Kind = n == 0 ? "rain" : n == 1 ? "snow" : "cloud", Degrees = n == 1 ? 28 : 61, Town = "DeKalb", AtUtc = DateTime.UtcNow };
                 var shore = new Shore();
                 shore.Resize(1366, 768, 48);
                 var director = new Director();
@@ -238,7 +240,8 @@ namespace ArpitaApp
                 Snap((37 + n * 3) + "-island-" + n + ".png");
                 shore.SetUnderwater(true);
                 Run(1.0); Snap((38 + n * 3) + "-flooding-" + n + ".png");
-                Run(9); Snap((39 + n * 3) + "-underwater-" + n + ".png");
+                foreach (DesktopPet p in pets) (p.Errand as Swim)?.GoClub();
+                Run(14); Snap((39 + n * 3) + "-underwater-" + n + ".png");
             }
         }
 

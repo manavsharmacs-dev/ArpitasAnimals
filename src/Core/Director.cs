@@ -73,6 +73,7 @@ namespace ArpitaCore
             if (!w.HomesOn) { w.Homes.Clear(); return; }
             var needed = new List<string>();
             ArpitasHouse(ctx);
+            if (ctx.Shore != null && w.SignOn) needed.Add("sign");      // first, so the homes keep clear of it
             foreach (DesktopPet p in pets)
             {
                 if (p.Done || p.Activity == PetActivity.Leaving) continue;
@@ -83,14 +84,16 @@ namespace ArpitaCore
             w.Homes.RemoveAll(h => !needed.Contains(h.Kind.Kind) && h.Kind.Kind != "cottage" && h.Kind.Kind != "birdhouse");
             double width = ctx.Screen.MaxX - ctx.Screen.MinX;
             foreach (Home h in w.Homes)
-                if (h.Kind.Kind != "birdhouse") h.X = MathUtil.Clamp(h.X, ctx.Screen.MinX + h.FootprintPt / 2, ctx.Screen.MaxX - h.FootprintPt / 2);
+                if (h.Underwater) h.X = ctx.Screen.MinX + ClubRoom.CenterX(width);
+                else if (h.Kind.Kind != "birdhouse") h.X = MathUtil.Clamp(h.X, ctx.Screen.MinX + h.FootprintPt / 2, ctx.Screen.MaxX - h.FootprintPt / 2);
             foreach (string k in needed)
             {
                 Home there = w.Homes.Find(h => h.Kind.Kind == k);
                 if (there != null) { there.Underwater = k == "club" && ctx.Shore != null; continue; }
                 var home = new Home { Kind = HomeKinds.Find(k), Underwater = k == "club" && ctx.Shore != null };
                 if (k == "dog_bed" && w.BedX.HasValue) { home.X = MathUtil.Clamp(w.BedX.Value, ctx.Screen.MinX + home.FootprintPt / 2, ctx.Screen.MaxX - home.FootprintPt / 2); w.Homes.Add(home); continue; }
-                if (home.Underwater) { home.X = ctx.Screen.MinX + width * 0.37; w.Homes.Add(home); continue; }   // Club Arpita is down on the seabed
+                if (home.Underwater) { home.X = ctx.Screen.MinX + ClubRoom.CenterX(width); w.Homes.Add(home); continue; }   // Club Arpita is down on the seabed
+                if (k == "sign") { home.X = ctx.Screen.MinX + width * 0.86; w.Homes.Add(home); continue; }
                 // Spread out along the taskbar (keeping clear of the dock at the right).
                 double[] spots = { 0.12, 0.34, 0.56, 0.23, 0.45, 0.67, 0.06, 0.78, 0.29, 0.51, 0.17, 0.62, 0.40, 0.72, 0.02, 0.86 };
                 home.X = ctx.Screen.MinX + width * spots[0];
@@ -270,7 +273,7 @@ namespace ArpitaCore
         {
             World w = ctx.World;
             string id = p.Info.Id;
-            if (id == "pebble") return new SnowPlay();                         // he loves it
+            if (id == "pebble" || id == "pudding" && ctx.Shore != null) return new SnowPlay();      // they love it
             if (id == Arpita.Id && Arpita.GoInside(ctx, 0) is Visit cosy)
             {
                 cosy.Kind = "shelter"; cosy.Priority = 3; cosy.Fast = true; cosy.Until = c => !c.World.Snowing;

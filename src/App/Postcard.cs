@@ -34,7 +34,7 @@ namespace ArpitaApp
                 var scene = new Rectangle(border, border, width, band);
                 GraphicsState st = g.Save();
                 using (var clip = RoundRect(scene, 16)) g.SetClip(clip);
-                bool night = w.IsNight;
+                bool night = w.MoonUp;
                 using (var sky = new LinearGradientBrush(scene, night ? Color.FromArgb(24, 30, 70) : Color.FromArgb(120, 190, 240),
                                                          night ? Color.FromArgb(88, 60, 130) : Color.FromArgb(250, 220, 200), 90f))
                     g.FillRectangle(sky, scene);
@@ -56,7 +56,7 @@ namespace ArpitaApp
                 if (w.DayNightOn)
                 {
                     SkyArt.Position(w, new RectD(screen.MinX, screen.MinY, screen.Width, floorY + band - 20 - screen.MinY), floorY, out double ox, out double oy);
-                    Frame orb = night ? SkyArt.Moon(w.Now) : SkyArt.Sun(w.Now);
+                    Frame orb = SkyArt.Now(w, w.Now);
                     using (Bitmap b = SpriteLibrary.ToBitmap(orb.Px, orb.W, orb.H, 3))
                         g.DrawImage(b, X(ox) - b.Width / 2f, Math.Max(scene.Y + 4, Y(oy) - b.Height / 2f));
                 }
@@ -82,7 +82,7 @@ namespace ArpitaApp
                 // homes
                 foreach (Home h in w.Homes)
                 {
-                    Frame f = WorldView.Decorated(SpriteLibrary.LoadHome(h.Kind.Kind), w.SnowDepth, w.Christmas, w.Now);
+                    Frame f = WorldView.Decorated(WorldView.Picture(h.Kind.Kind, w, DateTime.Now), w.SnowDepth, w.Christmas, w.Now);
                     if (f == null) continue;
                     double k = h.Kind.Scale * sx;
                     using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, k))
@@ -106,7 +106,7 @@ namespace ArpitaApp
 
                 // falling snow, hearts, treats
                 var rs = new Random(3);
-                if (w.Snowing)
+                if (w.Flakes)
                     using (var flake = new SolidBrush(Color.FromArgb(230, 255, 255, 255)))
                         for (int i = 0; i < 140; i++) g.FillRectangle(flake, scene.X + rs.Next(scene.Width), scene.Y + rs.Next(band - 26), 3, 3);
                 foreach (Treat t in w.Treats)
@@ -123,7 +123,7 @@ namespace ArpitaApp
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
                 string title = "Arpita's Animals ♥";
-                string sub = when.ToString("dddd, MMMM d, yyyy · h:mm tt") + (night ? " · night" : "") + (w.Snowing ? " · snowing" : "");
+                string sub = when.ToString("dddd, MMMM d, yyyy · h:mm tt") + (night ? " · night" : "") + (w.Outside != null ? " · " + w.Outside.Degrees + "° in " + w.Outside.Town : "") + (w.Flakes ? " · snowing" : "");
                 Theme.Text(g, title, Theme.F(22), Theme.Crimson, border + 8, band + border + 10);
                 float tw = Theme.Measure(g, sub, Theme.F(14, false));
                 Theme.Text(g, sub, Theme.F(14, false), Theme.InkSoft, W - border - 8 - tw, band + border + 18);

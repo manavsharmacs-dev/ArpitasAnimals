@@ -27,6 +27,7 @@ extension OceanWorldModel {
         guard size.width > 0 else { return }
         let w = size.width
         var needed = ["cottage"]
+        if SignArt.on { needed.append("sign") }      // before the homes, so they keep clear of it
         if birdhouseSide != "off" { needed.append("birdhouse") }
         for a in actors { if let k = homeKind(of: a.pet.info.id)?.kind, !needed.contains(k) { needed.append(k) } }
         for h in homes where !needed.contains(h.kind.kind) { h.layer.removeFromSuperlayer() }
@@ -34,6 +35,7 @@ extension OceanWorldModel {
         for k in needed where home(k) == nil {
             let h = Home(HomeKind.find(k)), half = h.footprint / 2
             if k == "cottage" { h.x = max(half, w * 0.2) }
+            else if k == "sign" { h.x = w * 0.86 }
             else if k == "dog_bed", let f = UserDefaults.standard.object(forKey: "bedX") as? Double { h.x = CGFloat(f) * w }
             else if k != "birdhouse" {
                 // Spread out, keeping clear of each other.
@@ -189,7 +191,8 @@ extension OceanWorldModel {
         }
         for (id, l) in leashes where !pack.dogs.contains(where: { $0.info.id == id }) { l.isHidden = true }
 
-        if flood > 0 { club.layer.position = CGPoint(x: (size.width * 0.37).rounded(), y: -seaDepth + 66); club.update(elapsed) }
+        if flood > 0 { let at = CGPoint(x: ClubRoom.x(size.width).rounded(), y: -seaDepth + ClubRoom.up); club.layer.position = at; club.front.position = at; club.update(elapsed) }
+        club.front.isHidden = flood == 0
 
         for a in actors { bubble(a) }
     }
@@ -213,7 +216,7 @@ extension OceanWorldModel {
 
     // MARK: the mouse
 
-    enum Target { case actor(OceanActor), toy(Toy), poop(Poop), cloud, bed(Home) }
+    enum Target { case actor(OceanActor), toy(Toy), poop(Poop), cloud, bed(Home), sign }
 
     func target(at p: CGPoint) -> Target? {
         if flood < 0.3 {
@@ -223,6 +226,7 @@ extension OceanWorldModel {
         if let a = actor(at: p) { return .actor(a) }
         if flood < 0.3 {
             for o in pack.poops where abs(p.x - o.x) < o.layer.bounds.width / 2 + 4 && p.y > ground(o.lane) - 4 && p.y < ground(o.lane) + o.layer.bounds.height + 4 { return .poop(o) }
+            if let b = home("sign"), abs(p.x - b.x) < 56, p.y > ground(b.lane) + 26, p.y < ground(b.lane) + 92 { return .sign }
             if let b = home("dog_bed"), abs(p.x - b.x) < b.kind.w * b.kind.scale / 2, p.y > ground(b.lane) - 3, p.y < ground(b.lane) + b.kind.h * b.kind.scale { return .bed(b) }
         }
         return nil
@@ -286,20 +290,22 @@ extension OceanWorldModel {
         case .poop(let o): pack.scoop(o)
         case .cloud: pack.endFight()
         case .bed: break
+        case .sign: onSign?()
         }
     }
 
     // MARK: things to do (the picker's buttons and the right-click menu)
 
     static func actions(_ id: String) -> [(key: String, title: String)] {
-        if id == "arpita" { return [("call", "Come here!")] + Love.Kind.allCases.map { ($0.rawValue, $0.title) } + [("home", "Go home for a bit")] }
+        if id == "arpita" { return [("call", "Come here!")] + Love.Kind.allCases.map { ($0.rawValue, $0.title) } + [("home", "Go home for a bit"), ("club", "Go to the club")] }
         if id == "zorro" || id == "bruno" {
             let z = id == "zorro"
             return [("call", "Come here!"), ("pet", "Pet him"), ("belly", z ? "Belly rubs" : "Scratches"), ("zoomies", z ? "Zoomies!" : "Zoomies (rare!)"), ("ball", "Throw the ball"), ("stick", "Throw a stick"),
                     ("toy", "Rope toy"), ("fight", "Play fight"), ("leash", "Leash on / off"), ("bed", "In bed / out of bed"), ("potty", "Potty break"), ("scoop", "Scoop it all up")]
         }
         var out = [("call", "Come here!"), ("hop", "Say hi")]
-        if Feeds.works(for: id) { out.append(("found", ["quacky": "Say something nice", "bubbles": "Tell me a joke", "atlas": "Tell me a fun fact"][id] ?? "Tell me something")) }
+        if Feeds.works(for: id) { out.append(("found", ["quacky": "Say something nice", "bubbles": "Tell me a joke", "atlas": "Tell me a fun fact", "sprout": "What's the weather?"][id] ?? "Tell me something")) }
+        if [.swimmer, .diver].contains(Habitat.of(id)) { out.append(("club", "Go to the club")) }
         for t in Personality.tricks[id] ?? [] { out.append(("trick:" + t.key, t.title)) }
         // Climbing the screen edge and the UFO are only on Windows.
         for a in Registry.all[id]?.actions ?? [] where !["climb", "ufo"].contains(a.0) { out.append(a) }
@@ -318,6 +324,10 @@ extension OceanWorldModel {
         switch key {
         case "call": callTo(id, x: cursorNow.x)
         case "hop": click(a)
+        case "club":
+            // Down we go; they're off to dance as soon as they're in the water.
+            if !underwater { toggleDive() }
+            a.club = nil; a.wantsClub = true
         case "found": voice.tellFound(a.pet)
         case "home": if a.place == .land, flood == 0 { endVisit(a); a.visit = homeVisit(a, night: Personality.isNight) } else { a.pet.say("after my swim!") }
         case "moo": a.pet.say("MOOOO!"); a.react = 1.1

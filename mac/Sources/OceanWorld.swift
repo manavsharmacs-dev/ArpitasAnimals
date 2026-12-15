@@ -68,6 +68,8 @@ final class OceanActor {
     var visit: HomeVisit?
     /// A treat, the parade or playing in the snow (Season.swift).
     var task: LandTask?
+    /// Dancing at Club Arpita, or off there as soon as it can be (Club.swift).
+    var club: ClubVisit?, wantsClub = false
     let hat = CALayer()
     let bubble = CALayer()
     var bubbleFor = 0
@@ -138,7 +140,9 @@ final class OceanWorldModel: ObservableObject {
     var homes: [Home] = [], fx: [LandFx] = [], leashes: [String: CAShapeLayer] = [:]
     let overlay = CALayer(), cloud = CALayer()
     // Sky and seasons (Season.swift)
-    let sky = CALayer(), snowfall = Snowfall()
+    let sky = CALayer(), snowfall = Snowfall(), rainfall = Snowfall()
+    /// She clicked the signpost.
+    var onSign: (() -> Void)?
     var landPicture = CALayer(), skyKey = "", snowLevel = 0, snowDepth = 0.0, treats: [Treat] = [], party: Party?
     var cursorNow = CGPoint.zero
     var pressed: Target?, pressPoint = CGPoint.zero, grabOffset = CGPoint.zero, dragging = false
@@ -294,7 +298,7 @@ final class OceanWorldModel: ObservableObject {
         let landH = Scenery.treeRoom + Scenery.landAbove + Scenery.landBelow
         let land = picture(Scenery.land(width: s.width, snow: snowLevel))
         landPicture = land
-        snowfall.removeFromSuperlayer()
+        snowfall.removeFromSuperlayer(); rainfall.removeFromSuperlayer()
         land.frame = CGRect(x: 0, y: -Scenery.landBelow, width: land.bounds.width, height: landH)
         landGroup.addSublayer(land); landGroup.addSublayer(landPets)
 
@@ -325,7 +329,7 @@ final class OceanWorldModel: ObservableObject {
             fish.append(Fish(layer: l, x: CGFloat(hash(school, 95)) * s.width + CGFloat(i % 3) * 38, y: -s.height * (0.3 + 0.19 * CGFloat(school)) - CGFloat((i * 7) % 3) * 17, speed: (school % 2 == 0 ? 1 : -1) * (24 + CGFloat(school) * 7)))
             bed.addSublayer(l)
         }
-        bed.addSublayer(club.layer)
+        bed.addSublayer(club.layer); swimLayer.addSublayer(club.front)
         layoutDecorations()
     }
 
@@ -445,15 +449,14 @@ final class OceanWorldModel: ObservableObject {
         let w = Double(max(size.width, 400))
         a.tx = CGFloat(clamp(Double(a.pet.x) + rnd(-420, 420), 70, w - 70))
         if abs(a.tx - a.pet.x) < 90 { a.tx = clamp(a.pet.x + (a.pet.x < size.width / 2 ? 200 : -200), 70, CGFloat(w) - 70) }
-        if underwater && a.habitat != .paddler && chance(0.3) {
-            // Over to Club Arpita for a dance.
-            a.tx = clamp(size.width * 0.37 + CGFloat(rnd(-120, 120)), 70, CGFloat(w) - 70); a.ty = -seaDepth + CGFloat(rnd(190, 260)); a.timer = rnd(9, 14)
-        } else if underwater && a.habitat != .paddler { a.ty = -CGFloat(rnd(150, max(160, Double(seaDepth - Scenery.seabed - 40)))) }
+        if underwater && a.habitat != .paddler { a.ty = -CGFloat(rnd(150, max(160, Double(seaDepth - Scenery.seabed - 40)))) }
     }
 
     private func updateWater(_ a: OceanActor, _ dt: Double) {
         let p = a.pet
         let below = underwater && a.habitat != .paddler
+        if let c = a.club { if underwater { stepClub(a, c, dt); return }; a.club = nil }
+        if !underwater { a.wantsClub = false } else if a.wantsClub && goClub(a) { return }
         let under = a.depth < -a.bodyHeight * 0.7
         let clip = a.swimClip(under: under || below)
         p.play(clip)
@@ -484,6 +487,7 @@ final class OceanWorldModel: ObservableObject {
         if under && chance(dt * 0.9) { puff(a, 1) }
 
         if a.timer <= 0 || (dist < 14 && !a.floating) {
+            if below && chance(0.4) && goClub(a) { return }
             if a.floating || below { pickTarget(a) }
             else if flood == 0 && a.habitat != .swimmer && a.untilHome <= 0 && a.waterSeconds > 14 { startHopOut(a) }
             else if flood == 0 && canLeap(a) && chance(0.45) { startLeap(a) }
@@ -646,9 +650,9 @@ final class OceanWorldModel: ObservableObject {
             a.shadow.removeFromSuperlayer()
             let b = a.dry.body(p.clip)
             a.layer.anchorPoint = CGPoint(x: s.anchorX / CGFloat(s.cellW), y: 1 - b.midY / CGFloat(s.cellH))
-            let bob = a.place == .water ? CGFloat(sin(elapsed * 2.1 + Double(p.info.id.count))) * 2 : 0
+            let bob = a.place == .water && a.club?.inside != true ? CGFloat(sin(elapsed * 2.1 + Double(p.info.id.count))) * 2 : 0
             a.layer.position = CGPoint(x: p.x.rounded(), y: (a.depth + bob).rounded())
-            a.layer.zPosition = 0
+            a.layer.zPosition = a.club?.inside == true ? 5 : 20      // the club's arch is at 10
             let tilt: CGFloat = p.info.id == "arpita" && p.clip == "swim" ? -0.85 : 0
             a.layer.transform = CATransform3DConcat(CATransform3DMakeRotation(a.pitch + tilt, 0, 0, 1), flip)
         }
@@ -667,6 +671,7 @@ final class OceanWorldModel: ObservableObject {
             if a.place == .water && ["walk", "run", "waddle", "scoot", "scurry", "slither"].contains(a.pet.clip) { return "\(id) plays \(a.pet.clip) in the water" }
             if a.place == .water && a.depth > a.bodyHeight { return "\(id) hovers over the water (\(a.depth))" }
             if a.place == .water && a.depth < -seaDepth + 40 { return "\(id) is under the seabed (\(a.depth))" }
+            if let c = a.club, c.inside, !ClubRoom.open(135 + Double(a.pet.x - ClubRoom.x(size.width)) / 2, Double(ClubRoom.h) - Double(a.depth + seaDepth - ClubRoom.up) / 2) { return "\(id) is in the club's wall" }
             if a.pet.x < 0 || a.pet.x > size.width { return "\(id) is off screen (\(a.pet.x))" }
             return nil
         }
@@ -771,7 +776,7 @@ private struct OceanControlBar: View {
                     }.padding(10)
                 }
             Button { world.startParty() } label: { Image(systemName: "party.popper.fill").font(.system(size: 13, weight: .heavy)).frame(width: 16, height: 22) }
-                .tint(.pink).help("Party!").disabled(world.underwater)
+                .tint(.pink).help(world.underwater ? "Everyone to the club!" : "Party!")
             Button { world.toggleDive() } label: {
                 Image(systemName: world.underwater ? "arrow.up" : "arrow.down").font(.system(size: 14, weight: .heavy)).frame(width: 16, height: 22)
             }

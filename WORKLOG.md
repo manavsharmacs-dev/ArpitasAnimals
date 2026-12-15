@@ -259,3 +259,10 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - **Windows:** Arpita goes inside her cottage by herself (longer at night), when it snows, and with the "Go inside" button; press it again to bring her out (`Arpita.GoInside`, `Visit.Inside`).
 - Checked: 106 Windows tests; Mac `--worldtest` now also plays treats, a party, a snow shower and floods in the middle of them, for every animal.
 - **People have their own page in the picker** (Animals / People; Windows also has Favorites). Anyone with the tag `human` is on it: `mac/art/roster.json` on the Mac, `Tags` of the `PetInfo` on Windows (see `Arpita.AddToRoster`).
+
+## Time, weather and the big Club Arpita (2026-12-15, Claude)
+- **Club Arpita** is now 540 x 316 points with an open front: dance floor, DJ desk, disco ball, speakers, bar. The ones who can swim underwater (Manav, Arpa, Gilly, Pebble, Sprout, Pudding, Arpita) go inside and dance to the beat in five spots, one of them behind the DJ desk; by themselves, with "Go to the club", or all at once with Party! while underwater. Two pictures (`club_big.png` behind them, `club_front.png` in front) from `tools/homes_art.py`; numbers in `ClubRoom.cs` / `Club.swift` must match. The old small `club.png` is only used when the island is off.
+- **Time and weather:** a signpost on the land (`SignArt.cs` / `Weather.swift`; letters, icons and Sprout's lines in `src/App/Art/weather.json`). She types her town (Windows: Settings; Mac: click the sign or the paw menu); the app never looks up where she is, and nothing is sent until she does. Without a town it shows the date. From open-meteo.com, every half hour, no key.
+- It also happens on the island: rain, real snow, clouds over the sun, Sprout's forecast. The sky now follows the real time (sunrise and sunset from the weather); "20 minutes" each is still a setting. Animals get sleepy 10 pm to 6 am.
+- Fixed: Pudding sometimes went "home" to the club while on land; a Mac update could leave the old version running.
+- Checked: 108 Windows tests, the real exe under Wine, Mac `--worldtest` (now includes the club and the weather).

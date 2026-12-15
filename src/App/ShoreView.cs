@@ -61,37 +61,42 @@ namespace ArpitaApp
 
         // ---------- Club Arpita, with its lights ----------
 
-        public const int ClubPadX = 34, ClubPadTop = 46;
+        public const int ClubPadX = 34, ClubPadTop = 40;
+        /// <summary>The club and everything behind the dancers; homes/club_front.png goes in front of them.</summary>
         public static Canvas Club(Frame art, ClubLights lights, double now)
         {
             var c = new Canvas(art.W + 2 * ClubPadX, art.H + ClubPadTop);
-            foreach (ClubLights.Beam b in lights.Beams(now))
+            List<ClubLights.Beam> beams = lights.Beams(now);
+            void Beam(ClubLights.Beam b)
             {
-                double ox = ClubPadX + b.X, oy = ClubPadTop + b.Y;
-                for (int y = 0; y < oy; y++)
-                    for (int x = 0; x < c.W; x++)
+                double ox = ClubPadX + b.X, oy = ClubPadTop + b.Y, ca = Math.Cos(b.Angle), sa = Math.Sin(b.Angle), tan = Math.Tan(0.11);
+                int n = (int)b.Length, x0 = Math.Max(0, (int)ox - n), x1 = Math.Min(c.W, (int)ox + n), y0 = b.Room ? (int)oy : Math.Max(0, (int)oy - n), y1 = b.Room ? Math.Min(c.H, (int)oy + n) : (int)oy;
+                for (int y = y0; y < y1; y++)
+                    for (int x = x0; x < x1; x++)
                     {
-                        double dx = x + 0.5 - ox, dy = oy - y, r = Math.Sqrt(dx * dx + dy * dy);
-                        if (r > b.Length || r < 2) continue;
-                        double off = Math.Abs(Math.Atan2(dy, dx) - b.Angle);
-                        if (off < 0.11) c.Blend(x, y, 1, 1, ((uint)(255 * b.Strength * (1 - r / b.Length)) << 24) | b.Color);
+                        double dx = x + 0.5 - ox, dy = oy - y, along = dx * ca + dy * sa;
+                        if (along < 2 || along > b.Length || Math.Abs(dy * ca - dx * sa) > along * tan) continue;
+                        if (b.Room && !ClubRoom.Open(x - ClubPadX, y - ClubPadTop)) continue;
+                        c.Blend(x, y, 1, 1, ((uint)(255 * b.Strength * (1 - along / b.Length)) << 24) | b.Color);
                     }
             }
+            foreach (ClubLights.Beam b in beams) if (!b.Room) Beam(b);
             c.Blit(art, ClubPadX, ClubPadTop, 1);
+            foreach (ClubLights.Beam b in beams) if (b.Room) Beam(b);
             foreach (ClubLights.Glow g in lights.Glows(now))
             {
                 int r = (int)Math.Ceiling(g.R), gx = ClubPadX + (int)g.X, gy = ClubPadTop + (int)g.Y;
                 for (int y = -r; y <= r; y++)
                     for (int x = -r; x <= r; x++)
                     {
-                        double d = Math.Sqrt(x * x + y * y) / g.R;
-                        if (d < 1) c.Blend(gx + x, gy + y, 1, 1, ((uint)(255 * g.Strength * (1 - d) * (1 - d * 0.3)) << 24) | g.Color);
+                        int q = x * x + y * y;
+                        if (q >= g.R * g.R || g.Room && !ClubRoom.Open(gx + x - ClubPadX, gy + y - ClubPadTop)) continue;
+                        double d = Math.Sqrt(q) / g.R;
+                        c.Blend(gx + x, gy + y, 1, 1, ((uint)(255 * g.Strength * (1 - d) * (1 - d * 0.3)) << 24) | g.Color);
                     }
             }
             return c;
         }
-        /// <summary>The club stands on the sand, this far up from the bottom of the sea.</summary>
-        public const double ClubUp = 66;
 
         // ---------- Pictures (no windows): screenshots and postcards ----------
 
@@ -123,7 +128,7 @@ namespace ArpitaApp
             {
                 Draw(Land(s, w));
                 foreach (Thing t in Things(s, w, pets))
-                    if (t.Home != null) Pic(WorldView.Decorated(SpriteLibrary.LoadHome(t.Home.Kind.Kind), w.SnowDepth, w.Christmas, w.Now), t.Home.X, t.Y, t.Home.Kind.Scale, t.Home.Flip);
+                    if (t.Home != null) Pic(WorldView.Decorated(WorldView.Picture(t.Home.Kind.Kind, w, DateTime.Now), w.SnowDepth, w.Christmas, w.Now), t.Home.X, t.Y, t.Home.Kind.Scale, t.Home.Flip);
                     else if (t.Pet != null) Animal(t.Pet);
                     else if (t.Toy != null) Pic(SpriteLibrary.Prop(t.Toy.Kind), t.Toy.X, t.Y, Toy.Scale);
                     else if (t.Poop != null) Pic(SpriteLibrary.Prop(t.Poop.Big ? "poop_big" : "poop_small"), t.Poop.X, t.Y, Toy.Scale);
@@ -134,15 +139,18 @@ namespace ArpitaApp
             if (s.Flood > 0)
             {
                 for (int i = 0; i < 3; i++) Draw(School(s, i));
+                Draw(Bed(s));
                 Home club = w.Homes.Find(h => h.Underwater);
                 if (club != null)
                 {
-                    Canvas c = Club(SpriteLibrary.LoadHome("club"), w.Lights, w.Now);
-                    Draw(new Piece { Art = c, X = club.X - c.W, Top = s.Waterline - s.SeaDepth + ClubUp + c.H * Scenery.Px });
+                    Canvas c = Club(SpriteLibrary.LoadHome("club_big"), w.Lights, w.Now);
+                    double foot = s.Waterline - s.SeaDepth + ClubRoom.Up;
+                    Draw(new Piece { Art = c, X = club.X - c.W, Top = foot + c.H * Scenery.Px });
+                    foreach (DesktopPet p in pets) if (p.Errand is Swim i && i.Inside) Animal(p);
+                    Pic(SpriteLibrary.LoadHome("club_front"), club.X, foot, ClubRoom.Scale);
                 }
-                Draw(Bed(s));
             }
-            foreach (DesktopPet p in pets) if (Shore.InWater(p)) Animal(p);
+            foreach (DesktopPet p in pets) if (Shore.InWater(p) && !(p.Errand is Swim i && i.Inside)) Animal(p);
             Draw(Front(s));
             foreach (Shore.Bit b in s.Bits)
                 using (Bitmap bm = b.Drop ? null : Scenery.Bubble(b.Size).ToBitmap())
@@ -254,21 +262,31 @@ namespace ArpitaApp
                 for (int i = 0; i < 3; i++) Show("fish" + i, Art.School(s, i), s, screen, dpi, false);
                 Club(s, w, screen, dpi);
             }
-            else foreach (string n in new[] { "bed", "fish0", "fish1", "fish2", "club" }) Hide(n);
+            else foreach (string n in new[] { "bed", "fish0", "fish1", "fish2", "club", "clubfront" }) Hide(n);
             Bits(s, screen, dpi);
         }
 
         private void Club(Shore s, World w, Rectangle screen, double dpi)
         {
             Home club = w.Homes.Find(h => h.Underwater);
-            if (club == null) { Hide("club"); return; }
-            if (clubArt == null) clubArt = SpriteLibrary.LoadHome("club");
+            if (club == null) { Hide("club"); Hide("clubfront"); return; }
+            if (clubArt == null) clubArt = SpriteLibrary.LoadHome("club_big");
             if (clubArt == null) return;
             int width = (int)Math.Round((clubArt.W + 2 * ShoreArt.ClubPadX) * scale), height = (int)Math.Round((clubArt.H + ShoreArt.ClubPadTop) * scale);
-            int x = screen.Left + (int)Math.Round(club.X * dpi) - width / 2, y = (int)Math.Round(screen.Bottom - (s.Waterline - s.SeaDepth + ShoreArt.ClubUp) * dpi) - height;
+            int x = screen.Left + (int)Math.Round(club.X * dpi) - width / 2, y = (int)Math.Round(screen.Bottom - (s.Waterline - s.SeaDepth + ClubRoom.Up) * dpi) - height;
             Layer l = Get("club");
-            if (y > screen.Bottom - s.Bottom * dpi - height) { Hide("club"); return; }       // still below the view
-            if (l.Key != null && s.Time - lastClub < 1 / 12.0) { l.Win.MoveTo(x, y); return; }
+            if (y > screen.Bottom - s.Bottom * dpi - height) { Hide("club"); Hide("clubfront"); return; }       // still below the view
+            // The rim of the arch, the DJ desk and the ropes: in front of whoever is inside.
+            Layer rim = Get("clubfront");
+            int fx = x + (int)Math.Round(ShoreArt.ClubPadX * scale), fy = y + (int)Math.Round(ShoreArt.ClubPadTop * scale);
+            if (rim.Key != "front" + scale)
+            {
+                Frame f = SpriteLibrary.LoadHome("club_front");
+                using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, scale)) rim.Win.SetContent(b, fx, fy);
+                rim.Key = "front" + scale;
+            }
+            else rim.Win.MoveTo(fx, fy);
+            if (l.Key != null && s.Time - lastClub < 1 / 8.0) { l.Win.MoveTo(x, y); return; }
             lastClub = s.Time;
             Canvas c = ShoreArt.Club(clubArt, w.Lights, w.Now);
             using (Bitmap b = SpriteLibrary.ToBitmap(c.Px, c.W, c.H, scale)) l.Win.SetContent(b, x, y);
@@ -318,7 +336,7 @@ namespace ArpitaApp
         /// <summary>Adds the water in front of the swimmers (front first).</summary>
         public void AddFront(List<LayeredWindow> order) { order.AddRange(bubbles); order.Add(Win("splash")); order.Add(Win("front")); }
         /// <summary>Adds the water behind the swimmers.</summary>
-        public void AddBack(List<LayeredWindow> order) { foreach (string n in new[] { "bed", "club", "fish0", "fish1", "fish2", "sea", "back" }) order.Add(Win(n)); }
+        public void AddBack(List<LayeredWindow> order) { foreach (string n in new[] { "club", "bed", "fish0", "fish1", "fish2", "sea", "back" }) order.Add(Win(n)); }
 
         public void Dispose()
         {

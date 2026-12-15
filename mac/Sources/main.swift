@@ -182,6 +182,9 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
             let grass = NSMenuItem(title: "Place sea grass at a click…", action: #selector(menuGrass(_:)), keyEquivalent: ""); grass.target = self; m.addItem(grass)
             let weed = NSMenuItem(title: "Place seaweed at a click…", action: #selector(menuWeed(_:)), keyEquivalent: ""); weed.target = self; m.addItem(weed)
         }
+        if ocean.isActive && ocean.underwater {
+            let party = NSMenuItem(title: "Everyone to the club!", action: #selector(menuParty(_:)), keyEquivalent: ""); party.target = self; m.addItem(party)
+        }
         if ocean.isActive && !ocean.underwater {
             let treats = NSMenuItem(title: "Drop a treat", action: nil, keyEquivalent: ""), list = NSMenu()
             for f in TreatBook.foods {
@@ -192,7 +195,13 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
             treats.submenu = list; m.addItem(treats)
             let party = NSMenuItem(title: "Party!", action: #selector(menuParty(_:)), keyEquivalent: ""); party.target = self; m.addItem(party)
         }
-        let sun = NSMenuItem(title: "Sun and moon", action: #selector(menuSun(_:)), keyEquivalent: ""); sun.target = self; sun.state = Season.dayNightOn ? .on : .off; m.addItem(sun)
+        let sun = NSMenuItem(title: "Sun and moon", action: nil, keyEquivalent: ""), suns = NSMenu()
+        for (v, t) in [("real", "Like the real ones"), ("fast", "20 minutes each"), ("off", "Off")] {
+            let i = NSMenuItem(title: t, action: #selector(menuSun(_:)), keyEquivalent: ""); i.target = self; i.representedObject = v; i.state = Season.skyMode == v ? .on : .off; suns.addItem(i)
+        }
+        sun.submenu = suns; m.addItem(sun)
+        let sign = NSMenuItem(title: "Time and weather sign", action: #selector(menuSign(_:)), keyEquivalent: ""); sign.target = self; sign.state = SignArt.on ? .on : .off; m.addItem(sign)
+        let town = NSMenuItem(title: Outside.shared.town.map { "Weather for \($0)…" } ?? "Choose a town for the weather…", action: #selector(menuTown(_:)), keyEquivalent: ""); town.target = self; m.addItem(town)
         let xmas = NSMenuItem(title: "Christmas snow and Santa hats", action: nil, keyEquivalent: ""), when = NSMenu()
         for (v, t) in [("auto", "In December"), ("on", "Always"), ("off", "Never")] {
             let i = NSMenuItem(title: t, action: #selector(menuChristmas(_:)), keyEquivalent: ""); i.target = self; i.representedObject = v; i.state = Season.christmasMode == v ? .on : .off; when.addItem(i)
@@ -220,7 +229,15 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
     @objc func menuBirdhouse(_ s: NSMenuItem) { if let v = s.representedObject as? String { ocean.birdhouseSide = v; buildStatusItem() } }
     @objc func menuTreat(_ s: NSMenuItem) { if let f = s.representedObject as? String { ocean.dropTreat(f) } }
     @objc func menuParty(_ s: Any?) { ocean.startParty() }
-    @objc func menuSun(_ s: Any?) { Season.dayNightOn.toggle(); buildStatusItem() }
+    @objc func menuSun(_ s: NSMenuItem) { if let v = s.representedObject as? String { Season.skyMode = v; buildStatusItem() } }
+    @objc func menuSign(_ s: Any?) { SignArt.on.toggle(); ocean.layoutHomes(); buildStatusItem() }
+    @objc func menuTown(_ s: Any?) {
+        guard let typed = SignArt.askTown() else { return }
+        Outside.shared.choose(typed) { [weak self] problem in
+            self?.buildStatusItem()
+            if let p = problem { let a = NSAlert(); a.messageText = p; a.window.level = NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 2); a.runModal() }
+        }
+    }
     @objc func menuChristmas(_ s: NSMenuItem) { if let v = s.representedObject as? String { Season.christmasMode = v; buildStatusItem() } }
     @objc func menuOcean(_ s: Any?) { ocean.isActive ? hideOceanWorld() : showOceanWorld() }
     @objc func menuDive(_ s: Any?) { ocean.toggleDive(); buildStatusItem() }
@@ -266,6 +283,7 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
                 CGWarpMouseCursorPosition(CGPoint(x: left + x, y: h - NSEvent.mouseLocation.y))
                 CGAssociateMouseAndMouseCursorPosition(1)
             }
+            ocean.onSign = { [weak self] in DispatchQueue.main.async { self?.menuTown(nil) } }
             ocean.onInputModeChange = { [weak self] in self?.buildStatusItem() }
             ocean.onDiveChange = { [weak self] in self?.buildStatusItem(); self?.scheduleTick(at: 1.0 / 30) }
             NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in

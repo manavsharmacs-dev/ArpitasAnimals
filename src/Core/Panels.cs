@@ -29,6 +29,8 @@ namespace ArpitaCore
     public static class Panels
     {
         public const string CallOver = "call";
+        /// <summary>Down to Club Arpita (the ones who can swim underwater).</summary>
+        public const string Club = "club";
         public const string Hop = "hop";
         public const string Fact = "fact";
         public const string Study = "study";
@@ -95,8 +97,10 @@ namespace ArpitaCore
                     items.Add(new PanelItem { Kind = PanelItemKind.Toggle, Key = t.Key, Label = t.Label, Hint = t.Hint, Default = t.Default });
             }
             bool dog = pet.Id == "zorro" || pet.Id == "bruno";
-            if (!dog && pet.Id != "quacky" && pet.Id != "atlas" && Feeds.For(pet.Id))
-                items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Found, Label = pet.Id == "bubbles" ? "Tell me a joke" : "Tell me something", Hint = "Looked up fresh online", NeedsOut = true });
+            if (!dog && pet.Id != "quacky" && pet.Id != "atlas" && (Feeds.For(pet.Id) || pet.Id == "sprout"))
+                items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Found, Label = pet.Id == "bubbles" ? "Tell me a joke" : pet.Id == "sprout" ? "What's the weather?" : "Tell me something", Hint = pet.Id == "sprout" ? "Put your town in Settings" : "Looked up fresh online", NeedsOut = true });
+            if (Shore.Of(pet.Id) == Habitat.Swimmer || Shore.Of(pet.Id) == Habitat.Diver)
+                items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Club, Label = "Go to the club", Hint = "Dancing at Club Arpita", NeedsOut = true });
             if (Personality.Tricks.TryGetValue(pet.Id, out var tricks))
                 foreach (Personality.Trick t in tricks) items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Personality.TrickPrefix + t.Key, Label = t.Title, Hint = t.Hint, NeedsOut = true });
             List<string> looks = Looks.Of(pet.Id);

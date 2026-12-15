@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using ArpitaCore;
+using Json = OllyCore.Json;
 using Microsoft.Win32;
 
 namespace ArpitaApp
@@ -45,6 +46,7 @@ namespace ArpitaApp
             mainUi.Close = () => mainWin.Hide();
             mainUi.PetAction = OnPetAction;
             mainUi.SettingsChanged = OnSettingsChanged;
+            mainUi.TownClicked = ChooseTown;
 
             mainUi.Dive = ToggleDive;
             mainUi.IsUnderwater = () => engine != null && engine.Underwater;
@@ -154,6 +156,26 @@ namespace ArpitaApp
             RefreshDock();
             if (mainWin.Visible) mainWin.Invalidate();
             if (panelWin.Visible) panelWin.Invalidate();
+        }
+
+        /// <summary>She types a town; we find it and the island shows its weather.</summary>
+        private async void ChooseTown()
+        {
+            var set = state.SettingsFor("world");
+            string typed = TownPrompt.Ask(Json.Str(Json.Get(set, "town")));
+            if (typed == null) return;
+            if (typed == "") { set.Remove("town"); set.Remove("lat"); set.Remove("lon"); engine.RefreshWeather(); OnSettingsChanged(); mainWin.Invalidate(); return; }
+            Weather.Place p = null;
+            bool online = true;
+            try { p = await System.Threading.Tasks.Task.Run(() => Weather.FindPlace(typed)); }
+            catch (Exception ex) { online = false; Log.Write("Couldn't look up a town: " + ex.Message); }
+            if (p == null) mainUi.ShowToast(online ? "I couldn't find \"" + typed + "\". Try it like DeKalb, IL." : "I couldn't look that up. Are you online?", 5);
+            else
+            {
+                set["town"] = p.Name; set["lat"] = p.Lat; set["lon"] = p.Lon;
+                engine.RefreshWeather(); OnSettingsChanged();
+            }
+            mainWin.Invalidate();
         }
 
         private void OnSettingsChanged()

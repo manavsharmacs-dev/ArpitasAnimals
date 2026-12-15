@@ -179,6 +179,217 @@ def club():
     return out
 
 
+# The big Club Arpita on the seabed: 2 points a pixel, open at the front so you can see everyone inside.
+# The numbers must match ClubRoom in src/Core/ClubRoom.cs and mac/Sources/Club.swift.
+CW, CH = 270, 158
+ROOM = (36, 46, 233, 139)       # the opening: left, top (of the arch), right, floor
+
+
+def _big(im, s, x, y, color, k=2):
+    for ch in s:
+        if ch == " ":
+            x += 2 * k
+            continue
+        for r, row in enumerate(FONT[ch]):
+            for c, bit in enumerate(row):
+                if bit == "1":
+                    for a in range(k):
+                        for b in range(k):
+                            im.putpixel((x + c * k + a, y + r * k + b), color)
+        x += 4 * k
+
+
+def _opening(grow=0):
+    """The arched opening as a mask."""
+    m = Image.new("L", (CW, CH))
+    d = ImageDraw.Draw(m)
+    l, t, r, b = ROOM
+    d.ellipse((l - grow, t - grow, r + grow, t + 120 + grow), fill=255)
+    d.rectangle((l - grow, t + 60, r + grow, b + 20), fill=255)
+    d.rectangle((0, b + 1, CW, CH), fill=0)
+    return m
+
+
+def club_big():
+    im = Image.new("RGBA", (CW, CH))
+    d = ImageDraw.Draw(im)
+    SHELL, SHELLD, SHELLL = rgb("#f39bb4"), rgb("#cf6f8e"), rgb("#ffc6d6")
+    SAND, SANDD = rgb("#f0d9a8"), rgb("#d4b47c")
+    d.rounded_rectangle((4, 142, CW - 5, CH - 1), radius=6, fill=SAND)
+    for x in range(10, CW - 10, 9):
+        im.putpixel((x, 150 + (x * 7) % 5), SANDD)
+    # the great scallop shell
+    for x in range(CW):
+        for y in range(16, 143):
+            dx, dy = (x - CW / 2 + 0.5) / 122.0, (y - 140) / 122.0
+            r = math.hypot(dx, dy)
+            a = math.atan2(-dy, dx)
+            edge = 0.965 + 0.035 * abs(math.cos(a * 8.5))          # scalloped rim
+            if r > edge or y > 142:
+                continue
+            rib = abs(math.sin(a * 8.5))
+            c = SHELLD if rib < 0.13 else SHELLL if rib > 0.9 or r > edge - 0.03 else SHELL
+            im.putpixel((x, y), c)
+    # the room
+    l, t, r, b = ROOM
+    mask = _opening().load()
+    top, low = (43, 24, 66), (92, 44, 110)
+    for y in range(CH):
+        for x in range(CW):
+            if not mask[x, y]:
+                continue
+            k = (y - t) / (b - t)
+            c = tuple(int(top[i] + (low[i] - top[i]) * k) for i in range(3))
+            if y < 112 and (x + 4) % 14 in (0, 1):                  # striped wallpaper
+                c = tuple(min(255, v + 9) for v in c)
+            im.putpixel((x, y), c + (255,))
+    px = im.load()
+
+    def inside(x, y, c):
+        if 0 <= x < CW and 0 <= y < CH and mask[x, y]:
+            px[x, y] = c
+    for i in range(26):                                             # fairy lights on the wall
+        x = l + 8 + i * 7
+        y = 78 + int(round(5 * math.sin(i / 25 * math.pi * 5) ** 2))
+        inside(x, y, rgb(("#ffd34a", "#ff8fc0", "#8fe0ff", "#a6ffc9")[i % 4]))
+    # the dance floor: big glowing tiles, closer ones bigger
+    y = 112
+    rows = [(112, 116), (117, 122), (123, 130), (131, 139)]
+    TILE = [(rgb("#ff7db4"), rgb("#8a5ad6")), (rgb("#5fc8ff"), rgb("#6a48b8")), (rgb("#ffd34a"), rgb("#8a5ad6")), (rgb("#7cffb2"), rgb("#6a48b8"))]
+    for n, (y0, y1) in enumerate(rows):
+        for x in range(CW):
+            if not mask[x, y0]:
+                continue
+            spread = 0.62 + 0.38 * (n + 1) / 4
+            u = (x - CW / 2) / spread
+            col = int(math.floor(u / 22 + 0.5))
+            line = abs((u / 22 + 0.5) % 1) < 0.06
+            for yy in range(y0, y1 + 1):
+                bright = (col + n) % 2 == 0
+                c = TILE[(col + n * 2) % 4][0 if bright else 1]
+                if line or yy == y1:
+                    c = rgb("#3d2358")
+                inside(x, yy, c)
+    # the bar on the left, with bottles and stools
+    WOOD, WOODL, WOODD = rgb("#7b3f5e"), rgb("#b0648a"), rgb("#54283f")
+    for yy, off in ((88, 0), (98, 3)):
+        for x in range(46, 84):
+            inside(x, yy, WOODL); inside(x, yy + 1, WOODD)
+        for i, x in enumerate(range(48 + off, 82, 5)):
+            c = rgb(("#7cffb2", "#ff8fc0", "#8fe0ff", "#ffd34a", "#d6a6ff")[i % 5])
+            h = 4 + (i * 3) % 3
+            for yb in range(yy - h, yy):
+                inside(x, yb, c); inside(x + 1, yb, c)
+            inside(x, yy - h - 1, rgb("#fff6ec"))
+    # a big round window on the right, looking out to sea
+    for x in range(180, 223):
+        for y in range(76, 109):
+            q = math.hypot(x - 201, (y - 91))
+            if q <= 14:
+                inside(x, y, rgb("#4fb8c0") if q > 11.5 else rgb("#8fe6f2") if y - 91 + (x - 201) * 0.6 < -4 else rgb("#58bcd8"))
+    for (x, y) in ((195, 92), (196, 91), (196, 92), (196, 93), (197, 90), (197, 91), (197, 92), (197, 93), (197, 94), (198, 91), (198, 92), (198, 93), (199, 92), (200, 91), (200, 93), (201, 90), (201, 94)):
+        inside(x, y, rgb("#ffb24a"))
+    # speakers either side of the stage
+    for cx in (106, 164):
+        for x in range(cx - 8, cx + 9):
+            for y in range(90, 122):
+                inside(x, y, rgb("#1e1430") if x in (cx - 8, cx + 8) or y in (90, 121) else rgb("#382750"))
+        for cy, rad in ((98, 4), (111, 6)):
+            for x in range(cx - rad, cx + rad + 1):
+                for y in range(cy - rad, cy + rad + 1):
+                    q = math.hypot(x - cx, y - cy)
+                    if q <= rad + 0.3:
+                        inside(x, y, rgb("#8d6cb8") if q > rad - 1 else rgb("#5d4588") if q > 1.6 else rgb("#d6a6ff"))
+    # the disco ball
+    for y in range(47, 56):
+        inside(135, y, rgb("#8d6cb8"))
+    for x in range(126, 145):
+        for y in range(55, 74):
+            q = math.hypot(x - 135, y - 64)
+            if q <= 9:
+                c = rgb("#58507a") if q > 8.2 else (rgb("#ffffff"), rgb("#cfd8f2"), rgb("#9fb0da"), rgb("#e4c8ff"))[((x // 3) * 5 + (y // 3) * 3) % 4]
+                inside(x, y, c)
+    # the sign: CLUB ARPITA in neon pink, with a heart either side
+    BOARD, NEON = rgb("#2b1d38"), rgb("#ff5fa2")
+    d.rounded_rectangle((74, 3, 195, 22), radius=4, fill=BOARD)
+    _big(im, "CLUB ARPITA", 93, 8, NEON)
+    for hx in (80, 182):
+        for (x, y) in [(1, 0), (2, 0), (5, 0), (6, 0)] + [(x, 1) for x in range(8)] + [(x, 2) for x in range(8)] + [(x, 3) for x in range(1, 7)] + [(x, 4) for x in range(2, 6)] + [(3, 5), (4, 5)]:
+            im.putpixel((hx + x, 10 + y), rgb("#ffd1e6") if (x, y) in ((1, 1), (2, 1)) else NEON)
+    # seaweed and coral outside
+    KELP, KELPD = rgb("#3fae6a"), rgb("#2a7d4a")
+    for base, sway, top_ in ((7, 1, 84), (14, -1, 104), (CW - 9, -1, 78), (CW - 17, 1, 100)):
+        for y in range(top_, 146):
+            x = base + int(round(math.sin(y * 0.3) * 1.8 * sway))
+            for k, c in enumerate((KELP, KELP, KELPD)):
+                im.putpixel((min(CW - 1, x + k), y), c)
+    return outline(im)
+
+
+def club_front():
+    """What stands in front of everyone inside: the arch's rim, the doorstep, the DJ desk and the ropes."""
+    im = Image.new("RGBA", (CW, CH))
+    px = im.load()
+    inn, out = _opening(-1).load(), _opening(5).load()
+    TEAL, TEALL, TEALD = rgb("#4fb8c0"), rgb("#9be6e4"), rgb("#2f8790")
+    for x in range(CW):
+        for y in range(CH):
+            if out[x, y] and not inn[x, y]:
+                px[x, y] = TEAL
+    ring = im.copy().load()
+    for x in range(1, CW - 1):
+        for y in range(1, CH - 1):
+            if ring[x, y][3]:
+                if not out[x - 1, y] or not out[x, y - 1]:
+                    px[x, y] = TEALL
+                elif inn[x + 1, y] or inn[x, y + 1] or inn[x - 1, y]:
+                    px[x, y] = TEALD
+    d = ImageDraw.Draw(im)
+    # doorstep
+    d.rounded_rectangle((28, 139, 241, 145), radius=2, fill=TEAL)
+    d.line((30, 139, 239, 139), fill=TEALL)
+    d.line((30, 145, 239, 145), fill=TEALD)
+    # the DJ desk, with two turntables on top and a heart on the front
+    d.rectangle((112, 120, 158, 136), fill=rgb("#2b1d38"))
+    d.rectangle((109, 117, 161, 120), fill=rgb("#5d4588"))
+    d.line((109, 117, 161, 117), fill=rgb("#b98cff"))
+    for cx in (119, 151):
+        d.ellipse((cx - 6, 114, cx + 6, 118), fill=rgb("#17101f"))
+        d.line((cx - 1, 116, cx + 1, 116), fill=rgb("#ff5fa2"))
+    d.rectangle((131, 114, 139, 117), fill=rgb("#8fe0ff"))
+    for (x, y) in [(1, 0), (2, 0), (5, 0), (6, 0)] + [(x, 1) for x in range(8)] + [(x, 2) for x in range(8)] + [(x, 3) for x in range(1, 7)] + [(x, 4) for x in range(2, 6)] + [(3, 5), (4, 5)]:
+        im.putpixel((131 + x, 125 + y), rgb("#ff5fa2"))
+    # gold posts with a red rope, a little way in from each side
+    GOLD, GOLDL, ROPE = rgb("#d9a441"), rgb("#ffe08a"), rgb("#c8283e")
+    for a, b in ((44, 62), (207, 225)):
+        for x in (a, b):
+            d.line((x, 124, x, 138), fill=GOLD); d.line((x + 1, 124, x + 1, 138), fill=GOLDL)
+            d.rectangle((x - 1, 122, x + 2, 124), fill=GOLDL)
+            d.line((x - 2, 138, x + 3, 138), fill=GOLD)
+        for x in range(a + 2, b):
+            k = (x - a) / (b - a)
+            y = 126 + int(round(4 * 4 * k * (1 - k) * 1.2))
+            im.putpixel((x, y), ROPE); im.putpixel((x, y + 1), rgb("#951c2e"))
+    return outline(im)
+
+
+def sign():
+    """The signpost with the time and the weather; the app writes on the board (src/App/Art/sign.json has the letters)."""
+    W, H = 58, 47
+    im = Image.new("RGBA", (W, H))
+    d = ImageDraw.Draw(im)
+    WOOD, WOODL, WOODD = rgb("#a9713f"), rgb("#cf9558"), rgb("#7a4d2a")
+    for x in (12, 43):
+        d.rectangle((x, 30, x + 3, H - 1), fill=WOODD); d.line((x, 30, x, H - 1), fill=WOOD)
+    d.rounded_rectangle((1, 2, W - 2, 33), radius=2, fill=WOOD)
+    d.rectangle((4, 5, W - 5, 30), fill=rgb("#fbeed6"))
+    d.line((3, 2, W - 4, 2), fill=WOODL)
+    d.line((4, 17, W - 5, 17), fill=rgb("#ecd5ae"))
+    for (x, y) in ((2, 4), (W - 3, 4), (2, 31), (W - 3, 31)):
+        im.putpixel((x, y), WOODD)
+    return outline(im)
+
+
 def hot_spring():
     W, H = 56, 16
     im = Image.new("RGBA", (W, H))
@@ -461,7 +672,7 @@ def birdhouse():
 
 HOMES = {
     "cottage": cottage, "birdhouse": birdhouse,
-    "dog_bed": dog_bed, "cat_tree": cat_tree, "club": club, "hot_spring": hot_spring, "igloo": igloo,
+    "dog_bed": dog_bed, "cat_tree": cat_tree, "club": club, "club_big": club_big, "club_front": club_front, "sign": sign, "hot_spring": hot_spring, "igloo": igloo,
     "sunny_rock": sunny_rock, "lily_pond": lily_pond, "trash_can": trash_can, "hammock": hammock, "nest": nest,
 }
 
@@ -476,10 +687,10 @@ if __name__ == "__main__":
     if "--preview" in sys.argv:
         s = 5
         W = sum(im.width + 6 for im in imgs.values()) * s
-        sheet = Image.new("RGBA", (W, 64 * s), (120, 170, 220, 255))
+        sheet = Image.new("RGBA", (W, 170 * s), (120, 170, 220, 255))
         x = 0
         for im in imgs.values():
-            sheet.alpha_composite(im.resize((im.width * s, im.height * s), Image.NEAREST), (x, (62 - im.height) * s))
+            sheet.alpha_composite(im.resize((im.width * s, im.height * s), Image.NEAREST), (x, (168 - im.height) * s))
             x += (im.width + 6) * s
         sheet.save("/tmp/homes.png")
         print("preview: /tmp/homes.png")

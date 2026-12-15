@@ -40,6 +40,8 @@ namespace ArpitaApp
         /// <summary>An animal's panel action (petId, action key), e.g. "call", "hop".</summary>
         public Action<string, string> PetAction;
         public Action SettingsChanged;
+        /// <summary>She wants to choose the town for the weather.</summary>
+        public Action TownClicked;
         /// <summary>Floods the screen (or drains it) on the desktop; and whether it's flooded now.</summary>
         public Action Dive;
         public Func<bool> IsUnderwater = () => false;
@@ -492,7 +494,7 @@ namespace ArpitaApp
 
             AppState s = model.State;
             float y = card.Y + 78;
-            const float Row = 56;
+            const float Row = 52;
             var world = s.SettingsFor("world");
             string W(string k, string d) => world.TryGetValue(k, out object v) && v is string sv ? sv : d;
             Toggle(g, "set.top", card.X + 36, y, card.Width - 72, "Animals stay on top of other windows",
@@ -506,9 +508,13 @@ namespace ArpitaApp
             Toggle(g, "set.island", card.X + 36, y, card.Width - 72, "Their own island, with the sea in front",
                 "Land to play on, water by the taskbar, and a button to go underwater. Off: they walk on the taskbar", W("island", "on") != "off",
                 v => world["island"] = v ? "on" : "off"); y += Row;
-            Toggle(g, "set.daynight", card.X + 36, y, card.Width - 72, "Sun and moon",
-                "Day and night take turns every 20 minutes; the animals get sleepy at night", W("daynight", "on") != "off",
-                v => world["daynight"] = v ? "on" : "off"); y += Row;
+            string sky = W("daynight", "on");
+            Pick(g, "set.daynight", card.X + 36, y, card.Width - 72, "Sun and moon", sky == "fast" ? "Day and night take turns every 20 minutes" : "They rise and set with the real ones",
+                new[] { "Real time", "20 minutes", "Off" }, sky == "off" ? "Off" : sky == "fast" ? "20 minutes" : "Real time", v => world["daynight"] = v == "Off" ? "off" : v == "20 minutes" ? "fast" : "on"); y += Row;
+            string town = W("town", "");
+            Toggle(g, "set.sign", card.X + 36, y, card.Width - 72, "Time and weather sign",
+                town == "" ? "Choose your town to see its weather, on the sign and on the island" : "The weather in " + town + ", on the sign and on the island", W("sign", "on") != "off", v => world["sign"] = v ? "on" : "off");
+            SecondaryButton(g, "set.town", new RectangleF(card.Right - 36 - 64 - 12 - 122, y + 8, 122, 36), town == "" ? "Choose town" : "Change town", true, () => TownClicked?.Invoke(), false, 14); y += Row;
             Toggle(g, "set.christmas", card.X + 36, y, card.Width - 72, "Christmas snow and Santa hats",
                 "Every December: snow showers, hats, and everyone hides from the snow", W("christmas", "auto") != "off",
                 v => world["christmas"] = v ? "auto" : "off"); y += Row;
@@ -671,7 +677,7 @@ namespace ArpitaApp
             // Closer together when there's a lot to fit.
             int acts = items.Count(i => i.Kind == PanelItemKind.Action), rows = items.Count(i => i.Kind == PanelItemKind.Choice || i.Kind == PanelItemKind.Toggle);
             bool tight = tabs || ((acts + 1) / 2 + rows) * 62 > card.Bottom - y - 8;
-            float gap = tight ? 54 : 62, rowH = tight ? 48 : 52;
+            float gap = Math.Min(tight ? 54 : 62, (card.Bottom - y - 8) / Math.Max(1, (acts + 1) / 2 + rows - (dog ? rows : p.Id == Arpita.Id ? 1 : 0))), rowH = Math.Min(tight ? 48 : 52, gap - 5);
             int col = 0;
             float colW = (card.Width - 60 - 16) / 2;
             foreach (PanelItem it in items)

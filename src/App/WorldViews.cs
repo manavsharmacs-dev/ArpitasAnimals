@@ -290,6 +290,24 @@ namespace ArpitaApp
     {
         public const int Size = 30;
 
+        /// <summary>The sun or the moon, with a cloud across it when it's cloudy where she is.</summary>
+        public static Frame Now(World w, double t)
+        {
+            Frame f = w.MoonUp ? Moon(t) : Sun(t);
+            if (!w.Cloudy) return f;
+            bool dark = w.Outside.Kind == "storm" || w.Outside.Kind == "rain";
+            uint light = dark ? 0xFFB4BDCEu : 0xFFFFFFFFu, shade = dark ? 0xFF8D98AFu : 0xFFD5E0F0u;
+            bool In(int x, int y) => y <= 24 && (Round(x, y, 11, 21, 4.5) || Round(x, y, 17, 18, 5.5) || Round(x, y, 23, 21, 4.5) || y >= 20 && x >= 10 && x <= 24);
+            for (int y = 10; y < Size; y++)
+                for (int x = 4; x < Size; x++)
+                    if (In(x, y)) f.Px[y * Size + x] = !In(x, y + 1) || !In(x, y + 2) ? shade : light;
+                    else if (In(x - 1, y) || In(x + 1, y) || In(x, y - 1) || In(x, y + 1)) f.Px[y * Size + x] = Pix.Line;
+            if (w.Outside.Kind == "storm" && (int)(t * 2) % 3 != 0)
+                foreach (var p in new[] { (17, 25), (16, 26), (17, 26), (18, 26), (17, 27), (16, 28), (16, 29) }) f.Px[p.Item2 * Size + p.Item1] = 0xFFFFD84A;
+            return f;
+        }
+        private static bool Round(int x, int y, double cx, double cy, double r) => (x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r;
+
         public static Frame Sun(double t)
         {
             var px = new uint[Size * Size];
@@ -478,7 +496,7 @@ namespace ArpitaApp
         public WorldView(Func<bool> onTop) { this.onTop = onTop; }
 
         /// <summary>True while snow or effects are moving (the engine then keeps ticking fast).</summary>
-        public bool Busy(World w) => w.Snowing || flakes.Count > 0 || w.Effects.Count > 0 || w.Treats.Exists(t => !t.Landed);
+        public bool Busy(World w) => w.Flakes || w.Raining || flakes.Count > 0 || w.Effects.Count > 0 || w.Treats.Exists(t => !t.Landed);
 
         public void Hide()
         {
@@ -542,17 +560,17 @@ namespace ArpitaApp
             lastSky = now;
             if (sky == null)
             {
-                sky = new LayeredWindow(true) { Text = w.IsNight ? "Moon" : "Sun" };
+                sky = new LayeredWindow(true) { Text = w.MoonUp ? "Moon" : "Sun" };
                 sky.SetOnTop(false);
             }
             SkyArt.Position(w, ctx.Screen, ctx.FloorY, out double x, out double y);
             int s = Math.Max(1, (int)Math.Round(3 * dpi));
             int cx = (int)Math.Round(primary.X + x * dpi), cy = (int)Math.Round(primary.Bottom - y * dpi);
             int phase = (int)(now * 2) % 6;
-            string key = (w.IsNight ? "m" : "s") + phase + "|" + s;
+            string key = (w.MoonUp ? "m" : "s") + (w.Cloudy ? w.Outside.Kind : "") + phase + "|" + s;
             if (key != skyKey)
             {
-                Frame f = w.IsNight ? SkyArt.Moon(now) : SkyArt.Sun(now);
+                Frame f = SkyArt.Now(w, now);
                 using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, s)) sky.SetContent(b, cx - b.Width / 2, cy - b.Height / 2);
                 if (skyKey == null) DesktopZ.BehindApps(sky.Handle);
                 skyKey = key;
@@ -561,6 +579,9 @@ namespace ArpitaApp
         }
 
         // ---- homes ----
+
+        /// <summary>A home's picture; the sign has the time and weather written on it.</summary>
+        public static Frame Picture(string kind, World w, DateTime t) => kind == "sign" ? SignArt.Draw(SpriteLibrary.LoadHome(kind), w, t) : SpriteLibrary.LoadHome(kind);
 
         private Frame HomeArt(string kind)
         {
@@ -626,13 +647,13 @@ namespace ArpitaApp
                 int left = (int)Math.Round(primary.X + h.X * dpi - h.Kind.W * s / 2.0);
                 double ground = ctx.FloorY + h.Lift + (ctx.Shore == null ? 0 : h.Kind.Kind == "cottage" || h.Kind.Kind == "birdhouse" ? Shore.CottageLane : Shore.HomeLane);
                 int top = (int)Math.Round(primary.Bottom - ground * dpi) - (int)Math.Round((h.Kind.H + 3) * s);
-                string look = cap + "|" + w.Christmas + blink + "|" + s + h.Flip, key = look + "|" + left + "," + top;
+                string look = (h.Kind.Kind == "sign" ? SignArt.Key(w, DateTime.Now) : "") + cap + "|" + w.Christmas + blink + "|" + s + h.Flip, key = look + "|" + left + "," + top;
                 if (homeKeys.TryGetValue(h, out string old))
                 {
                     if (old == key) continue;
                     if (old.StartsWith(look + "|")) { win.MoveTo(left, top); homeKeys[h] = key; continue; }
                 }
-                Frame f = Decorated(HomeArt(h.Kind.Kind), w.SnowDepth, w.Christmas, w.Now);
+                Frame f = Decorated(h.Kind.Kind == "sign" ? SignArt.Draw(HomeArt("sign"), w, DateTime.Now) : HomeArt(h.Kind.Kind), w.SnowDepth, w.Christmas, w.Now);
                 if (f == null) continue;
                 if (h.Flip) f = Pix.Mirror(f);
                 using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, s)) win.SetContent(b, left, top);
@@ -647,7 +668,11 @@ namespace ArpitaApp
             // snowflakes live here (they're only decoration)
             double bandTop = ctx.FloorY + 300;
             foreach (Treat t in w.Treats) if (!t.Landed) bandTop = Math.Max(bandTop, Math.Min(ctx.Screen.MaxY, t.Y + 30));
-            if (w.Snowing && flakes.Count < 160)
+            // Rain falls in the same list: size 0.
+            if (w.Raining && flakes.Count < 160)
+                for (double n = dt * 130; n > 0 && (n >= 1 || Rng.Chance(n)); n--)
+                    flakes.Add(new[] { Rng.Range(ctx.Screen.MinX, ctx.Screen.MaxX), bandTop, Rng.Range(420, 560), 0, Rng.Range(0, 6.28) });
+            if (w.Flakes && flakes.Count < 160)
             {
                 int spawn = (int)(dt * 45) + (Rng.Chance(dt * 45 % 1) ? 1 : 0);
                 for (int i = 0; i < spawn; i++)
@@ -660,7 +685,7 @@ namespace ArpitaApp
             {
                 double[] f = flakes[i];
                 f[1] -= f[2] * dt;
-                f[0] += Math.Sin(now * 1.3 + f[4]) * 12 * dt;
+                f[0] += f[3] == 0 ? -40 * dt : Math.Sin(now * 1.3 + f[4]) * 12 * dt;
                 // Lands on the taskbar, or on a roof (an open window above the spot).
                 if (f[1] <= ctx.FloorY + 2 + (ctx.Shore != null ? f[4] * 11 : 0) || w.Sheltered(f[0]) && f[1] < bandTop - 6) flakes.RemoveAt(i);
             }
@@ -673,7 +698,7 @@ namespace ArpitaApp
                 if (fxShown) { fx.HideWindow(); fxShown = false; }
                 return;
             }
-            if (now - lastFx < (BatterySaver() ? 1 / 12.0 : 1 / 20.0) && fxShown) return;
+            if (now - lastFx < (BatterySaver() || !w.Snowing && w.Effects.Count == 0 && w.Treats.Count == 0 ? 1 / 12.0 : 1 / 20.0) && fxShown) return;
             lastFx = now;
 
             int s = Math.Max(1, (int)Math.Round(2 * dpi));
@@ -683,7 +708,7 @@ namespace ArpitaApp
             // Only as big as it needs to be: a heart over Zorro is a small picture, a snow shower is a wide one.
             int x0 = 0, drop = ctx.Shore == null ? 0 : (int)Math.Round((ctx.FloorY - ctx.Shore.SurfaceY + 10) * dpi);
             int cut = 0;
-            if (!w.Snowing && flakes.Count == 0 && !settled)
+            if (!w.Flakes && !w.Raining && flakes.Count == 0 && !settled)
             {
                 double l = double.MaxValue, r = double.MinValue, t = ctx.FloorY;
                 foreach (Effect e in w.Effects) { l = Math.Min(l, e.X); r = Math.Max(r, e.X); t = Math.Max(t, e.Y); }
@@ -713,6 +738,7 @@ namespace ArpitaApp
             }
             foreach (double[] f in flakes)
             {
+                if (f[3] == 0) { cv.Blend(X(f[0]), Y(f[1]) - 4 * s, Math.Max(1, s / 2), 4 * s, 0xB48CC8F5); continue; }
                 int sz = (int)f[3] * s / 2 + s / 2;
                 cv.Blend(X(f[0]), Y(f[1]), Math.Max(1, sz), Math.Max(1, sz), 0xE6FFFFFF);
             }

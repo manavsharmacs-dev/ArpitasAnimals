@@ -10,7 +10,13 @@ enum Season {
     static var pretendNow: Date?, pretendSnow: Bool?
     private static var now: Date { pretendNow ?? Date() }
 
-    static var dayNightOn: Bool { get { d.object(forKey: "daynight") as? Bool ?? true } set { d.set(newValue, forKey: "daynight") } }
+    /// "real" (the sky follows the real time of day), "fast" (20 minutes each) or "off".
+    static var pretendSky: String?
+    static var skyMode: String {
+        get { pretendSky ?? d.string(forKey: "skyMode") ?? (d.object(forKey: "daynight") as? Bool == false ? "off" : "real") }
+        set { d.set(newValue, forKey: "skyMode") }
+    }
+    static var dayNightOn: Bool { skyMode != "off" }
     /// "auto" (December), "on" or "off".
     static var christmasMode: String { get { d.string(forKey: "christmas") ?? "auto" } set { d.set(newValue, forKey: "christmas") } }
 
@@ -20,8 +26,18 @@ enum Season {
         let c = DateComponents(calendar: .current, year: 2026, month: 1, day: 1)
         return now.timeIntervalSince(c.date!) + Double(TimeZone.current.secondsFromGMT(for: now) - TimeZone.current.secondsFromGMT(for: c.date!))
     }
-    static var clock: Double { let c = sinceStart.truncatingRemainder(dividingBy: 2 * half); return c < 0 ? c + 2 * half : c }
-    static var isNight: Bool { dayNightOn && clock >= half }
+    static var clock: Double {
+        if skyMode != "fast" {
+            let w = Outside.shared.now, rise = w?.sunrise ?? Weather.sunrise, day = (w?.sunset ?? Weather.sunset) - rise
+            let into = (hour - rise + 24).truncatingRemainder(dividingBy: 24)
+            return into < day ? into / day * half : half * (1 + (into - day) / (24 - day))
+        }
+        let c = sinceStart.truncatingRemainder(dividingBy: 2 * half); return c < 0 ? c + 2 * half : c
+    }
+    private static var hour: Double { let p = Calendar.current.dateComponents([.hour, .minute, .second], from: now); return Double(p.hour ?? 12) + Double(p.minute ?? 0) / 60 + Double(p.second ?? 0) / 3600 }
+    static var moonUp: Bool { dayNightOn && clock >= half }
+    /// Time for the animals to be sleepy. (The winter sun sets long before bedtime.)
+    static var isNight: Bool { dayNightOn && (skyMode == "fast" ? clock >= half : hour >= 22 || hour < 6) }
     /// 0 to 1 across the current day or night.
     static var progress: Double { clock.truncatingRemainder(dividingBy: half) / half }
     static var christmas: Bool { christmasMode == "on" || christmasMode != "off" && Calendar.current.component(.month, from: now) == 12 }
@@ -196,7 +212,8 @@ extension OceanWorldModel {
     // MARK: the party
 
     @discardableResult func startParty() -> Bool {
-        guard flood == 0, !underwater, party == nil, !actors.isEmpty else { return false }
+        if underwater { return flood == 1 && everyoneToClub() }      // down here the party is at Club Arpita
+        guard flood == 0, party == nil, !actors.isEmpty else { return false }
         endLove()
         for d in pack.dogs { if d.leashed { d.toggleLeash() }; d.letOut() }
         pack.endFight()
@@ -239,7 +256,8 @@ extension OceanWorldModel {
 
     func updateSeason(_ dt: Double) {
         let snow = Season.snowing
-        snowDepth = clamp(snowDepth + (snow ? dt / 180 : -dt / 120), 0, 1)
+        Outside.shared.update()
+        snowDepth = clamp(snowDepth + (snow || Outside.shared.now?.kind == "snow" ? dt / 180 : -dt / 120), 0, 1)
         updateTreats(dt)
         updateParty(dt)
         for a in actors where a.place == .land {
@@ -257,8 +275,8 @@ extension OceanWorldModel {
         // The sun or the moon, crossing behind everything.
         sky.isHidden = !Season.dayNightOn || flood > 0.97
         if !sky.isHidden {
-            let night = Season.isNight, phase = Int(elapsed * 2) % 6, key = (night ? "m" : "s") + "\(phase)"
-            if key != skyKey { skyKey = key; sky.contents = SkyArt.image(night: night, phase: phase) }
+            let night = Season.moonUp, phase = Int(elapsed * 2) % 6, w = Outside.shared.now?.kind ?? "clear", key = (night ? "m" : "s") + "\(phase)" + w
+            if key != skyKey { skyKey = key; sky.contents = SkyArt.image(night: night, phase: phase, weather: w) }
             let t = Season.progress, low = landBase + 20
             sky.position = CGPoint(x: (40 + CGFloat(t) * (size.width - 80)).rounded(), y: (low + CGFloat(sin(.pi * t)) * (size.height - landBase) * 0.78).rounded())
         }
@@ -267,13 +285,15 @@ extension OceanWorldModel {
         if level != snowLevel { snowLevel = level; landPicture.contents = Scenery.land(width: size.width, snow: level) }
         let cap = snowDepth > 0.6 ? 3 : snowDepth > 0.25 ? 2 : snowDepth > 0.05 ? 1 : 0, bulbs = Season.christmas ? Int(elapsed * 2) % 4 : -1
         for h in homes { h.dress(cap: cap, bulbs: bulbs) }
-        let falling = Season.snowing && flood < 0.97
+        let kind = Outside.shared.now?.kind, wet = (kind == "rain" || kind == "storm") && flood < 0.97
+        if wet != (rainfall.superlayer != nil) { if wet { rainfall.start(size, ground: landBase + 30, rain: true); root.insertSublayer(rainfall, above: landGroup) } else { rainfall.removeFromSuperlayer() } }
+        let falling = (Season.snowing || kind == "snow") && flood < 0.97
         if falling != (snowfall.superlayer != nil) {
             if falling { snowfall.start(size, ground: landBase + 30); root.insertSublayer(snowfall, above: landGroup) } else { snowfall.removeFromSuperlayer() }
         }
         for t in treats {
             t.layer.position = CGPoint(x: t.x.rounded(), y: (t.wet ? t.y - 8 : 16 + t.lane + t.y).rounded())
-            t.layer.zPosition = t.wet ? 1 : 100 - t.lane + 0.2
+            t.layer.zPosition = t.wet ? 21 : 100 - t.lane + 0.2
         }
     }
 
@@ -338,8 +358,8 @@ enum HatArt {
 enum SkyArt {
     private static var cache: [String: CGImage] = [:]
     /// The same little sun and crescent moon as on Windows (30 pixels, 3 points each).
-    static func image(night: Bool, phase: Int) -> CGImage {
-        let key = "\(night)\(phase)"
+    static func image(night: Bool, phase: Int, weather: String = "clear") -> CGImage {
+        let key = "\(night)\(phase)" + weather
         if let i = cache[key] { return i }
         let n = 30, c = PixelCanvas(n, n), mid = 14.5, line = RGB(58, 33, 32), t = Double(phase) / 2
         for y in 0..<n { for x in 0..<n {
@@ -361,6 +381,17 @@ enum SkyArt {
             for (x, y) in [(12, 13), (17, 13), (13, 16), (14, 17), (15, 17), (16, 16)] { c.set(x, y, line) }
             for x in [11, 18] { c.set(x, 15, RGB(255, 158, 138)) }
         }
+        if weather != "clear" {
+            // A cloud across it, when it's cloudy where she is.
+            let dark = weather == "rain" || weather == "storm", light = dark ? RGB(180, 189, 206) : RGB(255, 255, 255), shade = dark ? RGB(141, 152, 175) : RGB(213, 224, 240)
+            func round(_ x: Int, _ y: Int, _ cx: Double, _ cy: Double, _ r: Double) -> Bool { (Double(x) - cx) * (Double(x) - cx) + (Double(y) - cy) * (Double(y) - cy) <= r * r }
+            func cloud(_ x: Int, _ y: Int) -> Bool { y <= 24 && (round(x, y, 11, 21, 4.5) || round(x, y, 17, 18, 5.5) || round(x, y, 23, 21, 4.5) || y >= 20 && x >= 10 && x <= 24) }
+            for y in 10..<n { for x in 4..<n {
+                if cloud(x, y) { c.set(x, y, !cloud(x, y + 1) || !cloud(x, y + 2) ? shade : light) }
+                else if cloud(x - 1, y) || cloud(x + 1, y) || cloud(x, y - 1) || cloud(x, y + 1) { c.set(x, y, line) }
+            } }
+            if weather == "storm" && phase % 3 != 0 { for (x, y) in [(17, 25), (16, 26), (17, 26), (18, 26), (17, 27), (16, 28), (16, 29)] { c.set(x, y, RGB(255, 216, 74)) } }
+        }
         let img = c.image(); cache[key] = img
         return img
     }
@@ -368,10 +399,18 @@ enum SkyArt {
 
 /// Falling snow. The graphics system moves the flakes by itself, so it costs the app next to nothing.
 final class Snowfall: CAEmitterLayer {
-    func start(_ size: CGSize, ground: CGFloat) {
+    func start(_ size: CGSize, ground: CGFloat, rain: Bool = false) {
         frame = CGRect(origin: .zero, size: size)
         emitterShape = .line; emitterPosition = CGPoint(x: size.width / 2, y: size.height + 6); emitterSize = CGSize(width: size.width, height: 1)
         let fall = size.height - ground
+        if rain {
+            let c = CAEmitterCell(), pic = PixelCanvas(1, 8)
+            pic.rect(0, 0, 1, 8, RGB(140, 200, 245), 0.75)
+            c.contents = pic.image(); c.magnificationFilter = "nearest"
+            c.birthRate = Float(110 * size.width / 1470); c.emissionLongitude = -.pi / 2; c.velocity = 620; c.velocityRange = 80; c.lifetime = Float(fall / 620); c.lifetimeRange = 0.12
+            emitterCells = [c]; beginTime = CACurrentMediaTime()
+            return
+        }
         emitterCells = [(2, 38.0, 5.0), (3, 56.0, 3.0)].map { (d, speed, rate) in
             let c = CAEmitterCell(), pic = PixelCanvas(d + 2, d + 2)
             pic.rect(0, 0, d + 2, d + 2, RGB(120, 150, 190), 0.28); pic.rect(1, 1, d, d, RGB(255, 255, 255))      // a faint edge, so it shows on white
@@ -387,7 +426,7 @@ final class Snowfall: CAEmitterLayer {
 extension Home {
     /// Snow on the roof and a string of Christmas lights.
     func dress(cap: Int, bulbs: Int) {
-        let key = "\(cap)|\(bulbs)"
+        let sign = kind.kind == "sign", key = "\(cap)|\(bulbs)" + (sign ? SignArt.key(Date()) : "")
         guard key != dressed else { return }
         dressed = key
         if let i = looks[key] { layer.contents = i; return }
@@ -401,7 +440,8 @@ extension Home {
             let n = cap == 0 ? 0 : cap + ((x * 7) % 5 == 0 ? 1 : 0)
             if n > 0 { for k in 1...n { c.set(x, top + 3 - k, k == n ? RGB(220, 235, 250) : RGB(255, 255, 255)) } }
         }
-        let i = c.image(); looks[key] = i
+        if sign { SignArt.write(on: c, top: 3, Date()) }
+        let i = c.image(); if !sign { looks[key] = i }
         layer.contents = i
         layer.bounds.size.height = CGFloat(p.h + 3) * kind.scale
     }

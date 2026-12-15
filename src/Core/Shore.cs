@@ -271,7 +271,67 @@ namespace ArpitaCore
         /// <summary>Middle of its body relative to the surface.</summary>
         public double Depth => depth;
 
-        public void Call(double x) { tx = x; floating = false; timer = 12; }
+        // ---- At Club Arpita ----
+
+        private int spot = -1;
+        private bool asked;
+        private double stay;
+        /// <summary>Its spot at the club (-1: not going). Inside: between the room and the rim of the arch.</summary>
+        public int Spot => spot;
+        public bool Inside { get; private set; }
+        /// <summary>Off to the club (she pressed the button, or it's a party).</summary>
+        public void GoClub() { asked = true; }
+
+        private static double BodyHeight(DesktopPet p, string clip) => Dry.Body(p.Sprites, clip)[3] * p.Scale;
+
+        private bool FindSpot(DesktopPet p, PetContext ctx)
+        {
+            Home club = ctx.World.Homes.Find(h => h.Underwater);
+            if (club == null) return false;
+            var taken = new List<int>();
+            foreach (DesktopPet o in ctx.Pets) if (o != p && !o.Done && o.Errand is Swim s && s.spot >= 0) taken.Add(s.spot);
+            spot = ClubRoom.FreeSpot(taken, BodyHeight(p, "idle") > 80);
+            if (spot >= 0) stay = Rng.Range(25, 55);
+            return spot >= 0;
+        }
+
+        /// <summary>In through the arch, dancing on its spot, and out again.</summary>
+        private void AtClub(DesktopPet p, double dt, PetContext ctx, Shore s)
+        {
+            Home club = ctx.World.Homes.Find(h => h.Underwater);
+            if (club == null || !s.Underwater) { spot = -1; Inside = false; return; }
+            string moving = ClipFor(p, true), dance = p.FirstClip("dance", "laugh", "happy", "flap", "clap", "idle");
+            double high = BodyHeight(p, Inside ? dance : moving);
+            Vec at = ClubRoom.Place(spot, club.X, s.SeaDepth, high);
+            // In over the top of the desk and the ropes, then down onto the spot.
+            bool leaving = stay <= 0;
+            double gx = at.X, gy = at.Y + (!Inside || leaving ? spot == 0 ? 46 : 14 : 0);
+            double dx = gx - p.Pos.X, dy = gy - depth, dist = Math.Sqrt(dx * dx + dy * dy);
+            if (dist > 3)
+            {
+                double go = Math.Min(dist, Math.Min(Inside ? 70 : 150, 24 + dist * 1.6) * dt);
+                double x = p.Pos.X + dx / dist * go;
+                depth += dy / dist * go;
+                if (Math.Abs(dx) > 6) p.FacingRight = dx > 0;
+                p.Show(Inside ? dance : moving);
+                p.Pitch += ((Inside ? 0 : MathUtil.Clamp(Math.Atan2(dy, Math.Max(24, Math.Abs(dx))), -0.5, 0.5)) - p.Pitch) * Math.Min(1, dt * 4);
+                p.Pos = new Vec(x, s.Waterline + depth - Shore.Middle(p, p.CurrentClip));
+                return;
+            }
+            if (!Inside) { Inside = true; return; }
+            if (leaving) { Inside = false; spot = -1; vx = vy = 0; Pick(p, s, true); return; }
+            stay -= dt;
+            // On the beat: a step each way, a hop, a turn every other bar.
+            IMusic m = ctx.World.Lights.Music;
+            double beat = m.Playing ? m.BeatAt(ctx.World.Now) + spot * 0.5 : 0, hop = Math.Abs(Math.Sin(beat * Math.PI));
+            p.Show(dance);
+            p.FacingRight = (int)Math.Floor(beat / (spot == 0 ? 8 : 4)) % 2 == 0;
+            p.Pitch = spot == 0 ? 0 : Math.Sin(beat * Math.PI) * 0.1;
+            p.Pos = new Vec(gx + (spot == 0 ? 0 : Math.Sin(beat * Math.PI / 2) * 8), s.Waterline + at.Y + hop * (spot == 0 ? 3 : 7) - Shore.Middle(p, dance));
+            depth = at.Y;
+        }
+
+        public void Call(double x) { if (spot >= 0) stay = 0; tx = x; floating = false; timer = 12; }
         public override void Clicked(DesktopPet p, PetContext ctx)
         {
             react = 1.1;
@@ -338,6 +398,8 @@ namespace ArpitaCore
 
             // ---- swimming ----
             inFor += dt; timer -= dt;
+            if (spot >= 0) { AtClub(p, dt, ctx, s); return true; }
+            if (deep && s.Flood >= 1 && asked) { asked = false; if (FindSpot(p, ctx)) return true; }
             bool under = depth < -Dry.Body(p.Sprites, "idle")[3] * p.Scale * 0.7;
             string clip = ClipFor(p, under || deep);
             p.Show(clip);
@@ -370,7 +432,8 @@ namespace ArpitaCore
                 && (s.EveryoneOut || ctx.World.Snowing && inFor > 2)) { Jump(p, s, false); return true; }
             if (timer <= 0 || (dist < 14 && !floating))
             {
-                if (floating || deep) Pick(p, s, deep);
+                if (deep && s.Flood >= 1 && Rng.Chance(0.4) && FindSpot(p, ctx)) { }
+                else if (floating || deep) Pick(p, s, deep);
                 else if (s.Flood <= 0 && h != Habitat.Swimmer && inFor > homeAfter) Jump(p, s, false);
                 else { floating = true; timer = Rng.Range(2, 6); }
             }

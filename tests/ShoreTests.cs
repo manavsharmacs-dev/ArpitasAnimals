@@ -151,6 +151,57 @@ namespace ArpitaTests
         }
 
         [Test]
+        public static void TheSwimmersGoInsideClubArpitaAndDanceAndLeaveAgain()
+        {
+            var s = new Sim("bubbles", "clover", "gilly", "pudding", Arpita.Id);
+            s.Shore.SetUnderwater(true); s.Run(6);
+            foreach (DesktopPet p in s.Pets) ((Swim)p.Errand).GoClub();
+            int most = 0;
+            s.Run(25, () =>
+            {
+                CheckRules(s);
+                var inside = s.Pets.Where(p => p.Errand is Swim w && w.Inside).ToList();
+                most = Math.Max(most, inside.Count);
+                Assert.Equal(inside.Count, inside.Select(p => ((Swim)p.Errand).Spot).Distinct().Count(), "one each");
+                Home club = s.World.Homes.Find(h => h.Underwater);
+                foreach (DesktopPet p in inside)
+                {
+                    double px = 135 + (p.Pos.X - club.X) / 2, mid = ((Swim)p.Errand).Depth + s.Shore.SeaDepth - ClubRoom.Up;
+                    Assert.True(ClubRoom.Open(px, ClubRoom.H - mid / 2), p.Info.Id + " is in the wall at " + px + ", " + (ClubRoom.H - mid / 2));
+                }
+            });
+            Assert.True(most >= 4, "they go in: " + most);
+            s.Shore.SetUnderwater(false); s.Run(30, () => CheckRules(s));
+            Assert.True(!s.Pets.Any(p => p.Errand is Swim w && w.Inside), "nobody is left in there");
+            // And they wander in by themselves.
+            s.Shore.SetUnderwater(true); bool alone = false;
+            s.Run(120, () => alone |= s.Pets.Any(p => p.Errand is Swim w && w.Inside));
+            Assert.True(alone, "they go by themselves");
+        }
+
+        [Test]
+        public static void TheSkyAndTheSignKnowTheTimeAndTheWeather()
+        {
+            Assert.Near(World.HalfCycle / 2, Weather.SkyClock(12, 6, 18), 0.01);
+            Assert.Near(World.HalfCycle * 1.5, Weather.SkyClock(0, 6, 18), 0.01);
+            var w = new World();
+            w.SetTime(new DateTime(2026, 12, 15, 19, 0, 0), "real");
+            Assert.True(w.MoonUp && !w.IsNight, "dark, but not bedtime yet");
+            w.SetTime(new DateTime(2026, 12, 15, 23, 0, 0), "real");
+            Assert.True(w.MoonUp && w.IsNight);
+            Weather.ClockText(new DateTime(2026, 1, 1, 0, 5, 0), false, out string t, out string half); Assert.Equal("12:05 AM", t + " " + half);
+            Weather.ClockText(new DateTime(2026, 1, 1, 23, 5, 0), true, out t, out half); Assert.Equal("23:05", t + half);
+            Weather o = Weather.Parse("{\"current\":{\"temperature_2m\":30.5,\"weather_code\":73},\"daily\":{\"sunrise\":[\"2026-12-15T07:15\"],\"sunset\":[\"2026-12-15T16:24\"]}}", "DeKalb", DateTime.UtcNow);
+            Assert.Equal("snow", o.Kind); Assert.Near(7.25, o.Sunrise, 0.01); Assert.Near(16.4, o.Sunset, 0.01);
+            Assert.True(Weather.Parse("oops", "x", DateTime.UtcNow) == null);
+            Weather.Load("{\"states\":{\"IL\":\"Illinois\"}}");
+            string places = "{\"results\":[{\"name\":\"De Kalb\",\"latitude\":32.7,\"longitude\":-88.6,\"admin1\":\"Mississippi\",\"country_code\":\"US\"},{\"name\":\"DeKalb\",\"latitude\":41.9,\"longitude\":-88.7,\"admin1\":\"Illinois\",\"country_code\":\"US\"}]}";
+            Assert.Near(41.9, Weather.ParsePlace("DeKalb, IL", places).Lat, 0.01);
+            Assert.Near(32.7, Weather.ParsePlace("DeKalb", places).Lat, 0.01);
+            Assert.True(Weather.ParsePlace("DeKalb, Ohio", places) == null && Weather.ParsePlace("Nowhere", "{}") == null);
+        }
+
+        [Test]
         public static void HomesStandOnTheLandClubArpitaIsOnTheSeabedAndTheBirdhouseHangsOnHerWall()
         {
             var s = new Sim("zorro", "quacky", "bubbles", "olly");

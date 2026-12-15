@@ -94,7 +94,7 @@ final class Personality {
     func clicked(_ p: Pet) { if !(p is DogPet) && p.speech == nil && chance(0.6) { speak(p, "click") } }
     /// Something it found online, or a remark of its own if there's nothing yet.
     func tellFound(_ p: Pet) {
-        let f = feeds.take(p.info.id), text = f?.text ?? pick(p.info.id, "idle") ?? "…", s = Personality.seconds(text) + 2
+        let f = p.info.id == "sprout" ? Outside.shared.now?.say().map { (text: $0, head: Optional("Frog forecast:")) } : feeds.take(p.info.id), text = f?.text ?? pick(p.info.id, "idle") ?? "…", s = Personality.seconds(text) + 2
         p.say(text, s, head: f?.head); hush = max(hush, s + 4)
     }
 
@@ -152,7 +152,7 @@ final class Feeds {
     }()
     /// Atlas's own facts (from src/Core/FactLibrary.cs), so he always has one offline.
     private static let library = Res.json("art/facts.json") as? [String] ?? []
-    static func works(for pet: String) -> Bool { pet == "atlas" || all.contains { $0.pet == pet } }
+    static func works(for pet: String) -> Bool { pet == "atlas" || pet == "sprout" || all.contains { $0.pet == pet } }
 
     private let d = UserDefaults.standard
     private var asking = false, nextAsk = 8.0, clock = 0.0

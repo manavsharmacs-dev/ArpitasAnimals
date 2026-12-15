@@ -27,6 +27,7 @@ enum WorldTest {
                 for d in w.pack.dogs where d.leashed { d.toggleLeash() }
                 for d in w.pack.dogs where d.inBed { d.letOut() }
                 w.voice.startTalk(w.actors.map(\.pet)); play(w, 12)
+                if w.underwater { w.toggleDive(); play(w, 50) }      // the club button went down there
                 w.toggleDive(); play(w, 25)
                 for a in w.actors where (a.habitat == .diver || a.habitat == .swimmer) && a.place != .water { problems["\(a.pet.info.id) didn't come underwater (\(a.place))", default: 0] += 1 }
                 w.toggleDive(); play(w, 70)
@@ -72,7 +73,7 @@ enum WorldTest {
         // The seasons: treats, the party, a snow shower and the sky, for every group.
         func at(_ clock: Double) -> Date { Date(timeIntervalSinceNow: clock - Season.clock) }
         func note(_ p: String) { problems[p, default: 0] += 1 }
-        Season.pretendSnow = false; Season.pretendNow = nil
+        Season.pretendSnow = false; Season.pretendNow = nil; Season.pretendSky = "fast"
         for (n, cast) in [["arpita", "zorro", "bruno", "pebble", "clover"], ["bubbles", "mochi", "quacky", "gilly", "sprout"], ["olly", "atlas", "bandit", "pudding", "tater"], ["noodle", "sheldon", "zorro", "bubbles", "arpita"]].enumerated() {
             Season.pretendNow = nil; Season.pretendNow = at(600)
             let w = OceanWorldModel()
@@ -100,7 +101,26 @@ enum WorldTest {
             if w.party != nil || w.actors.contains(where: { $0.task != nil }) { note("the party went on underwater") }
             w.toggleDive(); play(w, 20)
         }
-        Season.pretendSnow = nil; Season.pretendNow = nil
+        // Club Arpita: everyone who can goes in and dances, in their own spot, and comes out again.
+        Season.pretendSnow = false; Season.pretendNow = nil
+        for (n, cast) in [["arpita", "bubbles", "clover", "pebble", "gilly"], ["sprout", "pudding", "arpita", "clover", "quacky"]].enumerated() {
+            Outside.shared.pretend = Weather(kind: n == 0 ? "rain" : "cloud", degrees: n == 0 ? 54 : 31, town: "DeKalb")
+            let w = OceanWorldModel()
+            w.layout(size: screen, dock: 0); w.sync(ids: cast, size: { _ in 1 }); play(w, 8)
+            if let folder = folder { save(w, "\(folder)/t\(n)-weather.png") }
+            w.act(cast[0], "club"); play(w, 14)
+            if w.actors[0].club == nil { note("\(cast[0]) didn't go to the club") }
+            w.startParty(); var most = 0
+            for _ in 0..<15 { play(w, 1); most = max(most, w.actors.filter { $0.club?.inside == true }.count) }
+            if most < (n == 0 ? 4 : 3) { note("only \(most) got into the club") }
+            if let folder = folder { save(w, "\(folder)/t\(n)-club.png") }
+            let spots = w.actors.compactMap { $0.club?.spot }; if Set(spots).count != spots.count { note("two on one spot at the club") }
+            play(w, 70); w.toggleDive(); play(w, 40)
+            if w.actors.contains(where: { $0.club != nil }) { note("left behind in the club") }
+        }
+        Outside.shared.pretend = nil
+        if Weather.parse(Data("{\"current\":{\"temperature_2m\":30.5,\"weather_code\":73},\"daily\":{\"sunrise\":[\"2026-12-15T07:15\"],\"sunset\":[\"2026-12-15T16:24\"]}}".utf8), town: "x")?.sunrise != 7.25 { note("can't read the weather") }
+        Season.pretendSnow = nil; Season.pretendNow = nil; Season.pretendSky = nil
         for (p, n) in problems.sorted(by: { $0.key < $1.key }) { print("PROBLEM \(p) ×\(n)") }
         print(problems.isEmpty ? "WORLDTEST PASSED" : "WORLDTEST FAILED")
         return problems.isEmpty ? 0 : 1

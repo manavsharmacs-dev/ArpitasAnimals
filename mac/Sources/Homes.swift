@@ -11,6 +11,7 @@ struct HomeKind {
 
     static let all: [HomeKind] = [
         HomeKind(kind: "cottage", scale: 2, w: 132, h: 104, perch: 0, slots: [0], members: ["arpita"], day: ["idle"], night: ["idle"]),
+        HomeKind(kind: "sign", scale: 2, w: 58, h: 47, perch: 0, slots: [0], members: [], day: ["idle"], night: ["idle"]),
         HomeKind(kind: "birdhouse", scale: 1.5, w: 30, h: 34, perch: 8, slots: [4], members: [], day: ["sit", "idle"], night: ["sleep"]),
         HomeKind(kind: "dog_bed", scale: 1.5, w: 76, h: 16, perch: 4, slots: [-19, 19], members: ["zorro", "bruno"], day: ["lie"], night: ["sleep"]),
         HomeKind(kind: "cat_tree", scale: 1.5, w: 34, h: 60, perch: 52, slots: [3], members: ["mochi"], day: ["loaf", "sit"], night: ["sleep", "loaf"]),
@@ -91,59 +92,71 @@ struct HouseGroove: ClubMusic {
     func beat(at now: Double) -> Double { now * bpm / 60 }
 }
 
-/// Bulbs chasing round the sign, portholes and the door pulsing on the beat, beams sweeping the water.
+/// Bulbs chasing round the sign, the dance floor pulsing on the beat, sparkles off the disco ball, and beams
+/// sweeping the room and the water. Same as ClubLights.cs.
 final class ClubLights {
     var music: ClubMusic = HouseGroove()
-    let layer = CALayer()
+    /// The shell, the room and the lights; `front` goes over whoever is inside.
+    let layer = CALayer(), front = CALayer()
     private let beams = CALayer(), glows = CALayer()
-    private let padX = 34, padTop = 46, w = 70, h = 50
+    private let padX = 34, padTop = 40, w = ClubRoom.w, h = ClubRoom.h
     private var lastDrawn = -1.0
     private static let colors: [RGB] = [RGB(255, 95, 162), RGB(95, 200, 255), RGB(255, 211, 74), RGB(124, 255, 178), RGB(185, 140, 255)]
     private static func color(_ beat: Double, _ offset: Int) -> RGB { let n = colors.count; return colors[((Int(beat.rounded(.down)) + offset) % n + n) % n] }
 
     init() {
-        let size = CGSize(width: CGFloat(w + 2 * padX) * 2, height: CGFloat(h + padTop) * 2), club = CALayer()
+        let k = ClubRoom.scale, size = CGSize(width: CGFloat(w + 2 * padX) * k, height: CGFloat(h + padTop) * k), club = CALayer()
         layer.bounds = CGRect(origin: .zero, size: size); layer.anchorPoint = CGPoint(x: 0.5, y: 0)
-        club.contents = Art.png("art/homes/club.png")
+        club.contents = Art.png("art/homes/club_big.png")
         for l in [beams, club, glows] { l.magnificationFilter = .nearest; l.anchorPoint = .zero; layer.addSublayer(l) }
         for l in [beams, glows] { l.bounds = layer.bounds }
-        club.bounds = CGRect(x: 0, y: 0, width: w * 2, height: h * 2); club.position = CGPoint(x: padX * 2, y: 0)
+        club.bounds = CGRect(x: 0, y: 0, width: CGFloat(w) * k, height: CGFloat(h) * k); club.position = CGPoint(x: CGFloat(padX) * k, y: 0)
+        front.contents = Art.png("art/homes/club_front.png"); front.magnificationFilter = .nearest
+        front.anchorPoint = CGPoint(x: 0.5, y: 0); front.bounds = club.bounds; front.zPosition = 10
     }
 
-    /// Redraws the lights (12 times a second is plenty).
+    /// Redraws the lights (10 times a second is plenty).
     func update(_ now: Double) {
-        guard now - lastDrawn > 1 / 12.0 || now < lastDrawn else { return }
+        guard now - lastDrawn > 1 / 10.0 || now < lastDrawn else { return }
         lastDrawn = now
         let on = music.playing, beat = on ? music.beat(at: now) : now * 0.4, lively = on ? 0.35 + 0.65 * music.energy : 0.25
         let f = beat - beat.rounded(.down), pulse = (1 - f) * (1 - f)
-        let W = w + 2 * padX, H = h + padTop
-        let b = PixelCanvas(W, H), strength = on ? 0.16 + 0.2 * music.energy : 0.08
-        for i in 0..<4 {
-            let ox = Double(padX) + 16 + Double(i) * 12.6, oy = Double(padTop) + 1
-            let angle = Double.pi / 2 + sin(beat * 0.4 + Double(i) * 1.7) * 0.62 + (1.5 - Double(i)) * 0.16, c = ClubLights.color(beat / 4, i)
-            for y in 0..<Int(oy) { for x in 0..<W {
-                let dx = Double(x) + 0.5 - ox, dy = oy - Double(y), r = (dx * dx + dy * dy).squareRoot()
-                if r > 46 || r < 2 || abs(atan2(dy, dx) - angle) >= 0.11 { continue }
-                b.set(x, y, c, strength * (1 - r / 46))
+        let W = w + 2 * padX, H = h + padTop, strength = on ? 0.16 + 0.2 * music.energy : 0.08
+        let b = PixelCanvas(W, H), g = PixelCanvas(W, H)
+        func beam(_ c: PixelCanvas, _ bx: Double, _ by: Double, _ angle: Double, _ length: Double, _ s: Double, _ color: RGB, room: Bool) {
+            let ox = Double(padX) + bx, oy = Double(padTop) + by, ca = cos(angle), sa = sin(angle), wide = tan(0.11), n = Int(length)
+            let ys = room ? Int(oy)..<min(H, Int(oy) + n) : max(0, Int(oy) - n)..<Int(oy)
+            for y in ys { for x in max(0, Int(ox) - n)..<min(W, Int(ox) + n) {
+                let dx = Double(x) + 0.5 - ox, dy = oy - Double(y), along = dx * ca + dy * sa
+                if along < 2 || along > length || abs(dy * ca - dx * sa) > along * wide { continue }
+                if room && !ClubRoom.open(Double(x - padX), Double(y - padTop)) { continue }
+                c.set(x, y, color, s * (1 - along / length))
             } }
         }
-        let g = PixelCanvas(W, H)
-        func glow(_ x: Double, _ y: Double, _ r: Double, _ s: Double, _ c: RGB) {
-            let n = Int(r.rounded(.up))
+        // Out through the water from the sign, and down onto the dance floor from the disco ball.
+        for i in 0..<4 { beam(b, 84 + Double(i) * 34, 4, .pi / 2 + sin(beat * 0.4 + Double(i) * 1.7) * 0.62 + (1.5 - Double(i)) * 0.16, 46, strength, ClubLights.color(beat / 4, i), room: false) }
+        for i in 0..<4 { beam(g, 135, 64, -.pi / 2 + (Double(i) - 1.5) * 0.5 + sin(beat * 0.5 + Double(i)) * 0.3, 100, strength * 1.2, ClubLights.color(beat / 2, i + 1), room: true) }
+        func glow(_ x: Double, _ y: Double, _ r: Double, _ s: Double, _ c: RGB, room: Bool = false) {
+            let n = Int(r.rounded(.up)), gx = Int(x), gy = Int(y)
             for yy in -n...n { for xx in -n...n {
-                let d = Double(xx * xx + yy * yy).squareRoot() / r
-                if d < 1 { g.set(padX + Int(x) + xx, padTop + Int(y) + yy, c, s * (1 - d) * (1 - d * 0.3)) }
+                let q = Double(xx * xx + yy * yy)
+                if q >= r * r || room && !ClubRoom.open(Double(gx + xx), Double(gy + yy)) { continue }
+                let d = q.squareRoot() / r
+                g.set(padX + gx + xx, padTop + gy + yy, c, s * (1 - d) * (1 - d * 0.3))
             } }
         }
         let step = Int((beat * 2).rounded(.down))
-        for i in 0..<18 {
-            let top = i < 9, lit = ((i - step) % 3 + 3) % 3 == 0
-            glow(14 + Double(top ? i : 17 - i) * 5.2, top ? 0 : 11, lit ? 3.2 : 1.2, lit ? 0.95 : 0.4, ClubLights.color(0, i))
+        for i in 0..<30 {
+            let top = i < 15, lit = ((i - step) % 3 + 3) % 3 == 0
+            glow(76 + Double(top ? i : 29 - i) * 8.4, top ? 2 : 23, lit ? 4 : 1.6, lit ? 0.95 : 0.4, ClubLights.color(0, i))
         }
-        glow(35, 5.5, 22, 0.22 + 0.25 * pulse * lively, RGB(255, 95, 162))                 // the neon sign
-        glow(18, 31, 11, 0.3 + 0.5 * pulse * lively, ClubLights.color(beat, 0))             // portholes
-        glow(52, 31, 11, 0.3 + 0.5 * pulse * lively, ClubLights.color(beat, 2))
-        glow(35, 37, 14, 0.25 + 0.55 * pulse * lively, ClubLights.color(beat, 1))           // the door
+        glow(135, 12, 52, 0.16 + 0.2 * pulse * lively, RGB(255, 95, 162))                                                    // the neon sign
+        for i in 0..<5 { glow(55 + Double(i) * 40, 130, 30, 0.12 + 0.5 * pulse * lively, ClubLights.color(beat, i), room: true) }      // the dance floor
+        for x in [106.0, 164] { glow(x, 111, 9, 0.7 * pulse * lively, RGB(255, 209, 240), room: true) }                     // the speakers
+        for i in 0..<16 {                                                                                                    // off the disco ball
+            let a = beat * 0.22 + Double(i) * 2.399, r = Double(22 + i * 37 % 64)
+            glow(135 + cos(a) * r * 1.3, 80 + sin(a) * r * 0.5, 2.4, 0.75, i % 2 == 0 ? RGB(255, 255, 255) : ClubLights.color(0, i), room: true)
+        }
         beams.contents = b.image(); glows.contents = g.image()
     }
 }

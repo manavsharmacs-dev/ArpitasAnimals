@@ -21,7 +21,35 @@ namespace ArpitaCore
         /// <summary>Seconds into the 40-minute cycle (0 = sunrise, HalfCycle = sunset).</summary>
         public double Clock;
 
-        public bool IsNight => DayNightOn && Clock >= HalfCycle;
+        /// <summary>The moon is out.</summary>
+        public bool MoonUp => DayNightOn && Clock >= HalfCycle;
+        /// <summary>Set when the sky follows the real time: whether it's bedtime (the winter sun sets long before that).</summary>
+        public bool? Bedtime;
+        /// <summary>Time for the animals to be sleepy.</summary>
+        public bool IsNight => DayNightOn && (Bedtime ?? Clock >= HalfCycle);
+
+        /// <summary>"real" (the sky follows the real time of day), "fast" (20 minutes each) or "off".</summary>
+        public void SetTime(DateTime t, string mode)
+        {
+            DayNightOn = mode != "off";      // anything else ("on", from before there was a choice) is the real time
+            if (mode == "fast") { Clock = ClockAt(t); Bedtime = null; return; }
+            double hour = t.TimeOfDay.TotalHours;
+            Clock = Weather.SkyClock(hour, Outside?.Sunrise ?? Weather.DefaultSunrise, Outside?.Sunset ?? Weather.DefaultSunset);
+            Bedtime = Weather.Bedtime(hour);
+        }
+
+        // ================= The real weather =================
+
+        /// <summary>The weather in her town, or null when she hasn't said where, or we can't get it.</summary>
+        public Weather Outside;
+        /// <summary>The signpost with the time and weather.</summary>
+        public bool SignOn = true;
+        /// <summary>It comes and goes in showers, so a wet day isn't hard on her battery. (The sign always says.)</summary>
+        public bool Shower = true;
+        public bool Raining => Shower && Outside != null && (Outside.Kind == "rain" || Outside.Kind == "storm");
+        /// <summary>Snow in the air: a Christmas shower (everyone runs for shelter) or the real thing (they get on with their day).</summary>
+        public bool Flakes => Snowing || Shower && Outside != null && Outside.Kind == "snow";
+        public bool Cloudy => Outside != null && Outside.Kind != "clear";
         /// <summary>0 → 1 across the current day (or the current night).</summary>
         public double Progress => (Clock % HalfCycle) / HalfCycle;
 
@@ -84,7 +112,7 @@ namespace ArpitaCore
         {
             string kind = KindFor(petId);
             if (kind == null) return null;
-            foreach (Home h in Homes) if (h.Kind.Kind == kind) return h;
+            foreach (Home h in Homes) if (h.Kind.Kind == kind && !h.Underwater) return h;      // the club on the seabed is somewhere to dance, not to go home to
             return null;
         }
 
@@ -165,7 +193,7 @@ namespace ArpitaCore
         public void Update(double dt, PetContext ctx)
         {
             Now += dt;
-            SnowDepth = MathUtil.Clamp(SnowDepth + (Snowing ? dt / 180 : -dt / 120), 0, 1);
+            SnowDepth = MathUtil.Clamp(SnowDepth + (Flakes ? dt / 180 : -dt / 120), 0, 1);
 
             foreach (Treat t in Treats)
             {
@@ -299,6 +327,8 @@ namespace ArpitaCore
             // Arpita's own house, and the birdhouse on its wall (with the land and water only).
             new HomeKind { Kind = "cottage", Name = "Arpita's cottage", Scale = 2, W = 132, H = 104, PerchY = 0, Slots = new[] { 0 }, Members = new string[0],
                 DayClips = new[] { "idle" }, NightClips = new[] { "sleep" } },
+            new HomeKind { Kind = "sign", Name = "The time and weather", Scale = 2, W = 58, H = 47, PerchY = 0, Slots = new[] { 0 }, Members = new string[0],
+                DayClips = new[] { "idle" }, NightClips = new[] { "idle" } },
             new HomeKind { Kind = "birdhouse", Name = "Birdhouse", W = 30, H = 34, PerchY = 8, Slots = new[] { 4 }, Members = new string[0],
                 DayClips = new[] { "sit", "idle" }, NightClips = new[] { "sleep" } },
         };

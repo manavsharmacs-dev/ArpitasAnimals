@@ -55,6 +55,7 @@ namespace ArpitaApp
             Registry.AddToRoster();
             Personality.Load(ReadText("Art.personality.json"));
             Feeds.Load(ReadText("Art.feeds.json"));
+            Weather.Load(ReadText("Art.weather.json"));
             Looks.Extra[Arpita.Id] = new List<string>(Arpita.Outfits);
             foreach (var kv in ExtraLooks()) Looks.Extra[kv.Key] = new List<string>(Json.Obj(kv.Value).Keys);
         }

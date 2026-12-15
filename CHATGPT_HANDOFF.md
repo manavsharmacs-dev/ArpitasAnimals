@@ -30,7 +30,7 @@ State on 2026-12-15. Newer than `HANDOFF.md`, `mac/MAC_HANDOFF.md` and `mac/ARPI
 
 ## Left to do
 1. **Spotify for Club Arpita:** implement `IMusic` (Windows) / `ClubMusic` (Mac) from Spotify's "currently playing" and set `ClubLights.Music`. Needs a Spotify developer app (client ID) from Manny.
-2. **Weather for Sprout:** put her town's coordinates in `feeds.json`. The app never looks up where she is.
+2. (Done 2026-12-15) Weather: she types her town in the app; see `Weather.cs` / `Weather.swift`. The `weather` entry in `feeds.json` is no longer needed.
 3. (Done 2026-12-15) The Mac has treats, the party, sun and moon and snow (`mac/Sources/Season.swift`); Arpita goes inside her cottage on Windows (`Arpita.GoInside`). Still Windows only: the postcard, and dragging a treat to a spot (on the Mac it drops near whoever loves it).
 4. **A look on real screens:** Windows on a real PC with more than one monitor or 125-150% scaling.
 5. Four free places in the picker for new animals.

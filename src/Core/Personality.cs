@@ -193,7 +193,7 @@ namespace ArpitaCore
         /// <summary>Tells her something it found online (or one of its own remarks if there's nothing yet).</summary>
         public bool TellFound(DesktopPet p)
         {
-            Fact f = Feeds?.Take(p.Info.Id);
+            Fact f = p.Info.Id == "sprout" && Forecast?.Say() is string w ? new Fact { Text = w, LeadIn = "Frog forecast:" } : Feeds?.Take(p.Info.Id);
             if (f == null) { string own = Pick(p.Info.Id, "idle"); if (own == null) return false; p.Say(own, SecondsFor(own)); return true; }
             double secs = SecondsFor(f.Text) + 2;
             p.Say(f.Text, secs, f.LeadIn);
@@ -201,10 +201,12 @@ namespace ArpitaCore
             return true;
         }
 
+        private Weather Forecast;
         public void Update(double dt, PetContext ctx, IList<DesktopPet> pets)
         {
             if (All.Count == 0) return;
             World w = ctx.World;
+            Forecast = w.Outside;
             hush -= dt;
             UpdateTricks(dt, pets);
             if (talk == null && timers.Values.Any(t => t.Trick.Hush)) return;      // quiet, she's studying
@@ -229,7 +231,7 @@ namespace ArpitaCore
             if (out_ == 0 || !Rng.Chance(dt / RemarkEvery * Math.Min(1.6, 0.6 + out_ * 0.2))) return;
             DesktopPet who = One(ctx, pets);
             if (who == null) return;
-            if (!(who is AtlasPet) && Feeds != null && Feeds.Has(who.Info.Id) && Rng.Chance(0.3)) { TellFound(who); return; }
+            if (!(who is AtlasPet) && (Feeds != null && Feeds.Has(who.Info.Id) || Forecast != null && who.Info.Id == "sprout") && Rng.Chance(0.3)) { TellFound(who); return; }
             if (who is DogPet) return;      // they bark when they feel like it (their own sliders)
             Speak(who, w.Snowing && Rng.Chance(0.4) ? "snow" : w.IsNight && Rng.Chance(0.3) ? "night" : "idle");
         }
