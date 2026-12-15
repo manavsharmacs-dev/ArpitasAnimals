@@ -195,6 +195,7 @@ namespace ArpitaCore
                     CallHint = Json.Str(Json.Get(a, "call_hint")),
                 });
             }
+            Arpita.AddToRoster();
         }
 
         /// <summary>"sunset_pink" → "Sunset Pink" (the label in the control panel).</summary>

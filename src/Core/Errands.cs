@@ -21,6 +21,8 @@ namespace ArpitaCore
 
         public virtual PetActivity Activity => PetActivity.Walking;
         public virtual void Begin(DesktopPet p) { }
+        /// <summary>She clicked the animal (only for errands a click doesn't end).</summary>
+        public virtual void Clicked(DesktopPet p, PetContext ctx) { }
         /// <summary>One step; false when it's finished.</summary>
         public abstract bool Step(DesktopPet p, double dt, PetContext ctx);
 
@@ -50,6 +52,10 @@ namespace ArpitaCore
         public string[] Intro;
         public double IntroSecs = 0.8;
         public bool FaceRight, Face;
+        /// <summary>Going to its home (so it lines up with it on the land).</summary>
+        public bool AtHome;
+        /// <summary>How far back on the land its home stands.</summary>
+        public double Lane = Shore.HomeLane;
 
         private bool arrived, leavingPerch;
         private double held, lift, hopT;
@@ -144,6 +150,7 @@ namespace ArpitaCore
             if (eating >= 2.2)
             {
                 Treat.Eaten = true;
+                ctx.World.Voice.Ate(p);
                 ctx.World.Hearts(p.Pos.X, p.Pos.Y + p.HeightPt * 0.6, Loves ? 6 : 2);
                 return false;
             }
@@ -366,14 +373,17 @@ namespace ArpitaCore
         }
 
         public bool Riding => onT >= 0.6 && offT < 0;
+        /// <summary>On its friend, or on the way up.</summary>
+        public bool Boarding => onT >= 0 && offT < 0;
         public override PetActivity Activity => Riding ? PetActivity.Sitting : PetActivity.Walking;
 
         public override bool Step(DesktopPet p, double dt, PetContext ctx)
         {
             T += dt;
-            bool ok = Mount != null && !Mount.Done && Mount.Activity != PetActivity.Leaving && (stillOk == null || stillOk()) && T < duration;
+            bool ok = Mount != null && !Mount.Done && Mount.Activity != PetActivity.Leaving && (stillOk == null || stillOk()) && T < duration
+                && !(ctx.Shore != null && ctx.Shore.Underwater);
             Vec seat = Mount == null ? p.Pos
-                : new Vec(Mount.Pos.X + Mount.BodyCenterOffsetPt(), Mount.Pos.Y + Mount.BackHeightPt() - 3 * Mount.Scale - (p.RestY(ctx) - ctx.FloorY));
+                : new Vec(Mount.Pos.X + Mount.BodyCenterOffsetPt(), Mount.Pos.Y + Mount.BackHeightPt() - 3 * Mount.Scale - (p.Swims ? 34 : 0));
 
             if (onT < 0)
             {

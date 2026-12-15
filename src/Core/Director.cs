@@ -25,6 +25,7 @@ namespace ArpitaCore
         {
             World w = ctx.World;
             w.Update(dt, ctx);
+            w.Pack.Update(dt, ctx, pets);
             var keys = new List<DesktopPet>(cooldown.Keys);
             foreach (DesktopPet k in keys) { cooldown[k] -= dt; if (k.Done || cooldown[k] <= -600) cooldown.Remove(k); }
 
@@ -34,6 +35,8 @@ namespace ArpitaCore
             Chases(ctx, pets);
             Snow(dt, ctx, pets);
             Routines(dt, ctx, pets);
+            Arpita.Update(dt, ctx, pets);
+            w.Voice.Update(dt, ctx, pets);
         }
 
         // ================= Who's free =================
@@ -46,7 +49,7 @@ namespace ArpitaCore
         {
             if (p.Done) return false;
             PetActivity own = p.Errand == null ? p.Activity : PetActivity.Idle;
-            if (own == PetActivity.Leaving || own == PetActivity.Arriving) return false;
+            if (own == PetActivity.Leaving || own == PetActivity.Arriving || p.Busy) return false;
             if (p.Errand != null && p.Errand.Priority >= priority) return false;
             if (p is AtlasPet && (p.Errand == null && (!OnGround(p, ctx) || p.Activity == PetActivity.Flying))) return false;
             if (p is GraphPet g && g.Ufo != null) return false;   // Arpa is busy being abducted
@@ -69,20 +72,25 @@ namespace ArpitaCore
             World w = ctx.World;
             if (!w.HomesOn) { w.Homes.Clear(); return; }
             var needed = new List<string>();
+            ArpitasHouse(ctx);
             foreach (DesktopPet p in pets)
             {
                 if (p.Done || p.Activity == PetActivity.Leaving) continue;
-                string k = HomeKinds.KindFor(p.Info.Id);
-                if (k != null && !needed.Contains(k)) needed.Add(k);
+                string k = w.KindFor(p.Info.Id);
+                if (k != null && k != "birdhouse" && !needed.Contains(k)) needed.Add(k);
             }
-            w.Homes.RemoveAll(h => !needed.Contains(h.Kind.Kind));
+            if (ctx.Shore != null && !needed.Contains("club")) needed.Add("club");      // Club Arpita never closes
+            w.Homes.RemoveAll(h => !needed.Contains(h.Kind.Kind) && h.Kind.Kind != "cottage" && h.Kind.Kind != "birdhouse");
             double width = ctx.Screen.MaxX - ctx.Screen.MinX;
             foreach (Home h in w.Homes)
-                h.X = MathUtil.Clamp(h.X, ctx.Screen.MinX + h.FootprintPt / 2, ctx.Screen.MaxX - h.FootprintPt / 2);
+                if (h.Kind.Kind != "birdhouse") h.X = MathUtil.Clamp(h.X, ctx.Screen.MinX + h.FootprintPt / 2, ctx.Screen.MaxX - h.FootprintPt / 2);
             foreach (string k in needed)
             {
-                if (w.Homes.Exists(h => h.Kind.Kind == k)) continue;
-                var home = new Home { Kind = HomeKinds.Find(k) };
+                Home there = w.Homes.Find(h => h.Kind.Kind == k);
+                if (there != null) { there.Underwater = k == "club" && ctx.Shore != null; continue; }
+                var home = new Home { Kind = HomeKinds.Find(k), Underwater = k == "club" && ctx.Shore != null };
+                if (k == "dog_bed" && w.BedX.HasValue) { home.X = MathUtil.Clamp(w.BedX.Value, ctx.Screen.MinX + home.FootprintPt / 2, ctx.Screen.MaxX - home.FootprintPt / 2); w.Homes.Add(home); continue; }
+                if (home.Underwater) { home.X = ctx.Screen.MinX + width * 0.37; w.Homes.Add(home); continue; }   // Club Arpita is down on the seabed
                 // Spread out along the taskbar (keeping clear of the dock at the right).
                 double[] spots = { 0.12, 0.34, 0.56, 0.23, 0.45, 0.67, 0.06, 0.78, 0.29, 0.51, 0.17, 0.62, 0.40, 0.72, 0.02, 0.86 };
                 home.X = ctx.Screen.MinX + width * spots[0];
@@ -91,7 +99,7 @@ namespace ArpitaCore
                     double x = MathUtil.Clamp(ctx.Screen.MinX + width * f, ctx.Screen.MinX + home.FootprintPt / 2, ctx.Screen.MaxX - home.FootprintPt / 2);
                     bool clear = true;
                     foreach (Home o in w.Homes)
-                        if (Math.Abs(o.X - x) < (o.FootprintPt + home.FootprintPt) / 2 + 16) { clear = false; break; }
+                        if (!o.Underwater && o.Kind.Kind != "birdhouse" && Math.Abs(o.X - x) < (o.FootprintPt + home.FootprintPt) / 2 + 16) { clear = false; break; }
                     if (clear) { home.X = x; goto placed; }
                 }
                 // No clear spot: the most open one.
@@ -100,13 +108,35 @@ namespace ArpitaCore
                     for (double x = ctx.Screen.MinX + home.FootprintPt / 2; x <= ctx.Screen.MaxX - home.FootprintPt / 2; x += 10)
                     {
                         double gap = double.MaxValue;
-                        foreach (Home o in w.Homes) gap = Math.Min(gap, Math.Abs(o.X - x) - (o.FootprintPt + home.FootprintPt) / 2);
+                        foreach (Home o in w.Homes) if (!o.Underwater && o.Kind.Kind != "birdhouse") gap = Math.Min(gap, Math.Abs(o.X - x) - (o.FootprintPt + home.FootprintPt) / 2);
                         if (gap > bestGap) { bestGap = gap; home.X = x; }
                     }
                 }
                 placed:
                 w.Homes.Add(home);
             }
+        }
+
+        /// <summary>From the middle of the cottage to the birdhouse on its side wall.</summary>
+        public const double BirdhouseOut = 118;
+
+        /// <summary>Arpita's house stands at the back of the land, with the birdhouse on the wall she chose.</summary>
+        private static void ArpitasHouse(PetContext ctx)
+        {
+            World w = ctx.World;
+            if (ctx.Shore == null) { w.Homes.RemoveAll(h => h.Kind.Kind == "cottage" || h.Kind.Kind == "birdhouse"); return; }
+            Home house = w.Cottage;
+            if (house == null)
+            {
+                house = new Home { Kind = HomeKinds.Find("cottage") };
+                house.X = ctx.Screen.MinX + Math.Max(house.FootprintPt / 2, (ctx.Screen.MaxX - ctx.Screen.MinX) * 0.2);
+                w.Homes.Insert(0, house);
+            }
+            Home bird = w.Homes.Find(h => h.Kind.Kind == "birdhouse");
+            if (w.BirdhouseSide == "off") { if (bird != null) w.Homes.Remove(bird); return; }
+            if (bird == null) w.Homes.Insert(1, bird = new Home { Kind = HomeKinds.Find("birdhouse"), Lift = 66 });
+            bird.Flip = w.BirdhouseSide == "left";
+            bird.X = house.X + (bird.Flip ? -BirdhouseOut : BirdhouseOut);
         }
 
         /// <summary>Spends some time at home: sleeping at night, hanging out by day.</summary>
@@ -116,6 +146,8 @@ namespace ArpitaCore
             var v = new Visit { Kind = kind, Priority = kind == "home" ? 1 : 2 };
             if (h != null)
             {
+                v.AtHome = true;
+                if (h.Kind.Kind == "birdhouse") v.Lane = Shore.CottageLane;
                 v.X = h.SlotX(HomeKinds.SlotFor(p.Info.Id));
                 v.Perch = h.PerchPt;
                 v.Clips = night ? h.Kind.NightClips : h.Kind.DayClips;
@@ -135,11 +167,11 @@ namespace ArpitaCore
         private void Party(double dt, PetContext ctx, IList<DesktopPet> pets)
         {
             World w = ctx.World;
-            if (w.PartyRequested)
+            if (w.PartyRequested && (ctx.Shore == null || ctx.Shore.Calm(pets)))
             {
                 w.PartyRequested = false;
                 var marchers = new List<DesktopPet>();
-                foreach (DesktopPet p in pets) if (Free(p, ctx, 9)) marchers.Add(p);
+                foreach (DesktopPet p in pets) { (p as DogPet)?.ReadyForParty(); if (Free(p, ctx, 9)) marchers.Add(p); }
                 if (marchers.Count > 0)
                 {
                     marchers.Sort((a, b) => b.Pos.X.CompareTo(a.Pos.X));   // the rightmost leads
@@ -198,9 +230,9 @@ namespace ArpitaCore
 
         private void Chases(PetContext ctx, IList<DesktopPet> pets)
         {
-            foreach (DesktopPet p in pets)
+            foreach (DesktopPet dog in pets)
             {
-                if (!(p is StandInPet dog) || dog.Errand != null || dog.Activity != PetActivity.Chasing) continue;
+                if (dog.Errand != null || dog.Activity != PetActivity.Chasing) continue;
                 DesktopPet prey = dog.ChaseTarget;
                 if (prey == null || prey is StandInPet || Math.Abs(prey.Pos.X - dog.Pos.X) > 240) continue;
                 if (!Free(prey, ctx, 6) || prey.Errand is Flee || prey.Errand is Scare) continue;
@@ -242,7 +274,7 @@ namespace ArpitaCore
             if (id == "tater")
             {
                 // A capybara in a hot spring in the snow.
-                var soak = new Visit { Kind = "shelter", Priority = 3, X = home?.SlotX(0) ?? p.Pos.X, Clips = new[] { "soak", "lounge" } };
+                var soak = new Visit { AtHome = home != null, Kind = "shelter", Priority = 3, X = home?.SlotX(0) ?? p.Pos.X, Clips = new[] { "soak", "lounge" } };
                 soak.Until = c => !c.World.Snowing;
                 return soak;
             }
@@ -278,7 +310,7 @@ namespace ArpitaCore
                 crowd[key] = n + 1;
                 bestX += (n % 2 == 0 ? 1 : -1) * ((n + 1) / 2) * 34;
             }
-            var v = new Visit { Kind = "shelter", Priority = 3, X = bestX, Perch = perch, Clips = clips, Fast = true };
+            var v = new Visit { AtHome = home != null && w.Shelters.Count == 0, Kind = "shelter", Priority = 3, X = bestX, Perch = perch, Clips = clips, Fast = true };
             v.Until = c => !c.World.Snowing;
             if (id == "mochi")
             {
@@ -353,7 +385,7 @@ namespace ArpitaCore
             if (tater != null && tater.Errand == null && Free(tater, ctx, 2) && Ready(tater) && Rng.Chance(TaterSoakRate * dt))
             {
                 Home spring = w.HomeOf("tater");
-                tater.Give(new Visit { Kind = "soak", Priority = 2, X = spring?.SlotX(0) ?? tater.Pos.X, Clips = new[] { "soak" }, Duration = Rng.Range(30, 60) });
+                tater.Give(new Visit { AtHome = spring != null, Kind = "soak", Priority = 2, X = spring?.SlotX(0) ?? tater.Pos.X, Clips = new[] { "soak" }, Duration = Rng.Range(30, 60) });
                 Rest(tater, 40);
             }
         }
@@ -364,8 +396,8 @@ namespace ArpitaCore
             double mid = bed != null ? bed.X : (zorro.Pos.X + bruno.Pos.X) / 2;
             double perch = bed?.PerchPt ?? 0;
             double dur = Rng.Range(30, 60);
-            zorro.Give(new Visit { Kind = "nap", Priority = 2, X = bed != null ? bed.SlotX(0) : mid - 28, Perch = perch, Clips = new[] { "lie" }, ThenAfter = 2.5, ThenClips = new[] { "sleep" }, Duration = dur, Face = true, FaceRight = true });
-            bruno.Give(new Visit { Kind = "nap", Priority = 2, X = bed != null ? bed.SlotX(1) : mid + 28, Perch = perch, Clips = new[] { "lie" }, ThenAfter = 3.5, ThenClips = new[] { "sleep" }, Duration = dur, Face = true, FaceRight = false });
+            zorro.Give(new Visit { AtHome = true, Kind = "nap", Priority = 2, X = bed != null ? bed.SlotX(0) : mid - 28, Perch = perch, Clips = new[] { "lie" }, ThenAfter = 2.5, ThenClips = new[] { "sleep" }, Duration = dur, Face = true, FaceRight = true });
+            bruno.Give(new Visit { AtHome = true, Kind = "nap", Priority = 2, X = bed != null ? bed.SlotX(1) : mid + 28, Perch = perch, Clips = new[] { "lie" }, ThenAfter = 3.5, ThenClips = new[] { "sleep" }, Duration = dur, Face = true, FaceRight = false });
         }
     }
 }

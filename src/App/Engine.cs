@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Diagnostics;
 using System.Drawing;
 using System.Threading;
@@ -36,6 +37,9 @@ namespace ArpitaApp
         private readonly Perches perches = new Perches();
         private double lastPerchScan;
         private readonly FunFacts facts;
+        private readonly Feeds feeds;
+        private bool asking;
+        private double nextAskAt = 8;
         private readonly SynchronizationContext ui;
         private bool fetching;
         private double nextFetchAt;
@@ -45,6 +49,20 @@ namespace ArpitaApp
         private readonly World world = new World();
         private readonly Director director = new Director();
         private readonly WorldView worldView;
+        // The land and water (null state.World "island" = off: they live on the taskbar).
+        private readonly Shore shore = new Shore();
+        private readonly ShoreView shoreView = new ShoreView();
+        private readonly PackView packView;
+        private bool island;
+        private string decorating;
+        private bool wasFront;
+        /// <summary>The view went underwater or came back up (or the land was switched on or off).</summary>
+        public event Action ViewChanged;
+        /// <summary>The little toolbar, which stays above the water.</summary>
+        public Func<LayeredWindow> Buttons;
+        public bool Underwater => island && shore.Underwater;
+        public Shore Shore => shore;
+
         private double lastWorldCheck = -10, lastShelterScan = -10, lastIconScan = -100;
 
         public World World => world;
@@ -65,10 +83,19 @@ namespace ArpitaApp
             this.state = state;
             this.art = art;
             facts = new FunFacts(state.SettingsFor("atlas"));
+            world.Voice.Feeds = feeds = new Feeds(state.SettingsFor("feeds"));
+            world.Voice.Setting = id => state.SettingsFor(id).TryGetValue(Personality.ChattySetting, out object v) && v is string sv ? sv : "Sometimes";
             ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) dpi = Math.Max(1.0, g.DpiX / 96.0);
             RefreshScreen();
             worldView = new WorldView(() => state.AlwaysOnTop) { BatterySaver = () => state.BatterySaver };
+            packView = new PackView(() => Context(Cursor.Position), () => primary, () => dpi);
+            foreach (string t in new[] { "ball", "stick", "toy" }) { Frame f = SpriteLibrary.Prop(t); if (f != null) Pack.Sizes[t] = new[] { f.W, f.H }; }
+            shoreView.Art.Decorations = state.OceanDecorations;
+            shoreView.SeaClicked += PlaceDecoration;
+            worldView.BedDragged = (h, dx) => { h.X += dx / dpi; world.BedX = h.X; WakeUp(); };
+            worldView.BedDropped = h => { state.SettingsFor("world")["bedX"] = h.X; StateDirty?.Invoke(); };
+            if (state.SettingsFor("world").TryGetValue("bedX", out object bx) && bx is double bd) world.BedX = bd;
             ApplyWorldSettings();
             timer.Tick += Tick;
             timer.Interval = Scheduler.PausedMs;
@@ -90,10 +117,13 @@ namespace ArpitaApp
             return changed;
         }
 
+        private double TaskbarTop => Math.Max(0, primary.Bottom - workArea.Bottom) / dpi;
+
         private PetContext Context(Point cursorPx) => new PetContext
         {
             Screen = new RectD(0, 0, primary.Width / dpi, primary.Height / dpi),
-            FloorY = Math.Max(0, primary.Bottom - workArea.Bottom) / dpi,
+            FloorY = island ? shore.LandY : TaskbarTop,
+            Shore = island ? shore : null,
             Cursor = new Vec((cursorPx.X - primary.X) / dpi, (primary.Bottom - cursorPx.Y) / dpi),
             Now = Now,
             Pets = pets,
@@ -111,6 +141,15 @@ namespace ArpitaApp
             DateTime t = DateTime.Now;
             world.DayNightOn = WorldSetting("daynight", "on") != "off";
             world.HomesOn = WorldSetting("homes", "on") != "off";
+            world.BirdhouseSide = WorldSetting("birdhouse", "right");
+            bool on = WorldSetting("island", "on") != "off";
+            if (on != island)
+            {
+                island = on;
+                if (!island) { shore.SetUnderwater(false); shoreView.HideAll(); foreach (PetView v in views.Values) v.SetOnTop(state.AlwaysOnTop); worldView.SetOnTop(state.AlwaysOnTop); }
+                foreach (DesktopPet p in pets) p.EndErrand();
+                ViewChanged?.Invoke();
+            }
             world.ChristmasMode = WorldSetting("christmas", "auto");
             world.Clock = World.ClockAt(t);
             world.Christmas = World.IsChristmas(world.ChristmasMode, t);
@@ -140,9 +179,41 @@ namespace ArpitaApp
             world.Shelters = spans;
         }
 
+        /// <summary>The go-down / come-up button: floods the screen, or drains it again.</summary>
+        public void ToggleUnderwater()
+        {
+            if (!island) { state.SettingsFor("world")["island"] = "on"; StateDirty?.Invoke(); ApplyWorldSettings(); }
+            shore.SetUnderwater(!shore.Underwater);
+            if (!shore.Underwater) decorating = null;
+            ViewChanged?.Invoke();
+            WakeUp();
+        }
+
+        /// <summary>Pick a decoration; the next click on the seabed puts it there. null = stop.</summary>
+        public void Decorate(string kind)
+        {
+            decorating = kind;
+            if (kind != null && !Underwater) ToggleUnderwater();
+            WakeUp();
+        }
+        public void ClearDecorations() { state.OceanDecorations.Clear(); shoreView.Art.DecorationsChanged(); StateDirty?.Invoke(); WakeUp(); }
+
+        private void PlaceDecoration(Point px)
+        {
+            if (decorating == null || shore.Flood < 0.95) return;
+            double up = (primary.Bottom - px.Y) / dpi - shore.Bottom;
+            state.OceanDecorations.Add(new Dictionary<string, object> { ["kind"] = decorating, ["x"] = MathUtil.Clamp((px.X - primary.X) * 1280.0 / primary.Width, 32, 1248), ["y"] = Scenery.SavedY(MathUtil.Clamp(up, 8, 98)) });
+            decorating = null;
+            shoreView.Art.DecorationsChanged();
+            StateDirty?.Invoke();
+            WakeUp();
+        }
+
         /// <summary>Party! Everyone lines up and marches across the screen.</summary>
         public void StartParty()
         {
+            if (Underwater) ToggleUnderwater();
+            shore.EveryoneOut = island;
             world.PartyRequested = true;
             WakeUp();
         }
@@ -150,6 +221,7 @@ namespace ArpitaApp
         /// <summary>Drops a treat where she let go of it (screen pixels).</summary>
         public void DropTreat(string food, Point px)
         {
+            if (Underwater) ToggleUnderwater();      // treats are for the beach
             double x = (px.X - primary.X) / dpi, y = (primary.Bottom - px.Y) / dpi;
             var ctx = Context(Cursor.Position);
             x = MathUtil.Clamp(x, ctx.Screen.MinX + 10, ctx.Screen.MaxX - 10);
@@ -164,7 +236,7 @@ namespace ArpitaApp
             {
                 var ctx = Context(Cursor.Position);
                 DateTime when = DateTime.Now;
-                using (Bitmap card = Postcard.Render(world, pets, art, ctx.Screen, ctx.FloorY, when))
+                using (Bitmap card = Postcard.Render(world, pets, art, ctx.Screen, ctx.FloorY, when, island ? shore : null, state.OceanDecorations))
                     return Postcard.Save(card, when);
             }
             catch (Exception ex)
@@ -201,6 +273,8 @@ namespace ArpitaApp
                     gp.Setting = (key, def) => state.SettingsFor(pid).TryGetValue(key, out object v) && v is string sv ? sv : def;
                     pet = gp;
                 }
+                else if (id == "zorro" || id == "bruno")
+                    pet = new DogPet(info, art.Get(id), () => state.SizeOf(info.Id), x, (key, def) => state.SettingsFor(info.Id).TryGetValue(key, out object v) && v is string sv ? sv : def);
                 else pet = new StandInPet(info, art.Get(id), () => state.SizeOf(info.Id), x);
                 pets.Add(pet);
                 views[pet] = new PetView(this, pet);
@@ -215,22 +289,57 @@ namespace ArpitaApp
             DesktopPet pet = pets.Find(p => p.Info.Id == id && p.Activity != PetActivity.Leaving);
             if (pet == null) return;
             var ctx = Context(Cursor.Position);
+            if (pet is DogPet dog && DogAction(dog, action, ctx)) { WakeUp(); return; }
+            if (island && action != Panels.Hop && action != Panels.CallOver && pet is GraphPet g && Shore.Of(id) == Habitat.Diver && action == "float") { pet.EndErrand(); pet.Give(new Swim()); WakeUp(); return; }
+            if (action.StartsWith(Personality.TrickPrefix))
+            {
+                string key = action.Substring(Personality.TrickPrefix.Length);
+                if (world.Voice.RunTrick(pet, key, DateTime.Now) && Personality.Tricks[id].Find(t => t.Key == key).Hearts) world.Hearts(pet.Pos.X, pet.Pos.Y + pet.HeightPt * 0.6, 6);
+                WakeUp(); return;
+            }
+            if (id == Arpita.Id && action != Panels.CallOver)
+            {
+                if (Shore.InWater(pet)) pet.Say("Let me swim for a sec! Hehe.", 2.5);
+                else if (!Arpita.Start(action, pet, ctx, pets)) pet.Say(action == "ride" ? "Where's Manav?!" : "Where is everybody?!", 2.5);
+                WakeUp(); return;
+            }
             switch (action)
             {
-                case Panels.CallOver: pet.CallTo(ctx.Cursor.X); break;
+                case Panels.CallOver: if (pet.Errand is Swim sw) sw.Call(ctx.Cursor.X); else pet.CallTo(ctx.Cursor.X); break;
                 case Panels.Hop: pet.Hop(); break;
                 case Panels.Fact: (pet as AtlasPet)?.TellFact(); break;
                 case Panels.Study: (pet as AtlasPet)?.StudyTime(); break;
-                case Panels.Nap: (pet as AtlasPet)?.NapTime(); break;
+                case Panels.Nap: if (pet is AtlasPet owl) owl.NapTime(); else { pet.EndErrand(); pet.Give(Director.HomeVisit(pet, ctx, true, "nap")); } break;
+                case Panels.Found: world.Voice.TellFound(pet); break;
                 default: (pet as GraphPet)?.Trigger(action); break;   // registry animals: graph states
             }
             WakeUp();
         }
 
+        /// <summary>The dogs' own buttons and menu items.</summary>
+        private bool DogAction(DogPet d, string action, PetContext ctx)
+        {
+            Pack pack = world.Pack;
+            switch (action)
+            {
+                case Panels.Hop: case "pet": d.Pet(); return true;
+                case "belly": d.BellyRub(); return true;
+                case "zoomies": d.EndErrand(); if (d.InBed) d.LetOut(); d.Zoomies(); return true;
+                case "fight": pack.PlayFight(d); return true;
+                case "leash": d.ToggleLeash(); return true;
+                case "bed": if (d.InBed) d.LetOut(); else d.PutInBed(); return true;
+                case "potty": d.Potty(); return true;
+                case "ball": case "stick": pack.Throw(action, ctx.Cursor); return true;
+                case "toy": pack.GiveToy(); return true;
+                case "scoop": pack.ScoopAll(); return true;
+            }
+            return false;
+        }
+
         public void SetHidden(bool value)
         {
             hidden = value;
-            if (hidden) { foreach (PetView v in views.Values) v.Hide(); worldView.Hide(); }
+            if (hidden) { foreach (PetView v in views.Values) v.Hide(); worldView.Hide(); shoreView.HideAll(); packView.Hide(); }
             else foreach (PetView v in views.Values) v.Invalidate();
             WakeUp();
         }
@@ -243,9 +352,8 @@ namespace ArpitaApp
                 SpriteSet set = art.Get(p.Info.Id);
                 if (!ReferenceEquals(p.Sprites, set)) { p.Sprites = set; views[p].Invalidate(); }
             }
-            foreach (PetView v in views.Values) v.SetOnTop(state.AlwaysOnTop);
-            worldView.SetOnTop(state.AlwaysOnTop);
             ApplyWorldSettings();
+            if (!island) { foreach (PetView v in views.Values) v.SetOnTop(state.AlwaysOnTop); worldView.SetOnTop(state.AlwaysOnTop); }
             WakeUp();
         }
 
@@ -278,10 +386,10 @@ namespace ArpitaApp
                     {
                         pausedForFullscreen = fs;
                         foreach (PetView v in views.Values) { if (fs) v.Hide(); else v.Invalidate(); }
-                        if (fs) worldView.Hide();
+                        if (fs) { worldView.Hide(); shoreView.HideAll(); packView.Hide(); }
                     }
                 }
-                if (now - lastZ > 3 && !hidden && !pausedForFullscreen)
+                if (now - lastZ > 3 && !hidden && !pausedForFullscreen && !island)
                 {
                     lastZ = now;
                     worldView.ReassertZOrder();          // homes first, so the animals end up in front
@@ -292,13 +400,19 @@ namespace ArpitaApp
                 AtlasPet atlasOut = null;
                 foreach (DesktopPet p in pets) if (p is AtlasPet a && !a.Done) atlasOut = a;
                 if (atlasOut != null) AtlasHousekeeping(atlasOut, now, paused);
+                if (!paused && now >= nextAskAt) LookThingsUp(now);
 
-                if (!paused && pets.Count > 0)
+                bool showing = pets.Count > 0 || island;
+                if (!paused && showing)
                 {
+                    if (island) { shore.Resize(primary.Width / dpi, primary.Height / dpi, TaskbarTop); shore.Update(dt, Context(Cursor.Position), pets); }
                     var ctx = Context(Cursor.Position);
+                    world.Pack.MouseBusy = (Control.MouseButtons & MouseButtons.Left) != 0;
                     ctx.Perches = atlasOut != null ? perches.Current : (IReadOnlyList<Surface>)new Surface[0];
                     if (now - lastWorldCheck > 1) { lastWorldCheck = now; ApplyWorldSettings(); }
-                    if (world.Snowing) ScanShelters(now);
+                    if (world.Snowing && !island) ScanShelters(now);
+                    else if (island && world.Shelters.Count > 0) world.Shelters = new List<Span>();
+                    if (island && atlasOut != null && world.Cottage != null && !Underwater) ctx.Perches = HousePerches(ctx.Perches);
                     director.Update(dt, ctx, pets);
                     // Movement in small steps for smoothness, at most 4 per tick.
                     double remaining = dt;
@@ -322,15 +436,20 @@ namespace ArpitaApp
                         else views[p].Render(primary, dpi);
                     }
                     worldView.Render(world, ctx, primary, dpi, now, dt);
+                    packView.Render(world, ctx.FloorY, island, island && shore.Flood > 0.3);
+                    if (island) { shoreView.Render(shore, world, primary, dpi, decorating != null); Arrange(); }
+                    if (world.Pack.Tug.HasValue) { Vec t = world.Pack.Tug.Value; Native.SetCursorPos(primary.X + (int)Math.Round(t.X * dpi), primary.Bottom - (int)Math.Round(t.Y * dpi)); }
                 }
 
-                if (pets.Count == 0 && !worldHidden) { worldView.Hide(); worldHidden = true; }
-                if (pets.Count > 0) worldHidden = false;
+                if (!showing && !worldHidden) { worldView.Hide(); worldHidden = true; }
+                if (showing) worldHidden = false;
 
                 bool anyFast = false;
                 foreach (DesktopPet p in pets) if (p.WantsFastTicks || p.Errand != null) { anyFast = true; break; }
-                if (pets.Count > 0 && worldView.Busy(world)) anyFast = true;
-                int interval = Scheduler.IntervalMs(pets.Count > 0, anyFast, paused, state.BatterySaver);
+                if (pets.Count > 0 && (worldView.Busy(world) || world.Pack.Busy)) anyFast = true;
+                // Moving the whole sea is the heaviest thing we do, and 30 times a second is plenty for water.
+                bool water = island && (shore.Flood > 0 || shore.Bits.Count > 0);
+                int interval = Scheduler.IntervalMs(showing, anyFast || water, paused, state.BatterySaver || water);
                 if (timer.Interval != interval) timer.Interval = interval;
             }
             catch (Exception ex)
@@ -339,7 +458,72 @@ namespace ArpitaApp
             }
         }
 
+        /// <summary>Puts everything in the right order: water in front, then the land and whoever is on it, front to back.
+        /// On the desktop it's all behind her apps; while flooded it's all in front of them.</summary>
+        private void Arrange()
+        {
+            bool front = shore.Underwater || shore.Flood > 0;
+            var order = new List<LayeredWindow>();
+            if (front) order.Add(Buttons?.Invoke());      // never lose the way back up
+            foreach (PetView v in views.Values) order.Add(v.SpeechWin);
+            order.AddRange(packView.Leashes);
+            order.Add(worldView.Fx);
+            shoreView.AddFront(order);
+            foreach (DesktopPet p in pets) if (Shore.InWater(p) && p.Errand is Ride) views[p].AddTo(order);      // Quacky on Arpa's back
+            foreach (DesktopPet p in pets) if (Shore.InWater(p) && !(p.Errand is Ride)) views[p].AddTo(order);
+            shoreView.AddBack(order);
+            List<ShoreArt.Thing> things = ShoreArt.Things(shore, world, pets);
+            var flying = new List<LayeredWindow>();
+            for (int i = things.Count - 1; i >= 0; i--)
+            {
+                ShoreArt.Thing t = things[i];
+                if (t.Home != null) order.Add(worldView.HomeWin(t.Home));
+                else if (t.Pet != null)
+                {
+                    // Up on her windows, Atlas may sit in front of them (if she lets the animals be on top).
+                    if (!front && state.AlwaysOnTop && t.Pet is AtlasPet a && (a.IsPerched && a.PerchWindow > 0 || a.Activity == PetActivity.Flying || a.Activity == PetActivity.Arriving)) { views[t.Pet].AddTo(flying); flying.Add(views[t.Pet].SpeechWin); }
+                    else views[t.Pet].AddTo(order);
+                }
+                else order.Add(packView.Win((object)t.Toy ?? (object)t.Poop ?? t.Fight));
+            }
+            order.Add(shoreView.Win("land"));
+            if (!front) order.Add(worldView.Sky);      // the sun and moon cross the sky behind everything
+            order.RemoveAll(w => w == null || flying.Contains(w));
+            LayeredWindow.Arrange(order, front);
+            LayeredWindow.Arrange(flying, true);
+            if (front != wasFront) { wasFront = front; ViewChanged?.Invoke(); }      // the buttons come back in front of the water
+        }
+
+        /// <summary>Atlas likes Arpita's roof and the top of the birdhouse as much as her windows.</summary>
+        private IReadOnlyList<Surface> HousePerches(IReadOnlyList<Surface> windows)
+        {
+            var all = new List<Surface>(windows);
+            Home h = world.Cottage, b = world.Homes.Find(x => x.Kind.Kind == "birdhouse");
+            double y = shore.LandY + Shore.CottageLane;
+            all.Add(new Surface { Id = -1, Left = h.X - 66, X1 = h.X - 66, X2 = h.X + 50, Y = y + 94 * h.Kind.Scale });
+            if (b != null) all.Add(new Surface { Id = -2, Left = b.X - 40, X1 = b.X - 40, X2 = b.X + 40, Y = y + b.Lift + 32 * b.Kind.Scale });
+            return all;
+        }
+
         public int AnimalsOnScreen => pets.Count;
+
+        // ---------- Things the animals look up online (Art/feeds.json) ----------
+
+        private void LookThingsUp(double now)
+        {
+            nextAskAt = now + 60;
+            if (asking) return;
+            Feed f = feeds.Due(pets.Where(p => !p.Done).Select(p => p.Info.Id), DateTime.UtcNow);
+            if (f == null) return;
+            asking = true;
+            Task.Run(() => Feeds.Fetch(f)).ContinueWith(t => ui.Post(_ =>
+            {
+                asking = false;
+                feeds.Accept(f, t.Status == TaskStatus.RanToCompletion ? t.Result : new List<string>(), DateTime.UtcNow);
+                StateDirty?.Invoke();
+                nextAskAt = Now + 5;      // another one may be due
+            }, null));
+        }
 
         // ---------- Atlas ----------
 
@@ -392,6 +576,8 @@ namespace ArpitaApp
             foreach (PetView v in views.Values) v.Dispose();
             views.Clear();
             worldView.Dispose();
+            shoreView.Dispose();
+            packView.Dispose();
             pets.Clear();
         }
 
@@ -415,20 +601,36 @@ namespace ArpitaApp
                 this.pet = pet;
                 win.Text = pet.Info.Name;
                 win.SetOnTop(engine.state.AlwaysOnTop);
-                win.MouseClick += (s, e) =>
+                if (pet is DogPet dog) DogMouse(dog);
+                else win.MouseClick += (s, e) =>
                 {
                     if (e.Button == MouseButtons.Left)
                     {
                         // A click wakes them from a nap, gets them off a perch, ends a ride...
-                        if (pet.Errand != null) { if (!pet.Errand.EndsOnClick) return; pet.EndErrand(); }
+                        if (pet.Errand != null) { if (!pet.Errand.EndsOnClick) { pet.Errand.Clicked(pet, engine.Context(Cursor.Position)); return; } pet.EndErrand(); }
                         pet.Hop();
+                        engine.world.Voice.Clicked(pet);
                         engine.WakeUp();
                     }
                 };
-                win.MouseDoubleClick += (s, e) => { if (e.Button == MouseButtons.Left) engine.OpenAnimal?.Invoke(pet.Info.Id); };
+                if (!(pet is DogPet)) win.MouseDoubleClick += (s, e) => { if (e.Button == MouseButtons.Left) engine.OpenAnimal?.Invoke(pet.Info.Id); };
                 menu.Items.Add(pet.Info.Name + "'s controls…", null, (s, e) => engine.OpenControls?.Invoke(pet.Info.Id));
                 if (pet is AtlasPet)
                     menu.Items.Add("Tell me a fun fact", null, (s, e) => engine.PetAction(pet.Info.Id, Panels.Fact));
+                if (pet is DogPet dg) DogMenu(dg);
+                foreach (PanelItem it in Panels.For(pet.Info)) if (it.Kind == PanelItemKind.Action && (it.Key == Panels.Found || it.Key.StartsWith(Personality.TrickPrefix) || pet.Info.Id == Arpita.Id && it.Key != Panels.CallOver)) { string k = it.Key; menu.Items.Add(it.Label, null, (s, e) => engine.PetAction(pet.Info.Id, k)); }
+                List<string> looks = Looks.Of(pet.Info.Id);
+                if (looks.Count > 1)
+                {
+                    var look = new ToolStripMenuItem("Look");
+                    foreach (string l in looks)
+                    {
+                        string mine = l;
+                        look.DropDownItems.Add(new ToolStripMenuItem(Registry.SkinLabel(l), null, (s, e) => { engine.state.SettingsFor(pet.Info.Id)[Panels.SkinSetting] = Registry.SkinLabel(mine); engine.ApplySettings(); engine.StateDirty?.Invoke(); }) { Tag = l });
+                    }
+                    look.DropDownOpening += (s, e) => { foreach (ToolStripMenuItem i in look.DropDownItems) i.Checked = (string)i.Tag == Panels.SkinOf(engine.state, pet.Info.Id); };
+                    menu.Items.Add(look);
+                }
                 menu.Items.Add("Come here!", null, (s, e) => engine.PetAction(pet.Info.Id, Panels.CallOver));
                 menu.Items.Add("Put " + pet.Info.Name + " away", null, (s, e) => engine.PutAwayRequested?.Invoke(pet.Info.Id));
                 menu.Items.Add(new ToolStripSeparator());
@@ -436,7 +638,62 @@ namespace ArpitaApp
                 win.ContextMenuStrip = menu;
             }
 
-            // Speech bubble (Atlas)
+            /// <summary>Click to pet, double-click for belly rubs, drag to pick him up (drop him on his bed and he stays there).</summary>
+            private void DogMouse(DogPet dog)
+            {
+                bool down = false; Vec start = default(Vec);
+                win.MouseDown += (s, e) =>
+                {
+                    if (e.Button != MouseButtons.Left) return;
+                    if (e.Clicks >= 2) { dog.BellyRub(); engine.WakeUp(); return; }
+                    down = true; start = engine.Context(Cursor.Position).Cursor;
+                };
+                win.MouseMove += (s, e) =>
+                {
+                    if (!down || dog.IsHeld) return;
+                    Vec c = engine.Context(Cursor.Position).Cursor;
+                    if (c.DistanceTo(start) > 5) { dog.PickUp(c); engine.WakeUp(); }
+                };
+                win.MouseUp += (s, e) =>
+                {
+                    if (e.Button != MouseButtons.Left || !down) return;
+                    down = false;
+                    if (dog.IsHeld)
+                    {
+                        PetContext c = engine.Context(Cursor.Position);
+                        Home bed = engine.world.HomeOf(dog.Info.Id);
+                        double lane = c.Shore != null ? Shore.HomeLane : 0;
+                        if (bed != null && Math.Abs(c.Cursor.X - bed.X) < bed.WidthPt / 2 + 12 && c.Cursor.Y < c.FloorY + lane + 80) dog.PutInBed(); else dog.LetGo();
+                    }
+                    else dog.Pet();
+                    engine.WakeUp();
+                };
+            }
+
+            private void DogMenu(DogPet dog)
+            {
+                string id = dog.Info.Id;
+                var leash = new ToolStripMenuItem("Walkies (leash on)", null, (s, e) => engine.PetAction(id, "leash"));
+                var bed = new ToolStripMenuItem("Put in bed", null, (s, e) => engine.PetAction(id, "bed"));
+                menu.Items.Add(dog.IsZorro ? "Belly rubs" : "Scratches", null, (s, e) => engine.PetAction(id, "belly"));
+                menu.Items.Add(leash); menu.Items.Add(bed);
+                menu.Items.Add(dog.IsZorro ? "Zoomies!" : "Zoomies (rare!)", null, (s, e) => engine.PetAction(id, "zoomies"));
+                menu.Items.Add("Play fight", null, (s, e) => engine.PetAction(id, "fight"));
+                menu.Items.Add("Throw the ball", null, (s, e) => engine.PetAction(id, "ball"));
+                menu.Items.Add("Throw a stick", null, (s, e) => engine.PetAction(id, "stick"));
+                menu.Items.Add("Rope toy", null, (s, e) => engine.PetAction(id, "toy"));
+                menu.Items.Add("Potty break", null, (s, e) => engine.PetAction(id, "potty"));
+                var scoop = new ToolStripMenuItem("Scoop up after them", null, (s, e) => engine.PetAction(id, "scoop"));
+                menu.Items.Add(scoop);
+                menu.Opening += (s, e) => { leash.Text = dog.Leashed ? "Take the leash off" : "Walkies (leash on)"; bed.Text = dog.InBed ? "Let out of bed" : "Put in bed"; scoop.Enabled = engine.world.Pack.Poops.Count > 0; };
+                menu.Items.Add(new ToolStripSeparator());
+            }
+
+            public LayeredWindow SpeechWin => bubbleKey != null ? bubbleWin : null;
+            /// <summary>Adds this animal's windows, front first.</summary>
+            public void AddTo(List<LayeredWindow> order) { if (ufoShown) order.Add(ufoWin); order.Add(win); }
+
+            // Speech bubble
             private LayeredWindow bubbleWin;
             private int bubbleFor = -1;
 
@@ -482,37 +739,40 @@ namespace ArpitaApp
             private void RenderBubble(int left, int top, double scale, Rectangle screen, double dpi)
             {
                 var atlas = pet as AtlasPet;
-                if (atlas == null) return;
-                if (atlas.SpeechText == null)
+                // Atlas reads out facts; everyone else says short things (and so does he).
+                bool fact = atlas?.SpeechText != null;
+                string text = fact ? atlas.SpeechText : pet.SpeechLine, lead = fact ? atlas.SpeechLead : pet.SpeechHead;
+                int said = fact ? atlas.SpeechId : -pet.SpeechCount;
+                if (text == null)
                 {
                     if (bubbleKey != null) { bubbleWin?.HideWindow(); bubbleKey = null; }
                     return;
                 }
                 if (bubbleWin == null)
                 {
-                    bubbleWin = new LayeredWindow(false) { Text = "Atlas says" };
+                    bubbleWin = new LayeredWindow(false) { Text = pet.Info.Name + " says" };
                     bubbleWin.SetOnTop(engine.state.AlwaysOnTop);
-                    bubbleWin.MouseClick += (s, e) => { atlas.DismissSpeech(); engine.WakeUp(); };
+                    bubbleWin.MouseClick += (s, e) => { atlas?.DismissSpeech(); pet.Hush(); engine.WakeUp(); };
                 }
                 if (idleBounds == null) idleBounds = pet.Sprites.Get("idle").Frames[0].OpaqueBounds();
                 int headTop = top + (int)(idleBounds[1] * scale);
                 int feet = top + (int)((idleBounds[1] + idleBounds[3]) * scale);
                 int cx = left + (int)((idleBounds[0] + idleBounds[2] / 2.0) * scale);
 
-                if (bubbleFor != atlas.SpeechId)
+                if (bubbleFor != said)
                 {
-                    using (Bitmap probe = Bubble.Render(atlas.SpeechLead, atlas.SpeechText, dpi, true)) bubbleSize = probe.Size;
-                    bubbleFor = atlas.SpeechId;
+                    using (Bitmap probe = Bubble.Render(lead, text, dpi, true)) bubbleSize = probe.Size;
+                    bubbleFor = said;
                 }
                 int bw = bubbleSize.Width, bh = bubbleSize.Height;
                 bool down = headTop - bh - 2 >= screen.Top + 4;
                 int by = down ? headTop - bh - 2 : feet + 2;
                 int bx = Math.Max(screen.Left + 4, Math.Min(screen.Right - bw - 4, cx - bw / 2));
                 int tail = cx - bx;
-                string key = atlas.SpeechId + "|" + down + "|" + tail / 4;
+                string key = said + "|" + down + "|" + tail / 4;
                 if (key != bubbleKey)
                 {
-                    using (Bitmap b = Bubble.Render(atlas.SpeechLead, atlas.SpeechText, dpi, down, tail)) bubbleWin.SetContent(b, bx, by);
+                    using (Bitmap b = Bubble.Render(lead, text, dpi, down, tail)) bubbleWin.SetContent(b, bx, by);
                     bubbleKey = key;
                 }
                 else bubbleWin.MoveTo(bx, by);
@@ -521,16 +781,22 @@ namespace ArpitaApp
 
             public void Render(Rectangle primary, double dpi)
             {
-                Frame f = engine.art.Oriented(pet.CurrentFrame, pet.FacingRight);
                 double scale = pet.Scale * dpi;
-                SpriteSet set = pet.Sprites;
-                int left = (int)Math.Round(primary.X + pet.Pos.X * dpi - set.Anchor(f, pet.FacingRight) * scale);
-                int pad = 0;
-                if (engine.world.Christmas) { f = Hats.On(f, pet.FacingRight, pet.Info.DesktopScale >= 3); pad = Hats.Pad; }   // Santa hats in December
-                int top = (int)Math.Round(primary.Bottom - pet.Pos.Y * dpi - (set.GroundRow + 1 + pad) * scale);
+                // In the fight cloud, or on the land while we're underwater: nothing to see.
+                bool gone = (pet as DogPet)?.Hidden == true || engine.island && engine.shore.Flood >= 0.97 && !Shore.InWater(pet);
+                if (gone)
+                {
+                    if (lastFrame != null) { win.HideWindow(); lastFrame = null; ufoWin?.HideWindow(); }
+                    if ((pet as DogPet)?.Hidden == true) RenderBubble((int)Math.Round(primary.X + pet.Pos.X * dpi - 30 * scale), (int)Math.Round(primary.Bottom - pet.Pos.Y * dpi - 60 * scale), scale, primary, dpi);
+                    else if (bubbleKey != null) { bubbleWin?.HideWindow(); bubbleKey = null; }
+                    return;
+                }
+                Frame f = engine.art.Pose(pet, engine.world.Christmas, out double ax, out double ground);      // Santa hats in December
+                int left = (int)Math.Round(primary.X + pet.Pos.X * dpi - ax * scale);
+                int top = (int)Math.Round(primary.Bottom - pet.Pos.Y * dpi - ground * scale);
                 if (!ReferenceEquals(f, lastFrame) || pet.FacingRight != lastFacing || scale != lastScale)
                 {
-                    if (scale != lastScale) ClearCache();
+                    if (scale != lastScale || cache.Count > 220) ClearCache();
                     if (!cache.TryGetValue(f, out Bitmap bmp))
                     {
                         bmp = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, scale);
@@ -547,7 +813,7 @@ namespace ArpitaApp
                     win.MoveTo(left, top);
                     lastPos = new Point(left, top);
                 }
-                if (pet is AtlasPet) RenderBubble(left, top, scale, primary, dpi);
+                RenderBubble(left, top, scale, primary, dpi);
                 if (pet is GraphPet) RenderUfo(primary, dpi);
             }
 

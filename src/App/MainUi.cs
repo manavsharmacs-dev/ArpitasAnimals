@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using ArpitaCore;
@@ -14,7 +15,7 @@ namespace ArpitaApp
     /// </summary>
     internal sealed class MainUi
     {
-        private enum Overlay { None, Settings, Panel, Ocean }
+        private enum Overlay { None, Settings, Panel }
 
         public const float MainW = 1280, MainH = 760;
         public const float PanelW = 680, PanelH = 640;
@@ -30,9 +31,8 @@ namespace ArpitaApp
         private string toast;
         private double toastUntil;
         private string lastFrameSignature = "";
-        private string oceanDecorationKind = "coral";
-        private bool oceanDecorating;
-        private bool oceanBubbles = true;
+        public bool ShowLooks { set => looksTab = value; }
+        private bool traitsTab, looksTab;      // the dogs' panel: "Things to do", "Personality" or "Looks"
 
         // Hooks to the rest of the app
         public Action Minimize;
@@ -40,6 +40,9 @@ namespace ArpitaApp
         /// <summary>An animal's panel action (petId, action key), e.g. "call", "hop".</summary>
         public Action<string, string> PetAction;
         public Action SettingsChanged;
+        /// <summary>Floods the screen (or drains it) on the desktop; and whether it's flooded now.</summary>
+        public Action Dive;
+        public Func<bool> IsUnderwater = () => false;
 
         public float W => panelOnly ? PanelW : MainW;
         public float H => panelOnly ? PanelH : MainH;
@@ -53,6 +56,7 @@ namespace ArpitaApp
         }
 
         public string PanelPet => panelPet;
+        public bool ShowTraits { set { traitsTab = value; } }
         public void SetPanelPet(string id) { panelPet = id; }
 
         // ================= Public control =================
@@ -64,7 +68,6 @@ namespace ArpitaApp
         }
 
         public void OpenSettings() { overlay = Overlay.Settings; }
-        public void OpenOceanWorld(bool underwater = false) { overlay = Overlay.Ocean; oceanUnder = underwater; oceanCam = underwater ? 1 : 0; }
 
         public void OpenPanel(string petId)
         {
@@ -87,20 +90,13 @@ namespace ArpitaApp
             if (toast != null) repaint = true;
 
             // Repaint when any visible portrait moves to its next animation frame.
-            if (overlay == Overlay.Ocean)
-            {
-                EnsureOcean();
-                ocean.Update(Math.Min(dt, 0.1));
-                oceanCam = Math.Max(0, Math.Min(1, oceanCam + (oceanUnder ? 1 : -1) * dt / 0.9));   // sink/rise over ~1 second
-                repaint = true;
-            }
             string sig = FrameSignature();
             if (sig != lastFrameSignature) { lastFrameSignature = sig; repaint = true; }
             return repaint;
         }
 
-        /// <summary>Only Ocean World needs a fast timer; elsewhere portraits animate at a few frames a second.</summary>
-        public bool WantsFastFrames => overlay == Overlay.Ocean;
+        /// <summary>Portraits animate at a few frames a second: no need for a fast timer.</summary>
+        public bool WantsFastFrames => false;
 
         private string FrameSignature()
         {
@@ -121,12 +117,6 @@ namespace ArpitaApp
         public bool MouseDown(PointF p) => ui.MouseDown(p);
         public bool MouseUp(PointF p)
         {
-            if (overlay == Overlay.Ocean && oceanDecorating && p.Y >= 590 && p.Y < 668 && p.X > 150 && p.X < MainW - 24)
-            {
-                model.State.OceanDecorations.Add(new Dictionary<string, object> { ["kind"] = oceanDecorationKind, ["x"] = Math.Round(p.X / 8) * 8, ["y"] = Math.Round(p.Y / 8) * 8 });
-                SettingsChanged?.Invoke();
-                return true;
-            }
             return ui.MouseUp(p);
         }
         public void MouseLeave() => ui.MouseLeave();
@@ -161,15 +151,11 @@ namespace ArpitaApp
                 }
                 else
                 {
-                    if (overlay == Overlay.Ocean) DrawOceanWorld(g);
-                    else
-                    {
-                        DrawBackground(g);
-                        DrawSelect(g);
-                        DrawTitleBar(g);
-                        if (overlay == Overlay.Settings) DrawSettings(g);
-                        else if (overlay == Overlay.Panel) DrawPanelOverlay(g);
-                    }
+                    DrawBackground(g);
+                    DrawSelect(g);
+                    DrawTitleBar(g);
+                    if (overlay == Overlay.Settings) DrawSettings(g);
+                    else if (overlay == Overlay.Panel) DrawPanelOverlay(g);
                     DrawToast(g);
                 }
             }
@@ -206,282 +192,9 @@ namespace ArpitaApp
                         gg.DrawLine(p, r.Right - 12, r.Y + 12, r.X + 12, r.Bottom - 12);
                     }
                 });
-            ui.Add("title.ocean", new RectangleF(820, 14, 190, 38), () => overlay = Overlay.Ocean);
+            ui.Add("title.ocean", new RectangleF(820, 14, 190, 38), () => Dive?.Invoke());
             Theme.FillRound(g, new RectangleF(820, 14, 190, 38), 10, ui.IsHover("title.ocean") ? Color.FromArgb(214, 76, 92) : Theme.CrimsonLight);
-            Theme.TextCentered(g, "Ocean World", Theme.F(16), Theme.CreamText, new RectangleF(820, 14, 190, 38));
-        }
-
-        // ================= Ocean World =================
-        // A side-on beach: land on the left, a sandy slope into the sea, the ocean on the right.
-        // The animals she has out (plus the swimmers, who live here) each know what to do with water.
-
-        private OceanScene ocean;
-        private string oceanCast;
-        private readonly Dictionary<string, Bitmap> oceanBitmaps = new Dictionary<string, Bitmap>();
-        private readonly Dictionary<Frame, Frame> oceanDry = new Dictionary<Frame, Frame>();
-
-        private void EnsureOcean()
-        {
-            var ids = new List<string>(model.State.Out);
-            bool anyLand = ids.Exists(id => OceanAbilities.For(id) != SwimKind.Aquatic);
-            if (!anyLand) foreach (string id in new[] { "zorro", "tater", "pebble" }) if (!ids.Contains(id)) ids.Add(id);
-            foreach (string id in new[] { "bubbles", "clover", "gilly" }) if (!ids.Contains(id)) ids.Add(id);
-            string cast = string.Join(",", ids);
-            if (ocean != null && cast == oceanCast) return;
-            oceanCast = cast;
-            ocean = new OceanScene();
-            var actors = new List<OceanActor>();
-            foreach (string id in ids)
-            {
-                PetInfo info = Roster.Find(id);
-                if (info != null) actors.Add(new OceanActor(info, art.Get(id)));
-            }
-            ocean.Populate(actors);
-        }
-
-        private Bitmap OceanBitmap(string key, Frame f, double scale)
-        {
-            key += "|" + scale.ToString("0.00");
-            if (!oceanBitmaps.TryGetValue(key, out Bitmap b))
-            {
-                if (oceanBitmaps.Count > 600) { foreach (Bitmap old in oceanBitmaps.Values) old.Dispose(); oceanBitmaps.Clear(); }
-                b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, scale);
-                oceanBitmaps[key] = b;
-            }
-            return b;
-        }
-
-        /// <summary>A swimmer's frame without the little ripple marks drawn under it for the desktop
-        /// (here the real water does that job).</summary>
-        private Frame Dry(Frame f)
-        {
-            if (oceanDry.TryGetValue(f, out Frame done)) return done;
-            int n = f.W * f.H;
-            var comp = new int[n];
-            var keep = new bool[n];
-            int best = 0, id = 0;
-            var stack = new Stack<int>();
-            for (int i = 0; i < n; i++)
-            {
-                if (comp[i] != 0 || (f.Px[i] >> 24) == 0) continue;
-                id++;
-                var members = new List<int>();
-                stack.Push(i); comp[i] = id;
-                while (stack.Count > 0)
-                {
-                    int c = stack.Pop(); members.Add(c);
-                    int cx = c % f.W, cy = c / f.W;
-                    if (cx > 0 && comp[c - 1] == 0 && (f.Px[c - 1] >> 24) != 0) { comp[c - 1] = id; stack.Push(c - 1); }
-                    if (cx < f.W - 1 && comp[c + 1] == 0 && (f.Px[c + 1] >> 24) != 0) { comp[c + 1] = id; stack.Push(c + 1); }
-                    if (cy > 0 && comp[c - f.W] == 0 && (f.Px[c - f.W] >> 24) != 0) { comp[c - f.W] = id; stack.Push(c - f.W); }
-                    if (cy < f.H - 1 && comp[c + f.W] == 0 && (f.Px[c + f.W] >> 24) != 0) { comp[c + f.W] = id; stack.Push(c + f.W); }
-                }
-                if (members.Count > best) { best = members.Count; Array.Clear(keep, 0, n); foreach (int m in members) keep[m] = true; }
-            }
-            int bottom = 0;
-            for (int i = 0; i < n; i++) if (keep[i]) bottom = Math.Max(bottom, i / f.W);
-            var px = new uint[n];
-            for (int i = 0; i < n; i++)
-            {
-                if (!keep[i]) continue;
-                uint c = f.Px[i];
-                int r = (int)((c >> 16) & 255), gr = (int)((c >> 8) & 255), bl = (int)(c & 255);
-                bool water = bl >= 170 && gr >= 130 && r <= 170 && bl > r + 30;
-                if (water && i / f.W >= bottom - 2) continue;    // a water strip joined to the body (Arpa, Pudding)
-                px[i] = c;
-            }
-            var result = new Frame(f.W, f.H, px);
-            oceanDry[f] = result;
-            return result;
-        }
-
-        // The view: up at the land (0), or sunk underwater (1), easing between them.
-        private bool oceanUnder;
-        private double oceanCam;
-        private const float OceanTop = 72;
-
-        /// <summary>How far the view has sunk (world pixels).</summary>
-        private float OceanCamY(OceanTerrain T) => (float)(Ease(oceanCam) * (T.SurfaceY - 110));
-        private static double Ease(double k) => k * k * (3 - 2 * k);
-
-        private void ToggleUnderwater()
-        {
-            oceanUnder = !oceanUnder;
-            // a rush of bubbles as the view sinks (or rises)
-            for (int i = 0; i < 26; i++)
-                ocean?.Bubbles.Add(new OceanBubble { X = 60 + i * 46 + Math.Sin(i) * 14, Y = ocean.Terrain.SurfaceY + 520 - (i % 5) * 40, Vx = 0, Vy = -(140 + (i % 4) * 30), Life = 3 });
-        }
-
-        private void DrawOceanWorld(Graphics g)
-        {
-            EnsureOcean();
-            OceanTerrain T = ocean.Terrain;
-            float cam = OceanCamY(T);
-            float land = (float)T.LandY, sy = (float)T.SurfaceY, bed = (float)T.SeabedY;
-
-            GraphicsState st = g.Save();
-            g.SetClip(new RectangleF(0, OceanTop, MainW, MainH - OceanTop));
-            g.TranslateTransform(0, -cam);
-
-            // sky and the pixel sun
-            using (var b = new LinearGradientBrush(new RectangleF(0, OceanTop - 2, MainW, sy - OceanTop + 4), Color.FromArgb(120, 196, 238), Color.FromArgb(214, 238, 246), 90f))
-                g.FillRectangle(b, 0, OceanTop - 2, MainW, sy - OceanTop + 4);
-            g.InterpolationMode = InterpolationMode.NearestNeighbor;
-            g.PixelOffsetMode = PixelOffsetMode.Half;
-            g.DrawImage(OceanBitmap("sun" + ((int)(time * 2) % 2), SkyArt.Sun(time), 3), 1100, 90);
-            using (var b = new SolidBrush(Color.FromArgb(150, 255, 255, 255)))
-            {
-                g.FillEllipse(b, 180, 120, 120, 30); g.FillEllipse(b, 230, 108, 90, 30);
-                g.FillEllipse(b, 820, 150, 140, 28); g.FillEllipse(b, 880, 138, 80, 26);
-            }
-
-            // the raised land at the back: far hills, grass on top, a sandy bank down to the water
-            using (var b = new SolidBrush(Color.FromArgb(150, 196, 140)))
-            {
-                GraphicsState hills = g.Save();
-                g.IntersectClip(new RectangleF(0, OceanTop - 2, MainW, land - OceanTop + 4));
-                g.FillEllipse(b, -120, land - 90, 520, 200); g.FillEllipse(b, 300, land - 70, 600, 180); g.FillEllipse(b, 820, land - 100, 560, 220);
-                g.Restore(hills);
-            }
-            using (var b = new SolidBrush(Color.FromArgb(124, 178, 84))) g.FillRectangle(b, 0, land, MainW, 12);
-            using (var b = new SolidBrush(Color.FromArgb(226, 196, 136))) g.FillRectangle(b, 0, land + 12, MainW, sy - land);
-            using (var b = new SolidBrush(Color.FromArgb(92, 146, 64)))
-                for (int x = 6; x < MainW; x += 22) g.FillRectangle(b, x, land + 10, 10, 4);
-            using (var b = new SolidBrush(Color.FromArgb(206, 172, 112)))
-                for (int x = 14; x < MainW; x += 37) g.FillRectangle(b, x, land + 26 + (x % 3) * 9, 9, 3);
-            // under the water: the bank drops away to the deep, then the seabed
-            using (var b = new SolidBrush(Color.FromArgb(230, 200, 140))) g.FillRectangle(b, 0, bed, MainW, 200);
-            using (var b = new SolidBrush(Color.FromArgb(206, 172, 112)))
-                for (int x = 10; x < MainW; x += 34) g.FillRectangle(b, x, bed + 6 + (x % 3) * 3, 12, 3);
-            // rocks and kelp on the seabed
-            using (var rock = new SolidBrush(Color.FromArgb(108, 118, 128)))
-            using (var kelp = new SolidBrush(Color.FromArgb(70, 150, 96)))
-                for (int i = 0; i < 9; i++)
-                {
-                    float x = 40 + i * 140 + (i % 2) * 30;
-                    if (i % 3 == 0) g.FillEllipse(rock, x, bed - 16, 46, 24);
-                    else
-                        for (int k = 0; k < 14; k++)
-                            g.FillRectangle(kelp, x + (float)Math.Sin(time * 1.2 + k * 0.5 + i) * 4, bed - 6 - k * 9, 6, 9);
-                }
-
-            // homes: up on the land, Club Arpita on the seabed
-            foreach (OceanHome h in ocean.Homes)
-            {
-                Frame hf = SpriteLibrary.LoadHome(h.Kind.Kind);
-                if (hf == null) continue;
-                Bitmap hb = OceanBitmap("home." + h.Kind.Kind, hf, h.Scale);
-                g.DrawImage(hb, (float)(h.X - hb.Width / 2.0), (float)(h.BaseY - hb.Height));
-            }
-
-            foreach (var d in model.State.OceanDecorations)
-            {
-                string kind = Json.Str(d.TryGetValue("kind", out object kv) ? kv : null) ?? "coral";
-                float x = (float)(Json.Num(d.TryGetValue("x", out object xv) ? xv : null) ?? 0);
-                float y = (float)(Json.Num(d.TryGetValue("y", out object yv) ? yv : null) ?? 0);
-                DrawOceanDecoration(g, kind, x, y);
-            }
-
-            // the animals
-            var order = new List<OceanActor>(ocean.Actors);
-            order.Sort((a, b) => a.Y.CompareTo(b.Y));
-            foreach (OceanActor a in order)
-            {
-                Frame raw = a.Frame;
-                Frame f = a.Kind == SwimKind.Aquatic || a.Info.Id == "pudding" ? Dry(raw) : raw;
-                f = art.Oriented(f, a.FacingRight);
-                Bitmap bmp = OceanBitmap(a.Info.Id + "#" + f.GetHashCode() + (a.FacingRight ? "R" : "L"), f, a.Scale);
-                float left = (float)(a.X - a.Sprites.Anchor(raw, a.FacingRight) * a.Scale);
-                float ttop = (float)(a.Y - (a.Sprites.GroundRow + 1) * a.Scale);
-                g.DrawImage(bmp, left, ttop);
-            }
-            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            g.PixelOffsetMode = PixelOffsetMode.Default;
-
-            // the sea over everything in it, darker the deeper it goes
-            using (var b = new LinearGradientBrush(new RectangleF(0, sy, MainW, bed - sy + 4), Color.FromArgb(100, 40, 160, 210), Color.FromArgb(140, 14, 64, 128), 90f))
-                g.FillRectangle(b, 0, sy, MainW, bed - sy + 4);
-            using (var b = new SolidBrush(Color.FromArgb(24, 255, 255, 255)))
-                for (int i = 0; i < 7; i++)
-                {
-                    float x0 = (float)(60 + i * 190 + Math.Sin(time * 0.3 + i) * 14);
-                    g.FillPolygon(b, new[] { new PointF(x0, sy), new PointF(x0 + 30, sy), new PointF(x0 + 160, bed), new PointF(x0 + 100, bed) });
-                }
-            using (var p = new Pen(Color.FromArgb(220, 214, 244, 255), 3))
-            {
-                var pts = new List<PointF>();
-                for (float x = 0; x <= MainW; x += 8) pts.Add(new PointF(x, sy + (float)Math.Sin(time * 2 + x * 0.05) * 1.6f));
-                g.DrawLines(p, pts.ToArray());
-            }
-
-            // bubbles, splashes, ambient bubbles
-            using (var p = new Pen(Color.FromArgb(200, 225, 248, 255), 2))
-            using (var drop = new SolidBrush(Color.FromArgb(220, 200, 240, 255)))
-                foreach (OceanBubble bub in ocean.Bubbles)
-                {
-                    if (bub.Splash) g.FillRectangle(drop, (float)bub.X - 2, (float)bub.Y - 2, 4, 4);
-                    else g.DrawEllipse(p, (float)bub.X - 3, (float)bub.Y - 3, 6, 6);
-                }
-            if (oceanBubbles)
-                using (var p = new Pen(Color.FromArgb(150, 210, 244, 255), 2))
-                    for (int i = 0; i < 14; i++)
-                    {
-                        float x = 30 + i * 92;
-                        float range = bed - sy - 16;
-                        float y = bed - 8 - (float)((time * 22 + i * 47) % range);
-                        g.DrawEllipse(p, x + (float)Math.Sin(time * 2 + i) * 3, y, 5, 5);
-                    }
-            g.Restore(st);
-
-            // the bar at the top
-            using (var b = new SolidBrush(Theme.Cream)) g.FillRectangle(b, 0, 0, MainW, OceanTop);
-            Theme.Text(g, "\u2039  Back", Theme.F(20), Theme.Crimson, 28, 22);
-            ui.Add("ocean.back", new RectangleF(16, 8, 115, 55), () => overlay = Overlay.None);
-            Theme.TextCentered(g, "Ocean World", Theme.F(26), Theme.Crimson, new RectangleF(420, 12, 440, 46));
-            string hint = oceanDecorating ? "Choose a decoration, then click to place it"
-                : oceanUnder ? "Underwater \u00b7 tap \u25b2 to come back up" : "Tap \u25bc to go underwater";
-            Theme.TextCentered(g, hint, Theme.F(13, false), Theme.InkSoft, new RectangleF(880, 22, 380, 28));
-
-            // buttons floating on the water, with the dive arrow in the middle
-            PixelButton(g, "ocean.decorate", new RectangleF(180, 694, 200, 50), oceanDecorating ? "Place: " + oceanDecorationKind : "Decorate", () => oceanDecorating = !oceanDecorating);
-            PixelButton(g, "ocean.item", new RectangleF(394, 694, 200, 50), "Next decoration", () => oceanDecorationKind = oceanDecorationKind == "coral" ? "kelp" : oceanDecorationKind == "kelp" ? "shell" : "coral");
-            PixelButton(g, "ocean.bubbles", new RectangleF(686, 694, 200, 50), oceanBubbles ? "Bubbles: On" : "Bubbles: Off", () => oceanBubbles = !oceanBubbles);
-            var arrow = new RectangleF(612, 688, 60, 60);
-            ui.Add("ocean.dive", arrow, ToggleUnderwater);
-            using (var b = new SolidBrush(ui.IsHover("ocean.dive") ? Color.FromArgb(214, 76, 92) : Theme.Crimson)) g.FillEllipse(b, arrow);
-            using (var p = new Pen(Theme.Cream, 3)) g.DrawEllipse(p, arrow.X + 2, arrow.Y + 2, arrow.Width - 4, arrow.Height - 4);
-            float cx = arrow.X + arrow.Width / 2, cy = arrow.Y + arrow.Height / 2;
-            float dir = oceanUnder ? -1 : 1;
-            // bob gently, pointing the way it'll go
-            cy += (float)Math.Sin(time * 3) * 2 * dir;
-            using (var b = new SolidBrush(Theme.Cream))
-                g.FillPolygon(b, new[] { new PointF(cx - 13, cy - 6 * dir), new PointF(cx + 13, cy - 6 * dir), new PointF(cx, cy + 9 * dir) });
-        }
-
-        private void PixelButton(Graphics g, string id, RectangleF r, string text, Action click)
-        {
-            ui.Add(id, r, click);
-            using (var b = new SolidBrush(ui.IsHover(id) ? Theme.MutedHover : Theme.Cream)) g.FillRectangle(b, r);
-            using (var p = new Pen(Theme.Crimson, 3)) g.DrawRectangle(p, r.X, r.Y, r.Width, r.Height);
-            Theme.TextCentered(g, text, Theme.F(16), Theme.Ink, r);
-        }
-
-        private static void DrawOceanDecoration(Graphics g, string kind, float x, float y)
-        {
-            if (kind == "shell")
-            {
-                using (var b = new SolidBrush(Color.FromArgb(255, 221, 183))) g.FillRectangle(b, x - 12, y - 8, 24, 16);
-                using (var b = new SolidBrush(Color.FromArgb(221, 150, 153))) { g.FillRectangle(b, x - 8, y - 8, 3, 12); g.FillRectangle(b, x - 1, y - 8, 3, 12); g.FillRectangle(b, x + 6, y - 8, 3, 12); }
-            }
-            else if (kind == "kelp")
-            {
-                using (var b = new SolidBrush(Color.FromArgb(95, 171, 105))) { g.FillRectangle(b, x - 10, y - 64, 10, 64); g.FillRectangle(b, x + 5, y - 49, 9, 49); g.FillRectangle(b, x - 25, y - 42, 9, 42); }
-            }
-            else
-            {
-                using (var b = new SolidBrush(Color.FromArgb(236, 113, 145))) { g.FillRectangle(b, x - 5, y - 44, 12, 44); g.FillRectangle(b, x - 24, y - 60, 11, 24); g.FillRectangle(b, x + 10, y - 58, 11, 24); g.FillRectangle(b, x - 38, y - 76, 13, 22); g.FillRectangle(b, x + 24, y - 74, 13, 22); }
-                using (var b = new SolidBrush(Color.FromArgb(82, 115, 104))) g.FillRectangle(b, x - 34, y, 70, 10);
-            }
+            Theme.TextCentered(g, IsUnderwater() ? "Back to the land" : "Go underwater", Theme.F(16), Theme.CreamText, new RectangleF(820, 14, 190, 38));
         }
 
         private Color ButtonFill(string id) => ui.IsHover(id) ? Color.FromArgb(214, 76, 92) : Theme.CrimsonLight;
@@ -569,7 +282,7 @@ namespace ArpitaApp
             // Personality bars
             for (int i = 0; i < Roster.StatNames.Length; i++)
             {
-                float y = panel.Y + 434 + i * 22;
+                float y = panel.Y + 428 + i * 21;
                 Theme.Text(g, Roster.StatNames[i], Theme.F(15), Theme.Ink, panel.X + 30, y);
                 for (int k = 0; k < 5; k++)
                     Theme.FillRound(g, new RectangleF(panel.X + 142 + k * 34, y + 2, 28, 16), 4, k < p.Stats[i] ? Theme.Red : Theme.Muted);
@@ -601,21 +314,22 @@ namespace ArpitaApp
             FilterPill(g, "filter.fav", favs, "Favorites", favOnly, () => model.SetFavoritesOnly(true), true);
 
             PetInfo[] slots = model.Slots();
-            const float cw = 128, gap = 14, gx = 556, gy = 160;
-            int rows = (slots.Length + 4) / 5;
+            const int cols = Roster.Columns;
+            const float gap = 12, cw = (696 - gap * (cols - 1)) / cols, gx = 556, gy = 160;
+            int rows = (slots.Length + cols - 1) / cols;
             float ch = Math.Min(150, (530 - gap * (rows - 1)) / rows);   // more rows → shorter cards
             bool anyFav = model.State.Favorites.Count > 0;
             for (int i = 0; i < slots.Length; i++)
             {
-                int r = i / 5, c = i % 5;
+                int r = i / cols, c = i % cols;
                 var card = new RectangleF(gx + c * (cw + gap), gy + r * (ch + gap), cw, ch);
                 PetInfo p = slots[i];
                 if (p != null) DrawCard(g, card, p);
                 else if (favOnly && i == 0 && !anyFav)
                 {
-                    Theme.FillRound(g, new RectangleF(card.X, card.Y, cw * 5 + gap * 4, ch), 14, Theme.Locked);
+                    Theme.FillRound(g, new RectangleF(card.X, card.Y, cw * cols + gap * (cols - 1), ch), 14, Theme.Locked);
                     Theme.TextCentered(g, "No favorites yet. Tap the heart on an animal to add them here!", Theme.F(18, false), Theme.InkSoft,
-                        new RectangleF(card.X, card.Y, cw * 5 + gap * 4, ch));
+                        new RectangleF(card.X, card.Y, cw * cols + gap * (cols - 1), ch));
                     break;
                 }
                 else if (!favOnly)
@@ -775,27 +489,33 @@ namespace ArpitaApp
             CloseX(g, "settings.x", new RectangleF(card.Right - 62, card.Y + 22, 40, 40), () => overlay = Overlay.None);
 
             AppState s = model.State;
-            float y = card.Y + 84;
-            const float Row = 66;
+            float y = card.Y + 78;
+            const float Row = 56;
             var world = s.SettingsFor("world");
             string W(string k, string d) => world.TryGetValue(k, out object v) && v is string sv ? sv : d;
             Toggle(g, "set.top", card.X + 36, y, card.Width - 72, "Animals stay on top of other windows",
-                "Off: they play on your desktop, behind your apps", s.AlwaysOnTop, v => s.AlwaysOnTop = v); y += Row;
+                W("island", "on") != "off" ? "Their island stays behind your apps; Atlas can still sit on your windows" : "Off: they play on your desktop, behind your apps", s.AlwaysOnTop, v => s.AlwaysOnTop = v); y += Row;
             Toggle(g, "set.full", card.X + 36, y, card.Width - 72, "Hide animals during full-screen videos and games",
                 "They come back when you're done", s.HideInFullscreen, v => s.HideInFullscreen = v); y += Row;
             Toggle(g, "set.dock", card.X + 36, y, card.Width - 72, "Show the animal buttons on the desktop",
                 "Little faces near the taskbar: click one for that animal's controls", s.ShowDock, v => s.ShowDock = v); y += Row;
             Toggle(g, "set.battery", card.X + 36, y, card.Width - 72, "Battery saver",
                 "Calmer, lighter animation for longer battery life", s.BatterySaver, v => s.BatterySaver = v); y += Row;
+            Toggle(g, "set.island", card.X + 36, y, card.Width - 72, "Their own island, with the sea in front",
+                "Land to play on, water by the taskbar, and a button to go underwater. Off: they walk on the taskbar", W("island", "on") != "off",
+                v => world["island"] = v ? "on" : "off"); y += Row;
             Toggle(g, "set.daynight", card.X + 36, y, card.Width - 72, "Sun and moon",
                 "Day and night take turns every 20 minutes; the animals get sleepy at night", W("daynight", "on") != "off",
                 v => world["daynight"] = v ? "on" : "off"); y += Row;
             Toggle(g, "set.christmas", card.X + 36, y, card.Width - 72, "Christmas snow and Santa hats",
                 "Every December: snow showers, hats, and everyone hides from the snow", W("christmas", "auto") != "off",
                 v => world["christmas"] = v ? "auto" : "off"); y += Row;
-            Toggle(g, "set.homes", card.X + 36, y, card.Width - 72, "Animal homes on the taskbar",
-                "Doggie bed, cat tree, Club Arpita and more: they go home to nap", W("homes", "on") != "off",
+            Toggle(g, "set.homes", card.X + 36, y, card.Width - 72, "Homes for everyone",
+                "Your house, doggie bed, cat tree, Club Arpita on the seabed and more", W("homes", "on") != "off",
                 v => world["homes"] = v ? "on" : "off"); y += Row;
+            string side = W("birdhouse", "right");
+            Pick(g, "set.birdhouse", card.X + 36, y, card.Width - 72, "Birdhouse on the side of your house", "Quacky sleeps in it, and Atlas likes its roof",
+                new[] { "Left", "Right", "Off" }, side, v => world["birdhouse"] = v.ToLowerInvariant()); y += Row;
             Toggle(g, "set.start", card.X + 36, y, card.Width - 72, "Start Arpita's Animals when Windows starts",
                 "Your animals come back out every time", s.StartWithWindows, v => s.StartWithWindows = v);
 
@@ -804,15 +524,35 @@ namespace ArpitaApp
 
         private void Toggle(Graphics g, string id, float x, float y, float w, string label, string hint, bool value, Action<bool> set)
         {
-            var row = new RectangleF(x, y, w, 62);
+            var row = new RectangleF(x, y, w, 54);
             ui.Add(id, row, () => { set(!value); SettingsChanged?.Invoke(); });
-            if (ui.IsHover(id)) Theme.FillRound(g, new RectangleF(x - 12, y - 4, w + 24, 66), 12, Color.FromArgb(250, 238, 232));
-            Theme.Text(g, label, Theme.F(19), Theme.Ink, x, y + 6);
-            Theme.Text(g, hint, Theme.F(14, false), Theme.InkSoft, x, y + 34);
-            var sw = new RectangleF(x + w - 64, y + 14, 64, 34);
+            if (ui.IsHover(id)) Theme.FillRound(g, new RectangleF(x - 12, y - 2, w + 24, 56), 12, Color.FromArgb(250, 238, 232));
+            Theme.Text(g, label, Theme.F(18), Theme.Ink, x, y + 3);
+            Theme.Text(g, hint, Theme.F(13.5f, false), Theme.InkSoft, x, y + 28);
+            var sw = new RectangleF(x + w - 64, y + 10, 64, 34);
             Theme.FillRound(g, sw, 17, value ? Theme.ButtonRed : Theme.LockedLine);
             float knobX = value ? sw.Right - 30 : sw.X + 4;
             using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, knobX, sw.Y + 4, 26, 26);
+        }
+
+        /// <summary>A settings row with a few choices.</summary>
+        private void Pick(Graphics g, string id, float x, float y, float w, string label, string hint, string[] options, string value, Action<string> set)
+        {
+            Theme.Text(g, label, Theme.F(18), Theme.Ink, x, y + 3);
+            Theme.Text(g, hint, Theme.F(13.5f, false), Theme.InkSoft, x, y + 28);
+            float right = x + w;
+            for (int i = options.Length - 1; i >= 0; i--)
+            {
+                string opt = options[i], oid = id + "." + opt;
+                float ow = Theme.Measure(g, opt, Theme.F(14)) + 26;
+                right -= ow;
+                var pill = new RectangleF(right, y + 10, ow, 34);
+                bool on = string.Equals(opt, value, StringComparison.OrdinalIgnoreCase);
+                Theme.FillRound(g, pill, 17, on ? Theme.ButtonRed : ui.IsHover(oid) ? Theme.MutedHover : Theme.Muted);
+                Theme.TextCentered(g, opt, Theme.F(14), on ? Color.White : Theme.Ink, pill);
+                ui.Add(oid, pill, () => { set(opt); SettingsChanged?.Invoke(); });
+                right -= 6;
+            }
         }
 
         private void CloseX(Graphics g, string id, RectangleF r, Action click)
@@ -913,31 +653,96 @@ namespace ArpitaApp
 
             // Actions
             y += 74;
-            Theme.Text(g, "Things to do", Theme.F(19), Theme.Ink, card.X + 30, y);
-            y += 34;
             List<PanelItem> items = Panels.For(p);
+            bool dog = items.Exists(i => i.Kind == PanelItemKind.Slider), tabs = dog || p.Id == Arpita.Id;      // her outfits are a page of pictures, like the dogs' looks
+            if (tabs)
+            {
+                y -= 8;
+                FilterPill(g, "tab.do", new RectangleF(card.X + 30, y, 140, 32), "Things to do", !traitsTab && !looksTab, () => traitsTab = looksTab = false, false);
+                if (dog) FilterPill(g, "tab.traits", new RectangleF(card.X + 180, y, 130, 32), "Personality", traitsTab, () => { traitsTab = true; looksTab = false; }, false);
+                FilterPill(g, "tab.looks", new RectangleF(card.X + (dog ? 320 : 180), y, 90, 32), dog ? "Looks" : "Outfits", looksTab, () => { looksTab = true; traitsTab = false; }, false);
+                y += 42;
+                if (looksTab) { DrawLooks(g, new RectangleF(card.X + 30, y, card.Width - 60, card.Bottom - y - 14), p, standalone); return; }
+                if (dog && traitsTab) { DrawTraits(g, new RectangleF(card.X + 30, y, card.Width - 60, card.Bottom - y - 14), p, items, standalone); return; }
+            }
+            else { Theme.Text(g, "Things to do", Theme.F(19), Theme.Ink, card.X + 30, y); y += 34; }
+            // Closer together when there's a lot to fit.
+            int acts = items.Count(i => i.Kind == PanelItemKind.Action), rows = items.Count(i => i.Kind == PanelItemKind.Choice || i.Kind == PanelItemKind.Toggle);
+            bool tight = tabs || ((acts + 1) / 2 + rows) * 62 > card.Bottom - y - 8;
+            float gap = tight ? 54 : 62, rowH = tight ? 48 : 52;
             int col = 0;
             float colW = (card.Width - 60 - 16) / 2;
             foreach (PanelItem it in items)
             {
                 if (it.Kind != PanelItemKind.Action) continue;
-                var r = new RectangleF(card.X + 30 + col * (colW + 16), y, colW, 52);
+                var r = new RectangleF(card.X + 30 + col * (colW + 16), y, colW, rowH);
                 DrawActionRow(g, r, p, it, isOut);
                 col++;
-                if (col == 2) { col = 0; y += 62; }
+                if (col == 2) { col = 0; y += gap; }
             }
-            if (col != 0) y += 62;
+            if (col != 0) y += gap;
 
             // Settings of its own (e.g. Atlas's fun-fact frequency, perching)
             foreach (PanelItem it in items)
             {
-                var row = new RectangleF(card.X + 30, y, card.Width - 60, 52);
-                if (it.Kind == PanelItemKind.Choice) { DrawChoiceRow(g, row, p, it); y += 62; }
-                else if (it.Kind == PanelItemKind.Toggle) { DrawToggleRow(g, row, p, it); y += 62; }
+                var row = new RectangleF(card.X + 30, y, card.Width - 60, rowH);
+                if (it.Kind == PanelItemKind.Choice && !(tabs && (dog || it.Key == Panels.SkinSetting))) { DrawChoiceRow(g, row, p, it); y += gap; }
+                else if (it.Kind == PanelItemKind.Toggle) { DrawToggleRow(g, row, p, it); y += gap; }
             }
 
             if (!standalone)
                 PrimaryButton(g, "panel.done", new RectangleF(card.Right - 176, card.Bottom - 66, 146, 44), "Done", true, () => overlay = Overlay.None, 18);
+        }
+
+        /// <summary>A little picture of the dog in each of his looks; click one to wear it.</summary>
+        private void DrawLooks(Graphics g, RectangleF area, PetInfo p, bool standalone)
+        {
+            List<string> looks = Looks.Of(p.Id);
+            string now = Panels.SkinOf(model.State, p.Id);
+            float w = (area.Width - 2 * 14) / 3, h = looks.Count > 6 ? 116 : 140;
+            for (int i = 0; i < looks.Count; i++)
+            {
+                string look = looks[i], id = "look." + look;
+                var r = new RectangleF(area.X + i % 3 * (w + 14), area.Y + 4 + i / 3 * (h + 14), w, h);
+                bool on = look == now;
+                Theme.FillRound(g, r, 12, ui.IsHover(id) ? Color.FromArgb(255, 226, 226) : Color.FromArgb(255, 238, 236));
+                Theme.StrokeRound(g, r, 12, on ? Theme.Red : Theme.LockedLine, on ? 4 : 2);
+                art.DrawPortraitAs(g, p.Id, look, new RectangleF(r.X + 12, r.Y + 10, r.Width - 24, r.Height - 46), time, 3);
+                Theme.TextCentered(g, look == "default" ? p.Id == Arpita.Id ? "Red Heart" : "The real " + p.Name : Registry.SkinLabel(look), Theme.F(14), Theme.Ink, new RectangleF(r.X, r.Bottom - 32, r.Width, 24));
+                ui.Add(id, r, () => { model.SetPetSetting(p.Id, Panels.SkinSetting, Registry.SkinLabel(look)); SettingsChanged?.Invoke(); });
+            }
+            if (!standalone) PrimaryButton(g, "panel.done", new RectangleF(area.Right - 146, area.Bottom - 48, 146, 40), "Done", true, () => overlay = Overlay.None, 18);
+        }
+
+        /// <summary>The dogs' personality sliders, with a way back to who they really are.</summary>
+        private void DrawTraits(Graphics g, RectangleF area, PetInfo p, List<PanelItem> items, bool standalone)
+        {
+            float y = area.Y;
+            foreach (PanelItem it in items)
+            {
+                if (it.Kind != PanelItemKind.Slider) continue;
+                Trait t = Array.Find(DogTraits.All, x => DogTraits.Prefix + x.Key == it.Key);
+                double v = DogTraits.Read(model.PetSetting(p.Id, it.Key, ""), t.Default(p.Id));
+                Theme.Text(g, t.Title, Theme.F(14.5f), Theme.Ink, area.X, y + 3);
+                Theme.Text(g, t.Lo, Theme.F(12, false), Theme.InkSoft, area.X + 222 - Theme.Measure(g, t.Lo, Theme.F(12, false)), y + 5);
+                Theme.Text(g, t.Hi, Theme.F(12, false), Theme.InkSoft, area.Right - 96, y + 5);
+                var track = new RectangleF(area.X + 238, y + 9, area.Width - 238 - 112, 7);
+                float knob = track.X + (float)(track.Width * v);
+                Theme.FillRound(g, track, 3.5f, Theme.Muted);
+                if (v > 0.02) Theme.FillRound(g, new RectangleF(track.X, track.Y, knob - track.X, track.Height), 3.5f, Theme.Red);
+                using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, knob - 9, track.Y - 6, 18, 18);
+                using (var pen = new Pen(Theme.Crimson, 2.5f)) g.DrawEllipse(pen, knob - 9, track.Y - 6, 18, 18);
+                ui.Add("trait." + t.Key, new RectangleF(track.X - 10, y - 2, track.Width + 20, 27), null, true, mx =>
+                    model.SetPetSetting(p.Id, it.Key, DogTraits.Write(Math.Max(0, Math.Min(1, (mx - track.X) / track.Width)))));
+                y += 26f;
+            }
+            float w = Theme.Measure(g, "Back to " + p.Name + "'s real personality", Theme.F(14)) + 32;
+            SecondaryButton(g, "traits.reset", new RectangleF(area.X, y + 4, w, 32), "Back to " + p.Name + "'s real personality", true, () =>
+            {
+                foreach (Trait t in DogTraits.All) model.State.SettingsFor(p.Id).Remove(DogTraits.Prefix + t.Key);
+                model.SetPetSetting(p.Id, "traits", "real");
+            }, false, 14);
+            if (!standalone) PrimaryButton(g, "panel.done", new RectangleF(area.Right - 146, y + 4, 146, 40), "Done", true, () => overlay = Overlay.None, 18);
         }
 
         private void TitleButtonAt(Graphics g, string id, RectangleF r, Action click, Action<Graphics, RectangleF> icon)
@@ -958,7 +763,7 @@ namespace ArpitaApp
                 string opt = it.Options[i];
                 float w = Theme.Measure(g, opt, Theme.F(14)) + 26;
                 x -= w;
-                var pill = new RectangleF(x, r.Y + 9, w, 34);
+                var pill = new RectangleF(x, r.Y + (r.Height - 34) / 2, w, 34);
                 string id = "choice." + it.Key + "." + opt;
                 bool on = string.Equals(value, opt, StringComparison.OrdinalIgnoreCase);
                 Theme.FillRound(g, pill, 17, on ? Theme.ButtonRed : (ui.IsHover(id) ? Theme.MutedHover : Theme.Muted));
@@ -991,9 +796,9 @@ namespace ArpitaApp
             Theme.FillRound(g, r, 12, bg);
             Theme.StrokeRound(g, r, 12, soon || blocked ? Theme.LockedLine : (hover ? Theme.Red : Theme.CrimsonLight), 2);
             Color text = soon || blocked ? Theme.LockedText : Theme.Ink;
-            Theme.Text(g, it.Label, Theme.F(16), text, r.X + 16, r.Y + 7);
+            Theme.Text(g, it.Label, Theme.F(16), text, r.X + 16, r.Y + (r.Height < 50 ? 5 : 7));
             string sub = soon ? "Coming soon" : blocked ? "Bring " + p.Name + " out first" : (it.Hint ?? "");
-            Theme.Text(g, sub, Theme.F(12.5f, false), soon || blocked ? Theme.LockedText : Theme.InkSoft, r.X + 16, r.Y + 29);
+            Theme.Text(g, sub, Theme.F(12.5f, false), soon || blocked ? Theme.LockedText : Theme.InkSoft, r.X + 16, r.Y + (r.Height < 50 ? 26 : 29));
             ui.Add(id, r, () =>
             {
                 if (soon) ShowToast(it.Label + " is coming in the next update!");

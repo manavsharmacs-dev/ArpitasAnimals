@@ -19,7 +19,7 @@ namespace ArpitaCore
         /// <summary>Animals currently out on the desktop, in the order they came out.</summary>
         public List<string> Out = new List<string>();
         public List<string> Favorites = new List<string>();
-        /// <summary>Saved Ocean World decorations on the logical 1280x760 canvas.</summary>
+        /// <summary>Decorations on the seabed (kind, and x, y on a 1280x760 canvas: y 590..650 is back to front).</summary>
         public List<Dictionary<string, object>> OceanDecorations = new List<Dictionary<string, object>>();
         public bool FavoritesOnly;
         public string Selected = "olly";
@@ -120,7 +120,7 @@ namespace ArpitaCore
                     if (decoration == null) continue;
                     string kind = Json.Str(Json.Get(decoration, "kind"));
                     double? x = Json.Num(Json.Get(decoration, "x")), y = Json.Num(Json.Get(decoration, "y"));
-                    if ((kind == "coral" || kind == "kelp" || kind == "shell") && x.HasValue && y.HasValue)
+                    if ((kind == "coral" || kind == "kelp" || kind == "shell" || kind == "grass") && x.HasValue && y.HasValue)
                         s.OceanDecorations.Add(new Dictionary<string, object> { ["kind"] = kind, ["x"] = MathUtil.Clamp(x.Value, 32, 1248), ["y"] = MathUtil.Clamp(y.Value, 590, 650) });
                 }
             s.FavoritesOnly = Json.Bool(Json.Get(d, "favoritesOnly")) ?? false;

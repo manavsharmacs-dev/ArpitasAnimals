@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace ArpitaCore
 {
-    public enum PanelItemKind { Size, Action, Toggle, Choice }
+    public enum PanelItemKind { Size, Action, Toggle, Choice, Slider }
 
     /// <summary>One control in an animal's control panel.</summary>
     public sealed class PanelItem
@@ -33,6 +33,8 @@ namespace ArpitaCore
         public const string Fact = "fact";
         public const string Study = "study";
         public const string Nap = "nap";
+        /// <summary>Something it looked up online (Art/feeds.json).</summary>
+        public const string Found = "found";
         public const string PerchSetting = "perch";
         public const string FactsSetting = "factEvery";
         public static readonly string[] FactOptions = { "Off", "Rarely", "Sometimes", "Often" };
@@ -47,25 +49,31 @@ namespace ArpitaCore
             };
             switch (pet.Id)
             {
+                case Arpita.Id:
+                    items.RemoveAt(2);
+                    foreach (string[] t in Arpita.Things) items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = t[0], Label = t[1], Hint = t[2], NeedsOut = true });
+                    break;
                 case "olly":
-                    items.Add(Soon("hangspots", "Add places to hang", "Click anywhere to add a peg or branch for Olly"));
-                    items.Add(Soon("rope", "Re-hang his rope"));
-                    items.Add(Soon("poop", "Poop throwing", "Never / Rarely / Sometimes / Often"));
+                    items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Nap, Label = "Hammock time", Hint = "Do not disturb", NeedsOut = true });
                     break;
                 case "quacky":
-                    items.Add(Soon("nice", "Say something nice"));
-                    items.Add(Soon("nap", "Nap time"));
-                    items.Add(Soon("chat", "Talk to Quacky"));
+                    items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Found, Label = "Say something nice", Hint = "He looks up new ones", NeedsOut = true });
+                    items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Nap, Label = "Nap time", Hint = "Off to his birdhouse", NeedsOut = true });
                     break;
                 case "zorro":
-                    items.Add(Soon("zoomies", "Zoomies!"));
-                    items.Add(Soon("fetch", "Play fetch"));
-                    items.Add(Soon("belly", "Belly rubs"));
-                    break;
                 case "bruno":
-                    items.Add(Soon("bed", "Nap in his bed"));
-                    items.Add(Soon("scratch", "Scratch behind the ears"));
-                    items.Add(Soon("fetch", "Play fetch"));
+                    bool z = pet.Id == "zorro";
+                    items[2].Label = "Pet him"; items[2].Hint = "Or just click him";
+                    items.Add(Dog("belly", z ? "Belly rubs" : "Scratches", "Or double-click him"));
+                    items.Add(Dog("zoomies", z ? "Zoomies!" : "Zoomies (rare!)", z ? "As if he needs asking" : "Very rare"));
+                    items.Add(Dog("ball", "Throw the ball", "You can grab it and fling it yourself too"));
+                    items.Add(Dog("stick", "Throw a stick", "Whoever gets there first brings it back"));
+                    items.Add(Dog("toy", "Rope toy", "Bruno's favorite. Zorro steals it"));
+                    items.Add(Dog("fight", "Play fight", "Click the cloud to break it up"));
+                    items.Add(Dog("leash", "Leash on / off", "Walkies! He follows your mouse"));
+                    items.Add(Dog("bed", "In bed / out of bed", "Or carry him there"));
+                    items.Add(Dog("potty", "Potty break", "Click it to scoop it"));
+                    foreach (Trait t in DogTraits.All) items.Add(new PanelItem { Kind = PanelItemKind.Slider, Key = DogTraits.Prefix + t.Key, Label = t.Title });
                     break;
                 case "atlas":
                     items[1].Hint = "Flies over to your mouse";
@@ -85,13 +93,18 @@ namespace ArpitaCore
                         items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = a.Key, Label = a.Label, Hint = a.Hint, NeedsOut = true });
                 foreach (PanelAction t in spec.Toggles)
                     items.Add(new PanelItem { Kind = PanelItemKind.Toggle, Key = t.Key, Label = t.Label, Hint = t.Hint, Default = t.Default });
-                if (spec.HasSkins && spec.Implemented)
-                    items.Add(new PanelItem
-                    {
-                        Kind = PanelItemKind.Choice, Key = SkinSetting, Label = "Look",
-                        Options = spec.Skins.Select(Registry.SkinLabel).ToArray(), Default = Registry.SkinLabel("default"),
-                    });
             }
+            bool dog = pet.Id == "zorro" || pet.Id == "bruno";
+            if (!dog && pet.Id != "quacky" && pet.Id != "atlas" && Feeds.For(pet.Id))
+                items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Found, Label = pet.Id == "bubbles" ? "Tell me a joke" : "Tell me something", Hint = "Looked up fresh online", NeedsOut = true });
+            if (Personality.Tricks.TryGetValue(pet.Id, out var tricks))
+                foreach (Personality.Trick t in tricks) items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Personality.TrickPrefix + t.Key, Label = t.Title, Hint = t.Hint, NeedsOut = true });
+            List<string> looks = Looks.Of(pet.Id);
+            if (looks.Count > 1)
+                items.Add(new PanelItem { Kind = PanelItemKind.Choice, Key = SkinSetting, Label = "Look", Options = looks.Select(Registry.SkinLabel).ToArray(), Default = Registry.SkinLabel("default") });
+            // The dogs have a whole page of sliders, and Atlas has his facts.
+            if (!dog && pet.Id != "atlas")
+                items.Add(new PanelItem { Kind = PanelItemKind.Choice, Key = Personality.ChattySetting, Label = "Talks", Options = Personality.ChattyOptions, Default = "Sometimes" });
             return items;
         }
 
@@ -103,9 +116,10 @@ namespace ArpitaCore
             var d = state.SettingsFor(id);
             string label = d.TryGetValue(SkinSetting, out object v) ? v as string : null;
             string skin = Registry.SkinId(label ?? "default");
-            CompanionSpec spec = Registry.Find(id);
-            return spec != null && spec.Skins.Contains(skin) ? skin : "default";
+            return Looks.Of(id).Contains(skin) ? skin : "default";
         }
+
+        private static PanelItem Dog(string key, string label, string hint) => new PanelItem { Kind = PanelItemKind.Action, Key = key, Label = label, Hint = hint, NeedsOut = true };
 
         private static PanelItem Soon(string key, string label, string hint = null) =>
             new PanelItem { Kind = PanelItemKind.Action, Key = key, Label = label, Hint = hint, ComingSoon = true };

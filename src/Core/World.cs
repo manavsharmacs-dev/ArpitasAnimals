@@ -69,9 +69,20 @@ namespace ArpitaCore
         public bool HomesOn = true;
         public List<Home> Homes = new List<Home>();
 
+        /// <summary>Which wall of Arpita's house the birdhouse hangs on: "right", "left" or "off".</summary>
+        public string BirdhouseSide = "right";
+        /// <summary>Where she dragged the doggie bed to (null = wherever there's room).</summary>
+        public double? BedX;
+        /// <summary>Arpita's house, when it's out (only with the land and water).</summary>
+        public Home Cottage => Homes.Find(h => h.Kind.Kind == "cottage");
+
+        /// <summary>The kind of home this animal uses: Quacky moves into the birdhouse when it's up.</summary>
+        public string KindFor(string petId) =>
+            petId == "quacky" && Homes.Exists(h => h.Kind.Kind == "birdhouse") ? "birdhouse" : HomeKinds.KindFor(petId);
+
         public Home HomeOf(string petId)
         {
-            string kind = HomeKinds.KindFor(petId);
+            string kind = KindFor(petId);
             if (kind == null) return null;
             foreach (Home h in Homes) if (h.Kind.Kind == kind) return h;
             return null;
@@ -95,7 +106,21 @@ namespace ArpitaCore
         public bool PartyOn;
         public double PartyTime;
 
+        /// <summary>Zorro and Bruno's toys, play fights and potty breaks.</summary>
+        public readonly Pack Pack = new Pack();
+
+        /// <summary>The lights on Club Arpita (and what they're dancing to).</summary>
+        public readonly ClubLights Lights = new ClubLights();
+
         public List<Effect> Effects = new List<Effect>();
+
+        /// <summary>A little drifting picture: "dust", "z" or "sparkle".</summary>
+        public void Puff(string kind, double x, double y, double vx, double vy, double life) =>
+            Effects.Add(new Effect { Kind = kind, X = x, Y = y, Vx = vx, Vy = vy, Life = life });
+
+        /// <summary>A drop of Bruno's drool, falling to the ground at `ground` and leaving a little puddle.</summary>
+        public void Drool(double x, double y, double ground) =>
+            Effects.Add(new Effect { Kind = "drop", X = x, Y = y, Vy = -10, Gravity = 500, Life = 4, Ground = ground });
 
         public void Hearts(double x, double y, int n, double spread = 1)
         {
@@ -134,6 +159,9 @@ namespace ArpitaCore
         public double Now;
 
         /// <summary>Moves everything that moves on its own (clock, settling snow, falling treats, effects).</summary>
+        /// <summary>What the animals say, to her and to each other.</summary>
+        public readonly Personality Voice = new Personality();
+
         public void Update(double dt, PetContext ctx)
         {
             Now += dt;
@@ -144,10 +172,12 @@ namespace ArpitaCore
                 if (t.Landed) continue;
                 t.Vy -= 900 * dt;
                 t.Y += t.Vy * dt;
-                if (t.Y <= ctx.FloorY) { t.Y = ctx.FloorY; t.Landed = true; }
+                double ground = ctx.FloorY + (ctx.Shore != null ? Shore.TreatLane : 0);
+                if (t.Y <= ground) { t.Y = ground; t.Landed = true; }
             }
             Treats.RemoveAll(t => t.Eaten);
 
+            double low = ctx.Shore != null ? ctx.Shore.SurfaceY : ctx.FloorY;   // hearts may drift down over the water
             for (int i = Effects.Count - 1; i >= 0; i--)
             {
                 Effect e = Effects[i];
@@ -156,7 +186,8 @@ namespace ArpitaCore
                 e.X += e.Vx * dt;
                 e.Y += e.Vy * dt;
                 if (e.Kind == "confetti") e.Vx += Math.Sin(e.Age * 5 + e.Hue) * 40 * dt;
-                if (e.Age >= e.Life || e.Y < ctx.FloorY - 4) Effects.RemoveAt(i);
+                if (e.Kind == "drop" && e.Y <= e.Ground) { e.Kind = "puddle"; e.Y = e.Ground + 2; e.Vy = e.Gravity = 0; e.Age = 0; e.Life = 7; }
+                if (e.Age >= e.Life || e.Y < low - 4) Effects.RemoveAt(i);
             }
             if (Effects.Count > 400) Effects.RemoveRange(0, Effects.Count - 400);
         }
@@ -189,7 +220,7 @@ namespace ArpitaCore
     public sealed class Effect
     {
         public string Kind;
-        public double X, Y, Vx, Vy, Age, Life, Gravity;
+        public double X, Y, Vx, Vy, Age, Life, Gravity, Ground;
         public int Hue;
     }
 
@@ -199,22 +230,28 @@ namespace ArpitaCore
         public HomeKind Kind;
         /// <summary>Centre of its base, in points.</summary>
         public double X;
-        public double WidthPt => Kind.W * HomeKinds.Scale;
-        public double HeightPt => Kind.H * HomeKinds.Scale;
+        /// <summary>Hung up this high above the ground (the birdhouse on the wall), and mirrored (its left wall).</summary>
+        public double Lift;
+        public bool Flip;
+        /// <summary>Stands on the seabed (Club Arpita, with the land and water).</summary>
+        public bool Underwater;
+        public double WidthPt => Kind.W * Kind.Scale;
+        public double HeightPt => Kind.H * Kind.Scale;
         /// <summary>Room it needs along the taskbar, including its residents' spots (swimmers float beside the club).</summary>
         public double FootprintPt
         {
             get
             {
+                if (Kind.Kind == "cottage") return Kind.W * Kind.Scale + 2 * 34;   // room for the birdhouse either side
                 int reach = 0;
                 foreach (int s in Kind.Slots) reach = Math.Max(reach, Math.Abs(s));
-                return Math.Max(Kind.W, 2 * reach + 44) * HomeKinds.Scale;
+                return Math.Max(Kind.W, 2 * reach + 44) * Kind.Scale;
             }
         }
 
         /// <summary>Where an animal sits at this home: x and the height it rests at (above the taskbar).</summary>
-        public double SlotX(int i) => X + Kind.Slots[((i % Kind.Slots.Length) + Kind.Slots.Length) % Kind.Slots.Length] * HomeKinds.Scale;
-        public double PerchPt => Kind.PerchY * HomeKinds.Scale;
+        public double SlotX(int i) => X + (Flip ? -1 : 1) * Kind.Slots[((i % Kind.Slots.Length) + Kind.Slots.Length) % Kind.Slots.Length] * Kind.Scale;
+        public double PerchPt => Kind.PerchY * Kind.Scale + Lift;
     }
 
     public sealed class HomeKind
@@ -229,11 +266,13 @@ namespace ArpitaCore
         public string[] Members;
         /// <summary>What they do there: by day and when they sleep there.</summary>
         public string[] DayClips, NightClips;
+        /// <summary>Points per art pixel: the animals' homes match the animals, the cottage matches Arpita herself.</summary>
+        public double Scale = HomeKinds.Scale;
     }
 
     public static class HomeKinds
     {
-        public const double Scale = 2;
+        public const double Scale = 1.5;
 
         public static readonly List<HomeKind> All = new List<HomeKind>
         {
@@ -241,7 +280,7 @@ namespace ArpitaCore
                 DayClips = new[] { "lie", "sit" }, NightClips = new[] { "sleep", "lie" } },
             new HomeKind { Kind = "cat_tree", Name = "Cat tree", W = 34, H = 60, PerchY = 52, Slots = new[] { 3 }, Members = new[] { "mochi" },
                 DayClips = new[] { "loaf", "sit" }, NightClips = new[] { "sleep", "loaf" } },
-            new HomeKind { Kind = "club", Name = "Club Arpita", W = 70, H = 50, PerchY = 0, Slots = new[] { -34, 34, -12, 14 }, Members = new[] { "bubbles", "clover", "gilly", "pudding" },
+            new HomeKind { Kind = "club", Name = "Club Arpita", Scale = 2, W = 70, H = 50, PerchY = 0, Slots = new[] { -34, 34, -12, 14 }, Members = new[] { "bubbles", "clover", "gilly", "pudding" },
                 DayClips = new[] { "float", "happy", "idle" }, NightClips = new[] { "sleep", "rest", "float" } },
             new HomeKind { Kind = "hot_spring", Name = "Hot spring", W = 56, H = 16, PerchY = 0, Slots = new[] { 0 }, Members = new[] { "tater" },
                 DayClips = new[] { "soak" }, NightClips = new[] { "soak" } },
@@ -256,6 +295,11 @@ namespace ArpitaCore
             new HomeKind { Kind = "hammock", Name = "Hammock", W = 66, H = 36, PerchY = 10, Slots = new[] { 0 }, Members = new[] { "olly" },
                 DayClips = new[] { "sit", "idle" }, NightClips = new[] { "sleep" } },
             new HomeKind { Kind = "nest", Name = "Nest", W = 32, H = 10, PerchY = 4, Slots = new[] { 0 }, Members = new[] { "quacky" },
+                DayClips = new[] { "sit", "idle" }, NightClips = new[] { "sleep" } },
+            // Arpita's own house, and the birdhouse on its wall (with the land and water only).
+            new HomeKind { Kind = "cottage", Name = "Arpita's cottage", Scale = 2, W = 132, H = 104, PerchY = 0, Slots = new[] { 0 }, Members = new string[0],
+                DayClips = new[] { "idle" }, NightClips = new[] { "sleep" } },
+            new HomeKind { Kind = "birdhouse", Name = "Birdhouse", W = 30, H = 34, PerchY = 8, Slots = new[] { 4 }, Members = new string[0],
                 DayClips = new[] { "sit", "idle" }, NightClips = new[] { "sleep" } },
         };
 

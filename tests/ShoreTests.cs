@@ -1,0 +1,240 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using ArpitaCore;
+using OllyCore;
+using World = ArpitaCore.World;
+
+namespace ArpitaTests
+{
+    /// <summary>The land and water on the desktop: land behind, water in front, flood to go underwater; and the dogs.</summary>
+    public static class ShoreTests
+    {
+        private static readonly string[] DogClips = { "idle", "walk", "run", "carry_run", "sit", "lie", "sleep", "bark", "wag", "pet_up", "pet_fwd", "bow", "belly", "scratch", "squat" };
+
+        private static SpriteSet Fake(IEnumerable<string> clips)
+        {
+            var set = new SpriteSet { GroundRow = 48, AnchorX = 29.5 };
+            foreach (string c in clips.Distinct())
+            {
+                var px = new uint[60 * 50];
+                for (int y = 26; y < 49; y++) for (int x = 12; x < 48; x++) px[y * 60 + x] = 0xFFF4F1EA;
+                set.Add(c, new Clip(new[] { new Frame(60, 50, px), new Frame(60, 50, (uint[])px.Clone()) }, 0.15));
+            }
+            return set;
+        }
+
+        internal sealed class Sim
+        {
+            public readonly World World = new World { DayNightOn = true };
+            public readonly Director Director = new Director();
+            public readonly Shore Shore = new Shore();
+            public readonly List<DesktopPet> Pets = new List<DesktopPet>();
+            public Vec Cursor = new Vec(683, 600);
+            public double T;
+
+            public Sim(params string[] ids)
+            {
+                Shore.Resize(1366, 768, 48);
+                double x = 250;
+                foreach (string id in ids)
+                {
+                    PetInfo info = Roster.Find(id);
+                    CompanionSpec spec = Registry.Find(id);
+                    DesktopPet p = id == "zorro" || id == "bruno" ? new DogPet(info, Fake(DogClips), () => 1, x, null)
+                        : spec?.Graph != null ? new GraphPet(info, Fake(spec.Animations.Keys.Concat(new[] { "idle" })), () => 1, x, spec)
+                        : (DesktopPet)new StandInPet(info, id == "olly" ? Art.Olly() : id == "quacky" ? Art.Quacky() : id == Arpita.Id ? Fake(new[] { "idle", "walk", "run", "pet", "carry", "love", "laugh", "swim", "ride" }) : Fake(DogClips), () => 1, x);
+                    Pets.Add(p);
+                    x += 190;
+                }
+                Run(2);
+            }
+            public T Get<T>(string id) where T : DesktopPet => (T)Pets.First(p => p.Info.Id == id);
+            public PetContext Ctx() => new PetContext { Screen = new RectD(0, 0, 1366, 768), FloorY = Shore.LandY, Cursor = Cursor, Now = T, Pets = Pets, World = World, Shore = Shore };
+            public void Run(double secs, Action each = null)
+            {
+                const double dt = 1.0 / 30;
+                for (double end = T + secs; T < end;)
+                {
+                    Shore.Update(dt, Ctx(), Pets);
+                    var c = Ctx();
+                    Director.Update(dt, c, Pets);
+                    foreach (DesktopPet p in Pets.ToArray()) p.Tick(dt, c);
+                    T += dt;
+                    each?.Invoke();
+                }
+            }
+        }
+
+        /// <summary>Nobody is ever somewhere they shouldn't be.</summary>
+        private static void CheckRules(Sim s)
+        {
+            foreach (DesktopPet p in s.Pets)
+            {
+                string id = p.Info.Id, at = id + " (" + p.CurrentClip + ", errand " + p.Errand?.Kind + ", flood " + s.Shore.Flood.ToString("F2") + ", y " + p.Pos.Y.ToString("F0") + ")";
+                bool wet = Shore.InWater(p);
+                Habitat h = Shore.Of(id);
+                if (h == Habitat.Land && !(p.Errand is Ride)) Assert.True(!wet, at + " is a land animal in the water");
+                if (h == Habitat.Swimmer && !(p.Errand is Ride)) Assert.True(wet, at + " left the water");
+                if (!wet && !(p.Errand is Ride) && p.Activity != PetActivity.Arriving)
+                {
+                    Assert.True(p.Pos.Y >= s.Shore.LandY - 7, at + " is below the land " + s.Shore.LandY);
+                    Assert.True(!new[] { "swim", "float", "surface", "splash" }.Contains(p.CurrentClip), at + " swims on land");
+                }
+                if (wet && p.Errand is Swim sw && sw.Submerged) Assert.True(!new[] { "walk", "run", "waddle", "scoot", "scurry", "slither" }.Contains(p.CurrentClip), at + " walks in the water");
+                Assert.True(p.Pos.X > -5 && p.Pos.X < 1371, at + " left the screen");
+                Assert.True(p.Pos.Y > s.Shore.Bottom, at + " is under the seabed");
+            }
+        }
+
+        [Test]
+        public static void TheLandIsBehindTheWaterAndTheWaterIsByTheTaskbar()
+        {
+            var s = new Shore(); s.Resize(1366, 768, 48);
+            Assert.True(s.SurfaceY > s.Bottom && s.SurfaceY < s.Bottom + 80, "the water is a strip just above the taskbar");
+            Assert.True(s.LandY > s.SurfaceY + Shore.WaterTop, "the land is behind (above) the water");
+            s.Resize(1366, 768, 0);
+            Assert.True(s.SurfaceY >= 80, "there's still water when the taskbar hides itself");
+        }
+
+        [Test]
+        public static void EveryoneStaysWhereTheyBelongThroughFloodsAndBack()
+        {
+            string[] all = Roster.All.Select(p => p.Id).Where(i => i != "atlas").ToArray();
+            for (int i = 0; i < all.Length; i += 4)
+            {
+                var s = new Sim(all.Skip(i).Take(4).ToArray());
+                s.Run(120, () => CheckRules(s));
+                s.Shore.SetUnderwater(true);
+                s.Run(20, () => CheckRules(s));
+                Assert.Near(1, s.Shore.Flood, 0.001);
+                foreach (DesktopPet p in s.Pets)
+                    if (Shore.Of(p.Info.Id) == Habitat.Diver || Shore.Of(p.Info.Id) == Habitat.Swimmer)
+                        Assert.True(p.Errand is Swim sw && sw.Depth < -60, p.Info.Id + " comes along underwater");
+                s.Shore.SetUnderwater(false);
+                s.Run(60, () => CheckRules(s));
+                for (int n = 0; n < 12; n++) { s.Shore.SetUnderwater(!s.Shore.Underwater); s.Run(Rng.Range(0.2, 3), () => CheckRules(s)); }
+            }
+        }
+
+        [Test]
+        public static void PebbleSproutPuddingQuackyAndTaterGoForSwimsAndComeBack()
+        {
+            var s = new Sim("pebble", "sprout", "pudding", "quacky", "tater");
+            var swam = new HashSet<string>(); var back = new HashSet<string>();
+            s.Run(400, () => { foreach (DesktopPet p in s.Pets) if (p.Errand is Swim w && w.Submerged) swam.Add(p.Info.Id); else if (swam.Contains(p.Info.Id) && p.Errand == null) back.Add(p.Info.Id); });
+            Assert.Equal(5, swam.Count, string.Join(",", swam)); Assert.Equal(5, back.Count, string.Join(",", back));
+        }
+
+        [Test]
+        public static void HomesStandOnTheLandClubArpitaIsOnTheSeabedAndTheBirdhouseHangsOnHerWall()
+        {
+            var s = new Sim("zorro", "quacky", "bubbles", "olly");
+            Home house = s.World.Cottage, bird = s.World.Homes.Find(h => h.Kind.Kind == "birdhouse"), club = s.World.Homes.Find(h => h.Kind.Kind == "club");
+            Assert.True(house != null && bird != null && club != null, "house, birdhouse and club");
+            Assert.True(club.Underwater && !house.Underwater);
+            Assert.True(bird.X > house.X && bird.Lift > 0 && !bird.Flip, "on the right wall");
+            s.World.BirdhouseSide = "left"; s.Run(0.1);
+            Assert.True(bird.X < house.X && bird.Flip, "moved to the left wall");
+            DesktopPet quacky = s.Get<DesktopPet>("quacky");
+            quacky.EndErrand();
+            quacky.Give(Director.HomeVisit(quacky, s.Ctx(), true));
+            s.Run(25);
+            Assert.Near(bird.SlotX(0), quacky.Pos.X, 4, "Quacky sleeps in the birdhouse");
+            Assert.Near(s.Shore.LandY + Shore.CottageLane + bird.PerchPt, quacky.Pos.Y, 4);
+            s.World.BirdhouseSide = "off"; s.Run(0.1);
+            Assert.True(!s.World.Homes.Exists(h => h.Kind.Kind == "birdhouse"));
+            Assert.Equal("nest", s.World.KindFor("quacky"), "back to his nest");
+        }
+
+        [Test]
+        public static void APartyCallsEveryoneOutOfTheWaterFirst()
+        {
+            var s = new Sim("pebble", "zorro", "bubbles");
+            s.Shore.SetUnderwater(true); s.Run(6);
+            s.Shore.SetUnderwater(false); s.Shore.EveryoneOut = true; s.World.PartyRequested = true;
+            bool together = false;
+            s.Run(40, () => together |= s.Pets.All(p => p.Errand is Parade));
+            Assert.True(together, "everyone's marching: " + string.Join(", ", s.Pets.Select(p => p.Info.Id + " " + p.Errand?.Kind)));
+        }
+
+        // ---------- the dogs ----------
+
+        [Test]
+        public static void PettingBellyRubsAndScratches()
+        {
+            var s = new Sim("zorro", "bruno");
+            DogPet z = s.Get<DogPet>("zorro"), b = s.Get<DogPet>("bruno");
+            z.Idle(); z.Pet();
+            Assert.Equal(DogMode.Petted, z.Mode);
+            s.Run(0.5); Assert.True(s.World.Effects.Exists(e => e.Kind == "heart"), "hearts");
+            z.BellyRub(); Assert.Equal("belly", z.CurrentClip);
+            b.Idle(); b.BellyRub(); Assert.Equal("scratch", b.CurrentClip);
+        }
+
+        [Test]
+        public static void PickingUpDroppingInBedAndLettingOut()
+        {
+            var s = new Sim("bruno");
+            DogPet b = s.Get<DogPet>("bruno");
+            b.Idle();
+            s.Cursor = new Vec(b.Pos.X, b.Pos.Y + 20);
+            b.PickUp(s.Cursor);
+            s.Cursor = new Vec(700, 500); s.Run(0.2);
+            Assert.Near(700, b.Pos.X, 30); Assert.True(b.Pos.Y > 420, "up in the air");
+            b.LetGo(); s.Run(2);
+            Assert.Near(s.Shore.LandY + b.Lane, b.Pos.Y, 2, "back on the land");
+            b.PutInBed(); s.Run(6);
+            Home bed = s.World.HomeOf("bruno");
+            Assert.Near(bed.SlotX(1), b.Pos.X, 2); Assert.Equal("sleep", b.CurrentClip);
+            s.Run(60); Assert.Equal(DogMode.Bed, b.Mode, "stays there");
+            b.LetOut(); Assert.True(!b.InBed);
+        }
+
+        [Test]
+        public static void TheyFetchTheBallAndBringItBack()
+        {
+            var s = new Sim("zorro");
+            DogPet z = s.Get<DogPet>("zorro");
+            bool carried = false, presented = false;
+            for (int i = 0; i < 4 && !presented; i++)
+            {
+                z.Idle();
+                s.World.Pack.Throw("ball", new Vec(300, 500));
+                s.Run(20, () => { carried |= z.Carrying != null; presented |= carried && z.Mode == DogMode.Present; });
+            }
+            Assert.True(carried, "picked it up"); Assert.True(presented, "brought it back and sat down");
+        }
+
+        [Test]
+        public static void PlayFightsLeashAndPotty()
+        {
+            var s = new Sim("zorro", "bruno");
+            DogPet z = s.Get<DogPet>("zorro"), b = s.Get<DogPet>("bruno");
+            s.World.Pack.StartFight(z, b, 30); s.Run(1);
+            Assert.True(z.Hidden && b.Hidden, "in the cloud");
+            s.World.Pack.EndFight(); s.Run(3);
+            Assert.True(!z.Hidden && !b.Hidden && s.World.Pack.Fight == null);
+
+            z.Idle(); z.ToggleLeash(); Assert.True(z.Leashed);
+            for (int i = 0; i < 90; i++) { s.Cursor = new Vec(200 + i * 10, 400); s.Run(1.0 / 30); Assert.True(Math.Abs(s.Cursor.X - z.Pos.X) < z.LeashLength + 30, "the leash holds"); }
+            bool tugged = false;
+            s.Run(40, () => { if (s.World.Pack.Tug.HasValue) { tugged = true; s.Cursor = s.World.Pack.Tug.Value; } });
+            Assert.True(tugged, "he tugs the pointer along when she rests the mouse");
+            z.ToggleLeash(); Assert.True(!z.Leashed);
+
+            b.EndErrand(); b.Idle(); b.Potty(); s.Run(3);
+            Assert.True(s.World.Pack.Poops.Exists(p => p.Big), "a giant one");
+            s.World.Pack.ScoopAll(); Assert.Equal(0, s.World.Pack.Poops.Count);
+        }
+
+        [Test]
+        public static void PersonalitySlidersChangeThem()
+        {
+            PetInfo info = Roster.Find("zorro");
+            var d = new DogPet(info, Fake(DogClips), () => 1, 300, (k, def) => k == "trait.poop" ? "0" : def);
+            Assert.Near(0, d.Trait("poop"), 0.001); Assert.Near(0.92, d.Trait("energy"), 0.001, "his real personality");
+            Assert.Near(0.2, new DogPet(Roster.Find("bruno"), Fake(DogClips), () => 1, 300, null).Trait("energy"), 0.001);
+        }
+    }
+}

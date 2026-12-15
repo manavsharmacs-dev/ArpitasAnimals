@@ -502,6 +502,25 @@ namespace ArpitaApp
             homeKeys.Clear();
         }
 
+        public LayeredWindow HomeWin(Home h) => homeWins.TryGetValue(h, out LayeredWindow w) ? w : null;
+        public LayeredWindow Fx => fxShown ? fx : null;
+        public LayeredWindow Sky => skyKey != null ? sky : null;
+        /// <summary>She dragged the doggie bed by this many screen pixels / let go of it.</summary>
+        public Action<Home, double> BedDragged;
+        public Action<Home> BedDropped;
+
+        private LayeredWindow MakeHome(Home h)
+        {
+            bool bed = h.Kind.Kind == "dog_bed";
+            var win = new LayeredWindow(!bed) { Text = h.Kind.Name };
+            if (!bed) return win;
+            int last = 0; bool down = false;
+            win.MouseDown += (s, e) => { down = true; last = System.Windows.Forms.Cursor.Position.X; };
+            win.MouseMove += (s, e) => { if (!down) return; int x = System.Windows.Forms.Cursor.Position.X; BedDragged?.Invoke(h, x - last); last = x; };
+            win.MouseUp += (s, e) => { if (down) BedDropped?.Invoke(h); down = false; };
+            return win;
+        }
+
         public void Render(World w, PetContext ctx, Rectangle primary, double dpi, double now, double dt)
         {
             hidden = false;
@@ -590,22 +609,32 @@ namespace ArpitaApp
                 if (!w.Homes.Contains(h)) { homeWins[h].HideWindow(); homeWins[h].Dispose(); homeWins.Remove(h); homeKeys.Remove(h); }
             foreach (Home h in w.Homes)
             {
+                if (h.Underwater || ctx.Shore != null && ctx.Shore.Flood >= 0.97)
+                {
+                    if (homeKeys.Remove(h)) homeWins[h].HideWindow();      // the club is drawn with the sea; the rest are behind it
+                    continue;
+                }
                 if (!homeWins.TryGetValue(h, out LayeredWindow win))
                 {
-                    win = new LayeredWindow(true) { Text = h.Kind.Name };
+                    win = MakeHome(h);
                     win.SetOnTop(onTop());
                     homeWins[h] = win;
                 }
-                double k = HomeKinds.Scale * dpi;
-                int s = Math.Max(1, (int)Math.Round(k));
+                double s = Math.Max(1, h.Kind.Scale * dpi);
                 int cap = w.SnowDepth > 0.6 ? 3 : w.SnowDepth > 0.25 ? 2 : w.SnowDepth > 0.05 ? 1 : 0;
                 int blink = w.Christmas ? (int)(w.Now * 2) % 4 : 0;
                 int left = (int)Math.Round(primary.X + h.X * dpi - h.Kind.W * s / 2.0);
-                int top = (int)Math.Round(primary.Bottom - ctx.FloorY * dpi) - (h.Kind.H + 3) * s;
-                string key = cap + "|" + w.Christmas + blink + "|" + s + "|" + left + "," + top;
-                if (homeKeys.TryGetValue(h, out string old) && old == key) continue;
+                double ground = ctx.FloorY + h.Lift + (ctx.Shore == null ? 0 : h.Kind.Kind == "cottage" || h.Kind.Kind == "birdhouse" ? Shore.CottageLane : Shore.HomeLane);
+                int top = (int)Math.Round(primary.Bottom - ground * dpi) - (int)Math.Round((h.Kind.H + 3) * s);
+                string look = cap + "|" + w.Christmas + blink + "|" + s + h.Flip, key = look + "|" + left + "," + top;
+                if (homeKeys.TryGetValue(h, out string old))
+                {
+                    if (old == key) continue;
+                    if (old.StartsWith(look + "|")) { win.MoveTo(left, top); homeKeys[h] = key; continue; }
+                }
                 Frame f = Decorated(HomeArt(h.Kind.Kind), w.SnowDepth, w.Christmas, w.Now);
                 if (f == null) continue;
+                if (h.Flip) f = Pix.Mirror(f);
                 using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, s)) win.SetContent(b, left, top);
                 homeKeys[h] = key;
             }
@@ -633,10 +662,12 @@ namespace ArpitaApp
                 f[1] -= f[2] * dt;
                 f[0] += Math.Sin(now * 1.3 + f[4]) * 12 * dt;
                 // Lands on the taskbar, or on a roof (an open window above the spot).
-                if (f[1] <= ctx.FloorY + 2 || w.Sheltered(f[0]) && f[1] < bandTop - 6) flakes.RemoveAt(i);
+                if (f[1] <= ctx.FloorY + 2 + (ctx.Shore != null ? f[4] * 11 : 0) || w.Sheltered(f[0]) && f[1] < bandTop - 6) flakes.RemoveAt(i);
             }
 
-            bool any = flakes.Count > 0 || w.Effects.Count > 0 || w.Treats.Count > 0 || w.SnowDepth > 0.01;
+            bool settled = w.SnowDepth > 0.01 && ctx.Shore == null;      // on the land it settles on the grass instead
+            bool any = flakes.Count > 0 || w.Effects.Count > 0 || w.Treats.Count > 0 || settled;
+            if (ctx.Shore != null && ctx.Shore.Flood > 0.3) any = false;
             if (!any)
             {
                 if (fxShown) { fx.HideWindow(); fxShown = false; }
@@ -649,12 +680,25 @@ namespace ArpitaApp
             int W = primary.Width;
             int floorPx = (int)Math.Round(ctx.FloorY * dpi);
             int H = (int)Math.Round((bandTop - ctx.FloorY) * dpi) + 4 * s;
-            var cv = new Canvas(W, H);
+            // Only as big as it needs to be: a heart over Zorro is a small picture, a snow shower is a wide one.
+            int x0 = 0, drop = ctx.Shore == null ? 0 : (int)Math.Round((ctx.FloorY - ctx.Shore.SurfaceY + 10) * dpi);
+            int cut = 0;
+            if (!w.Snowing && flakes.Count == 0 && !settled)
+            {
+                double l = double.MaxValue, r = double.MinValue, t = ctx.FloorY;
+                foreach (Effect e in w.Effects) { l = Math.Min(l, e.X); r = Math.Max(r, e.X); t = Math.Max(t, e.Y); }
+                foreach (Treat e in w.Treats) { l = Math.Min(l, e.X); r = Math.Max(r, e.X); t = Math.Max(t, e.Y); }
+                x0 = Math.Max(0, (int)((l - 24) * dpi));
+                W = Math.Max(1, Math.Min(primary.Width, (int)((r + 24) * dpi)) - x0);
+                int tall = (int)Math.Round((t - ctx.FloorY + 40) * dpi) + 4 * s;
+                cut = Math.Max(0, H - tall); H = Math.Min(H, tall);
+            }
+            var cv = new Canvas(W, H + drop);
             int Y(double ptY) => H - 4 * s - (int)Math.Round((ptY - ctx.FloorY) * dpi);
-            int X(double ptX) => (int)Math.Round(ptX * dpi);
+            int X(double ptX) => (int)Math.Round(ptX * dpi) - x0;
 
             // settled snow along the taskbar (not under windows or the icons)
-            if (w.SnowDepth > 0.01)
+            if (settled)
             {
                 int depth = Math.Max(1, (int)Math.Round((1 + 3 * w.SnowDepth))) * s;
                 for (int x = 0; x < W; x += s)
@@ -682,6 +726,11 @@ namespace ArpitaApp
                 byte fade = (byte)Math.Max(0, Math.Min(255, 255 * (1 - Math.Max(0, e.Age - e.Life * 0.6) / (e.Life * 0.4))));
                 if (e.Kind == "heart") cv.Blit(Pix.Heart, X(e.X) - Pix.Heart.W * s / 2, Y(e.Y), s, fade);
                 else if (e.Kind == "water_heart") cv.Blit(Pix.WaterHeart, X(e.X) - Pix.WaterHeart.W * s / 2, Y(e.Y), s, fade);
+                else if (e.Kind == "dust" || e.Kind == "z" || e.Kind == "drop" || e.Kind == "puddle" || e.Kind == "sparkle")
+                {
+                    Frame f = SpriteLibrary.Prop(e.Kind);
+                    if (f != null) cv.Blit(f, X(e.X) - f.W * s / 2, Y(e.Y) - f.H * s / 2, s, e.Kind == "puddle" ? (byte)(fade * 0.85) : fade);
+                }
                 else if (e.Kind == "confetti")
                 {
                     uint c = Pix.ConfettiColors[e.Hue % Pix.ConfettiColors.Length];
@@ -694,7 +743,7 @@ namespace ArpitaApp
                 fx = new LayeredWindow(true) { Text = "Snow" };
                 fx.SetOnTop(onTop());
             }
-            using (Bitmap b = cv.ToBitmap()) fx.SetContent(b, primary.X, primary.Bottom - floorPx - H + 4 * s);
+            using (Bitmap b = cv.ToBitmap()) fx.SetContent(b, primary.X + x0, primary.Bottom - floorPx - H + 4 * s);
             fxShown = true;
         }
 

@@ -48,7 +48,7 @@ namespace ArpitaCore
         public string State => node.Name;
 
         public override bool Swims => aquatic && !amphibious;
-        public override double RestY(PetContext ctx) => Swims ? ctx.FloorY + 34 : ctx.FloorY;
+        public override double RestY(PetContext ctx) => !Swims ? base.RestY(ctx) : ctx.Shore != null ? ctx.Shore.FloatY(this) : ctx.FloorY + 34;
 
         protected override void Settle()
         {
@@ -85,6 +85,7 @@ namespace ArpitaCore
         {
             if (leaving || !graph.Nodes.ContainsKey(state)) return false;
             Enter(state);
+            asked = true;        // she pressed the button: let Bandit climb
             return true;
         }
 
@@ -128,6 +129,7 @@ namespace ArpitaCore
 
         private void Enter(string name, bool keepTarget = false, double secs = -1)
         {
+            asked = false;
             if (!graph.Nodes.TryGetValue(name, out GraphNode n)) n = graph.Nodes[graph.Start];
             bool wasClimbing = node != null && node.Move == "climb";
             node = n;
@@ -157,6 +159,7 @@ namespace ArpitaCore
             {
                 if (graph.Nodes.TryGetValue(kv.Key, out GraphNode target) && target.Requires != null
                     && Setting(target.Requires, "on") == "off") continue;
+                if (onShore && !Swims && target != null && NeedsMoreThanLand(target)) continue;
                 allowed.Add(kv);
             }
             if (allowed.Count != node.Next.Count)
@@ -190,8 +193,10 @@ namespace ArpitaCore
             ClipTime += dt;
             double half = WidthPt / 2;
             double minX = ctx.Screen.MinX + half, maxX = Math.Max(minX, ctx.Screen.MaxX - half);
+            onShore = ctx.Shore != null;
+            if (onShore && !Swims && !leaving && NeedsMoreThanLand(node) && !asked) Enter(graph.Start);
             bool inWater = aquatic && (!amphibious || IsAquaticMove(node.Move) || node.Clip == "splash");
-            double floorY = inWater ? ctx.FloorY + 34 : ctx.FloorY;
+            double floorY = Swims ? RestY(ctx) : inWater && !onShore ? ctx.FloorY + 34 : ctx.FloorY;
 
             double lift = 0;
             if (arriving)
@@ -279,11 +284,13 @@ namespace ArpitaCore
                     double span = 100 + 180 * Info.Stats[0] / 5.0;
                     targetX = MathUtil.Clamp(Pos.X + Rng.Range(-span, span), minX, maxX);
                 }
+                if (motionT <= 0) ctx.Shore?.Splash(Pos.X, 8);
                 motionT += dt;
-                double k = Math.Min(1, motionT / Math.Max(0.35, clipLen));
-                motionLift = 4 * k * (1 - k) * 28 + (node.Move == "flip" ? Math.Sin(k * Math.PI) * 4 : 0);
+                double k = Math.Min(1, motionT / Math.Max(0.35, onShore ? 1.0 : clipLen));
+                if (onShore) { ShowFrame(Math.Min(FrameCount - 1, (int)(k * FrameCount))); left = 1; }   // out of real water: higher and slower
+                motionLift = 4 * k * (1 - k) * (onShore ? 112 : 28) + (node.Move == "flip" ? Math.Sin(k * Math.PI) * 4 : 0);
                 Step(MathUtil.Clamp(targetX, minX, maxX), Info.RunSpeed * 0.55, dt);
-                if (k >= 1 || left <= 0) { targetX = double.NaN; Advance(); }
+                if (k >= 1 || left <= 0) { if (onShore) ctx.Shore.Splash(Pos.X, 10); targetX = double.NaN; Advance(); }
             }
             else if (node.Move == "ufo")
             {
@@ -401,6 +408,11 @@ namespace ArpitaCore
             foreach (string c in s.Controllers) if (c == wanted) return true;
             return false;
         }
+
+        // On the land and water (Shore) this engine only runs land animals on the land: whatever their
+        // graph does in the water, or up the edge of the screen, is skipped. Swim does the swimming.
+        private bool onShore, asked;
+        private static bool NeedsMoreThanLand(GraphNode n) => IsAquaticMove(n.Move) || n.Move == "climb" || n.Clip == "splash";
 
         private static bool IsAquaticMove(string move) =>
             move == "swim" || move == "leap" || move == "flip" || move == "dive" || move == "surface";

@@ -19,6 +19,10 @@ namespace ArpitaCore
         public IReadOnlyList<Surface> Perches = new Surface[0];
         /// <summary>Day/night, snow, homes, treats and parties (shared by everyone).</summary>
         public World World = new World();
+        /// <summary>The land and water on the desktop, or null when the animals live on the taskbar.</summary>
+        public Shore Shore;
+        /// <summary>FloorY already includes this animal's own spot on the land (see Shore.For).</summary>
+        public bool Laned;
     }
 
     public enum PetActivity { Arriving, Idle, Walking, Sitting, Sleeping, Chasing, Fleeing, Coming, Leaving, Flying, Studying }
@@ -50,6 +54,14 @@ namespace ArpitaCore
         public bool FacingRight = true;
         /// <summary>Set when the animal has finished leaving; the platform then removes it.</summary>
         public bool Done { get; protected set; }
+
+        /// <summary>On the land: how far back it stands from the front of the beach (points), and where it's heading.</summary>
+        public double Lane, LaneTarget;
+        internal bool HasLane;
+        /// <summary>Living on the land and water (not on the plain taskbar).</summary>
+        public bool InWorld { get; private set; }
+        /// <summary>Nose up (+) or down (-) while swimming, in radians.</summary>
+        public double Pitch;
 
         protected string ClipName = "idle";
         protected double ClipTime;
@@ -91,7 +103,7 @@ namespace ArpitaCore
         /// <summary>Starts an errand (ignored while arriving or leaving). Returns true if it started.</summary>
         public bool Give(Errand e)
         {
-            if (Done || OwnActivity == PetActivity.Leaving || OwnActivity == PetActivity.Arriving) return false;
+            if (Done || OwnActivity == PetActivity.Leaving || OwnActivity == PetActivity.Arriving || Busy) return false;
             Errand = e;
             e.Begin(this);
             return true;
@@ -102,13 +114,17 @@ namespace ArpitaCore
         {
             if (Errand == null) return;
             Errand = null;
+            Pitch = 0;
             Settle();
         }
 
         /// <summary>One step: the errand if there is one, else the animal's own behaviour.</summary>
         public void Tick(double dt, PetContext ctx)
         {
-            if (Errand != null && (Done || OwnActivity == PetActivity.Leaving)) Errand = null;
+            if (SpeechLine != null && (speechLeft -= dt) <= 0) SpeechLine = null;
+            InWorld = ctx.Shore != null;
+            if (ctx.Shore != null) ctx = ctx.Shore.For(this, ctx);
+            if (Errand != null && (Done || OwnActivity == PetActivity.Leaving)) { Errand = null; Pitch = 0; }
             if (Errand != null)
             {
                 ClipTime += dt;
@@ -122,7 +138,7 @@ namespace ArpitaCore
         protected virtual void Settle() { }
 
         /// <summary>Where its feet rest when standing still (swimmers float a bit higher, in their water).</summary>
-        public virtual double RestY(PetContext ctx) => ctx.FloorY;
+        public virtual double RestY(PetContext ctx) => ctx.Shore != null && !ctx.Laned ? ctx.FloorY + Lane : ctx.FloorY;
 
         /// <summary>Lives in the water (swims instead of walking).</summary>
         public virtual bool Swims => false;
@@ -136,6 +152,9 @@ namespace ArpitaCore
         }
 
         public bool HasClip(string c) => Sprites.Has(c);
+        public int FrameCount => Sprites.Get(ClipName).Frames.Length;
+        /// <summary>Holds one frame of the clip that's playing.</summary>
+        public void ShowFrame(int i) => ClipTime = (i + 0.5) * Sprites.Get(ClipName).SecondsPerFrame;
 
         /// <summary>Where a friend can sit on its back: height of the top of its body above its feet,
         /// near the middle of it (a turtle's shell, a floating cow's back), in points.</summary>
@@ -184,6 +203,25 @@ namespace ArpitaCore
             foreach (string c in clips) if (Sprites.Has(c)) return c;
             return "idle";
         }
+
+        /// <summary>Busy with her or with a friend (being carried, on the leash, fetching): gets no errands.</summary>
+        public virtual bool Busy => false;
+        /// <summary>Who it's chasing, if anyone.</summary>
+        public virtual DesktopPet ChaseTarget => null;
+
+        // ---------- Speech ----------
+        public string SpeechLine { get; private set; }
+        /// <summary>A little heading over the line ("Cat fact!"), if any.</summary>
+        public string SpeechHead { get; private set; }
+        public int SpeechCount { get; private set; }
+        private double speechLeft;
+        /// <summary>Says something in a little bubble over its head.</summary>
+        public void Say(string line, double seconds = 1.6, string head = null)
+        {
+            if (string.IsNullOrEmpty(line)) return;
+            SpeechLine = line; SpeechHead = head; speechLeft = seconds; SpeechCount++;
+        }
+        public void Hush() { SpeechLine = null; }
 
         // Commands from the control panel / clicks
         public abstract void CallTo(double x);
@@ -429,7 +467,7 @@ namespace ArpitaCore
             return false;
         }
 
-        public DesktopPet ChaseTarget => chaseTarget;
+        public override DesktopPet ChaseTarget => chaseTarget;
     }
 
     // ================= Scheduling =================

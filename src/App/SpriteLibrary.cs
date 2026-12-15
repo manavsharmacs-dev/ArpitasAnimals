@@ -39,6 +39,12 @@ namespace ArpitaApp
                     try { sets[spec.Id] = LoadDog(spec.Id, palettes); }
                     catch (Exception ex) { Log.Write("Couldn't load art for " + spec.Id + ": " + ex.Message); }
                 }
+            LoadArpita();
+            foreach (var kv in ExtraLooks())
+            {
+                if (!palettes.TryGetValue(kv.Key, out var mine)) palettes[kv.Key] = mine = new Dictionary<string, Dictionary<uint, uint>> { ["default"] = new Dictionary<uint, uint>() };
+                foreach (var look in Json.Obj(kv.Value)) mine[look.Key] = ColorMap(look.Value);
+            }
         }
 
         /// <summary>The registry (characters.json) is embedded in the exe. Load it before anything uses the roster.</summary>
@@ -47,6 +53,44 @@ namespace ArpitaApp
             if (Registry.All.Count > 0) return;
             Registry.Load(ReadText("characters.json"));
             Registry.AddToRoster();
+            Personality.Load(ReadText("Art.personality.json"));
+            Feeds.Load(ReadText("Art.feeds.json"));
+            Looks.Extra[Arpita.Id] = new List<string>(Arpita.Outfits);
+            foreach (var kv in ExtraLooks()) Looks.Extra[kv.Key] = new List<string>(Json.Obj(kv.Value).Keys);
+        }
+
+        /// <summary>Arpita's outfits are pictures of their own (the same her in each: tools/arpita_art.py), not colour swaps.</summary>
+        private void LoadArpita()
+        {
+            var meta = Json.Obj(Json.Parse(ReadText("Art.arpita.json")));
+            var looks = palettes[Arpita.Id] = new Dictionary<string, Dictionary<uint, uint>>();
+            foreach (var o in Json.Obj(Json.Get(meta, "outfits")))
+            {
+                SpriteSet set = LoadDog(Arpita.Id, null, Json.Str(o.Value) + "-");
+                set.Add("run", new Clip(set.Get("walk").Frames, 0.09));
+                looks[o.Key] = new Dictionary<uint, uint>();
+                skinned[Arpita.Id + "|" + o.Key] = set;
+                if (o.Key == "default") sets[Arpita.Id] = set;
+            }
+        }
+
+        // skins.json: the looks every animal has on top of the ones in its own json.
+        private static Dictionary<string, object> ExtraLooks() => Json.Obj(Json.Parse(ReadText("Art.skins.json")));
+
+        private static Dictionary<uint, uint> ColorMap(object o)
+        {
+            var map = new Dictionary<uint, uint>();
+            var m = Json.Obj(o);
+            if (m != null) foreach (var c in m) map[HexColor(c.Key)] = HexColor(Json.Str(c.Value));
+            return map;
+        }
+
+        /// <summary>Its picture wearing a particular look, whatever it has on now.</summary>
+        public void DrawPortraitAs(Graphics g, string id, string skin, RectangleF box, double time, int maxScale)
+        {
+            Func<string, string> now = SkinOf;
+            SkinOf = _ => skin;
+            try { DrawPortrait(g, id, box, time, maxScale); } finally { SkinOf = now; }
         }
 
         public SpriteSet Get(string id)
@@ -66,7 +110,7 @@ namespace ArpitaApp
 
         // ---------- Dogs and Atlas: PNG sheets embedded in the exe ----------
 
-        private static SpriteSet LoadDog(string name, Dictionary<string, Dictionary<string, Dictionary<uint, uint>>> palettes = null)
+        private static SpriteSet LoadDog(string name, Dictionary<string, Dictionary<string, Dictionary<uint, uint>>> palettes = null, string prefix = "")
         {
             var meta = Json.Obj(Json.Parse(ReadText("Art." + name + ".json")));
             var pals = Json.Obj(Json.Get(meta, "palettes"));
@@ -75,10 +119,7 @@ namespace ArpitaApp
                 var skins = new Dictionary<string, Dictionary<uint, uint>>();
                 foreach (var kv in pals)
                 {
-                    var map = new Dictionary<uint, uint>();
-                    var m = Json.Obj(kv.Value);
-                    if (m != null) foreach (var c in m) map[HexColor(c.Key)] = HexColor(Json.Str(c.Value));
-                    skins[kv.Key] = map;
+                    skins[kv.Key] = ColorMap(kv.Value);
                 }
                 palettes[name] = skins;
             }
@@ -94,7 +135,7 @@ namespace ArpitaApp
             {
                 var a = Json.Obj(Json.Get(anims, clip));
                 if (a == null) continue;
-                Frame strip = ReadPng("Art." + name + "." + clip + ".png");
+                Frame strip = ReadPng("Art." + name + "." + prefix + clip + ".png");
                 if (strip == null) continue;
                 int count = (int)(Json.Num(Json.Get(a, "frames")) ?? 1);
                 double spf = Json.Num(Json.Get(a, "seconds")) ?? 0.2;
@@ -128,6 +169,59 @@ namespace ArpitaApp
                 using (var bmp = new Bitmap(s)) return FromBitmap(bmp);
             }
             catch (FileNotFoundException) { return null; }
+        }
+
+        private static readonly Dictionary<string, Frame> props = new Dictionary<string, Frame>();
+        /// <summary>One of the dogs' things: ball, stick, toy, poop_big, cloud_0, z, dust...</summary>
+        public static Frame Prop(string name)
+        {
+            if (!props.TryGetValue(name, out Frame f)) props[name] = f = ReadPng("Art.dogprops." + name + ".png");
+            return f;
+        }
+
+        // Swimming animals tilt up and down: the frame turned about the middle of the body, with room around it.
+        public const int TurnPad = 12;
+        private const double TurnStep = 0.12;
+        private readonly Dictionary<Frame, Dictionary<int, Frame>> turned = new Dictionary<Frame, Dictionary<int, Frame>>();
+
+        /// <summary>Nose up (+) or down (-), in small steps. Returns the same frame (no padding) when it's level.</summary>
+        public Frame Turned(Frame f, double angle, int[] body)
+        {
+            int step = (int)Math.Round(angle / TurnStep);
+            if (step == 0) return f;
+            if (!turned.TryGetValue(f, out var byStep)) turned[f] = byStep = new Dictionary<int, Frame>();
+            if (byStep.TryGetValue(step, out Frame done)) return done;
+            int w = f.W + 2 * TurnPad, h = f.H + 2 * TurnPad;
+            var px = new uint[w * h];
+            double cx = body[0] + body[2] / 2.0, cy = body[1] + body[3] / 2.0, cos = Math.Cos(step * TurnStep), sin = Math.Sin(step * TurnStep);
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    double dx = x + 0.5 - TurnPad - cx, dy = y + 0.5 - TurnPad - cy;
+                    int sx = (int)Math.Floor(cx + dx * cos - dy * sin), sy = (int)Math.Floor(cy + dx * sin + dy * cos);
+                    if (sx >= 0 && sy >= 0 && sx < f.W && sy < f.H) px[y * w + x] = f.Px[sy * f.W + sx];
+                }
+            return byStep[step] = new Frame(w, h, px);
+        }
+
+        /// <summary>An animal's picture right now: dry and tilted if it's in the water, turned the way it faces, hat on at
+        /// Christmas. ax and ground: where its feet are in the picture (pixels from the left and from the top).</summary>
+        public Frame Pose(DesktopPet p, bool hats, out double ax, out double ground)
+        {
+            Frame f = p.CurrentFrame;
+            SpriteSet set = p.Sprites;
+            ax = set.Anchor(f, p.FacingRight);
+            ground = set.GroundRow + 1;
+            if (p.InWorld && Shore.InWater(p))
+            {
+                int[] body = Dry.Body(set, p.CurrentClip);
+                f = Dry.Of(f);
+                Frame t = Turned(f, p.Pitch, body);
+                if (!ReferenceEquals(t, f)) { f = t; ax += TurnPad; ground += TurnPad; }
+            }
+            f = Oriented(f, p.FacingRight);
+            if (hats) { f = Hats.On(f, p.FacingRight, p.Info.DesktopScale >= 2.2); ground += Hats.Pad; }
+            return f;
         }
 
         /// <summary>A home's art (doggie bed, cat tree, Club Arpita...), or null if missing.</summary>

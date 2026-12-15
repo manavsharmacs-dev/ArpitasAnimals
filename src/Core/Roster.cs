@@ -37,8 +37,11 @@ namespace ArpitaCore
 
     public static class Roster
     {
-        /// <summary>Slots on the character select screen (room for up to 15 animals).</summary>
-        public static int Slots => Math.Max(15, (All.Count + 4) / 5 * 5);   // grows a row at a time
+        /// <summary>Always at least this many open spots for animals still to come.</summary>
+        public const int OpenSlots = 4;
+        /// <summary>Slots on the character select screen: everyone, plus the open spots, in full rows.</summary>
+        public const int Columns = 6;
+        public static int Slots => (All.Count + OpenSlots + Columns - 1) / Columns * Columns;
 
         public static readonly string[] StatNames = { "Energy", "Cuddles", "Mischief", "Chatty", "Sleepy" };
 
@@ -50,21 +53,21 @@ namespace ArpitaCore
                 Id = "olly", Name = "Olly", Species = "Bornean Orangutan",
                 Bio = "Swings from his rope, steals your cursor, and has terrible aim with poop.",
                 Accent = 0xFFFFD4A8, Stats = new[] { 4, 3, 5, 4, 2 },
-                Tags = new[] { "primate" }, DesktopScale = 2, WalkSpeed = 36, RunSpeed = 120,
+                Tags = new[] { "primate" }, DesktopScale = 1.5, WalkSpeed = 36, RunSpeed = 120,
             },
             new PetInfo
             {
                 Id = "quacky", Name = "Quacky", Species = "Mallard Duck",
                 Bio = "Flies around, naps on your windows, and tells you how proud he is of you.",
                 Accent = 0xFFB6E6C8, Stats = new[] { 3, 4, 2, 5, 3 },
-                Tags = new[] { "bird" }, FleesFrom = new[] { "dog" }, DesktopScale = 4, WalkSpeed = 28, RunSpeed = 170,
+                Tags = new[] { "bird" }, FleesFrom = new[] { "dog" }, DesktopScale = 2.5, WalkSpeed = 28, RunSpeed = 170,
             },
             new PetInfo
             {
                 Id = "zorro", Name = "Zorro", Species = "Little White Pup",
                 Bio = "Zoomies! Steals Bruno's toys, starts play fights, and lives for belly rubs.",
                 Accent = 0xFFFFF2C8, Stats = new[] { 5, 4, 5, 3, 1 },
-                Tags = new[] { "dog" }, DesktopScale = 2, WalkSpeed = 55, RunSpeed = 210,
+                Tags = new[] { "dog" }, DesktopScale = 1.5, WalkSpeed = 55, RunSpeed = 210,
                 // Zorro chases everyone who walks or swims (they each get away in their own style).
                 Chases = new[] { "bird", "cat", "raccoon", "penguin", "frog", "capybara", "turtle", "snake", "seal", "primate", "dolphin", "cow", "axolotl" },
             },
@@ -73,7 +76,7 @@ namespace ArpitaCore
                 Id = "bruno", Name = "Bruno", Species = "Great Dane",
                 Bio = "Gentle giant. Sleeps a lot, drools more, and barks until you scratch him.",
                 Accent = 0xFFC4C6DA, Stats = new[] { 1, 5, 1, 2, 5 },
-                Tags = new[] { "dog" }, Chases = new[] { "bird" }, DesktopScale = 2.4, WalkSpeed = 30, RunSpeed = 120,
+                Tags = new[] { "dog" }, Chases = new[] { "bird" }, DesktopScale = 1.5, WalkSpeed = 30, RunSpeed = 120,
             },
             new PetInfo
             {
@@ -81,7 +84,7 @@ namespace ArpitaCore
                 Bio = "Calm, curious and well-read. Perches on your windows and always has a fun fact ready.",
                 Accent = 0xFFF6DFC2, Stats = new[] { 2, 3, 2, 5, 3 },
                 // "owl", not "bird": the dogs leave him alone (he's friends with everyone).
-                Tags = new[] { "owl", "flier" }, DesktopScale = 2.2, WalkSpeed = 26, RunSpeed = 240,
+                Tags = new[] { "owl", "flier" }, DesktopScale = 1.5, WalkSpeed = 26, RunSpeed = 240,
             },
         };
 

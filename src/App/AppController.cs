@@ -28,7 +28,7 @@ namespace ArpitaApp
         private readonly UiWindow mainWin, panelWin;
         private readonly Timer saveTimer = new Timer { Interval = 700 };
         private readonly Timer housekeeping = new Timer { Interval = 3000 };
-        private ToolStripMenuItem pauseItem;
+        private ToolStripMenuItem pauseItem, diveItem;
         private bool paused;
 
         public AppController(bool startup)
@@ -46,6 +46,9 @@ namespace ArpitaApp
             mainUi.PetAction = OnPetAction;
             mainUi.SettingsChanged = OnSettingsChanged;
 
+            mainUi.Dive = ToggleDive;
+            mainUi.IsUnderwater = () => engine != null && engine.Underwater;
+
             panelUi = new MainUi(model, art, Roster.All[0].Id);
             panelWin = new UiWindow(panelUi, "Animal controls", false, icon);
             panelWin.TopMost = true;
@@ -59,6 +62,7 @@ namespace ArpitaApp
             engine.OpenControls += id => ShowPanel(id, Cursor.Position);
             engine.PutAwayRequested += id => model.PutAway(id);
             engine.StateDirty += SaveSoon;
+            engine.ViewChanged += OnViewChanged;
 
             dock = new Dock(art, () => engine.Dpi);
             if (state.DockX.HasValue && state.DockY.HasValue) dock.SetPosition(new Point(state.DockX.Value, state.DockY.Value));
@@ -78,6 +82,9 @@ namespace ArpitaApp
                 try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }); }
                 catch (Exception ex) { Log.Write("Couldn't open postcard: " + ex.Message); }
             };
+
+            dock.Dive += ToggleDive;
+            engine.Buttons = () => dock.Window;
 
             // ---- Tray ----
             tray = new NotifyIcon { Icon = icon, Text = "Arpita's Animals", Visible = true, ContextMenuStrip = BuildTrayMenu() };
@@ -112,6 +119,7 @@ namespace ArpitaApp
 
         public void ShowMain(string selectPet)
         {
+            if (engine.Underwater) engine.ToggleUnderwater();      // the water would be in front of the window
             panelWin.Hide();
             mainUi.ShowSelect(selectPet);
             if (!mainWin.Visible) mainWin.CenterOn(Screen.FromPoint(Cursor.Position));
@@ -173,9 +181,28 @@ namespace ArpitaApp
             RefreshDock();
         }
 
+        private void ToggleDive()
+        {
+            treats.Hide();
+            // The water comes up over everything, so this window gets out of its way.
+            if (!engine.Underwater && mainWin.Visible) mainWin.Hide();
+            engine.ToggleUnderwater();
+        }
+
+        /// <summary>The view went under or came back up: turn the arrow round and keep the buttons above the water.</summary>
+        private void OnViewChanged()
+        {
+            if (dock == null) return;
+            dock.SetUnderwater(engine.Underwater);
+            if (diveItem != null) diveItem.Text = engine.Underwater ? "Back up to the land" : "Go underwater";
+            RefreshDock();
+            dock.ReassertZOrder();
+        }
+
         private void RefreshDock()
         {
-            dock.Update(state.Out, state.ShowDock && !paused && state.Out.Count > 0);
+            // Underwater the buttons always show, or there'd be no way back up.
+            dock.Update(state.Out, !paused && (engine.Underwater || state.ShowDock && state.Out.Count > 0));
         }
 
         private void SaveSoon()
@@ -192,9 +219,19 @@ namespace ArpitaApp
             m.Items.Add("Open Arpita's Animals", null, (s, e) => ShowMain(null));
             m.Items.Add("Bring everyone out", null, (s, e) =>
             {
+                if (engine.Underwater) engine.ToggleUnderwater();
                 if (model.BringEveryoneOut() == 0 && model.IsFull) tray.ShowBalloonTip(2500, "Arpita's Animals", SelectModel.FullMessage, ToolTipIcon.None);
             });
             m.Items.Add("Put everyone away", null, (s, e) => model.PutEveryoneAway());
+            m.Items.Add(new ToolStripSeparator());
+            diveItem = new ToolStripMenuItem("Go underwater", null, (s, e) => ToggleDive());
+            m.Items.Add(diveItem);
+            var decorate = new ToolStripMenuItem("Decorate the seabed");
+            foreach (string[] k in new[] { new[] { "Coral", "coral" }, new[] { "Seaweed", "kelp" }, new[] { "Sea grass", "grass" }, new[] { "Shell", "shell" } })
+                decorate.DropDownItems.Add(k[0] + " (then click the sand)", null, (s, e) => { if (mainWin.Visible) mainWin.Hide(); engine.Decorate(k[1]); });
+            decorate.DropDownItems.Add("Clear them all", null, (s, e) => engine.ClearDecorations());
+            m.Items.Add(decorate);
+            m.Items.Add(new ToolStripSeparator());
             pauseItem = new ToolStripMenuItem("Hide animals for now", null, (s, e) => SetPaused(!paused));
             m.Items.Add(pauseItem);
             m.Items.Add(new ToolStripSeparator());

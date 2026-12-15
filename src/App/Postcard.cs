@@ -17,7 +17,7 @@ namespace ArpitaApp
     /// </summary>
     internal static class Postcard
     {
-        public static Bitmap Render(World w, IReadOnlyList<DesktopPet> pets, SpriteLibrary art, RectD screen, double floorY, DateTime when)
+        public static Bitmap Render(World w, IReadOnlyList<DesktopPet> pets, SpriteLibrary art, RectD screen, double floorY, DateTime when, Shore shore = null, List<Dictionary<string, object>> decorations = null)
         {
             const int band = 330, caption = 64, border = 14;
             int width = (int)Math.Min(1600, Math.Max(600, screen.MaxX - screen.MinX));
@@ -42,8 +42,10 @@ namespace ArpitaApp
                 g.PixelOffsetMode = PixelOffsetMode.Half;
                 g.SmoothingMode = SmoothingMode.None;
 
-                // ground line: the taskbar becomes a snowy or grassy strip
                 int groundY = scene.Bottom - 26;
+                if (shore != null) floorY = shore.Bottom - 26;      // the picture starts at the bottom of the water
+                if (shore == null)
+                // ground line: the taskbar becomes a snowy or grassy strip
                 using (var ground = new SolidBrush(w.SnowDepth > 0.05 ? Color.FromArgb(240, 246, 255) : Color.FromArgb(118, 182, 96)))
                     g.FillRectangle(ground, scene.X, groundY, scene.Width, 26);
 
@@ -65,12 +67,24 @@ namespace ArpitaApp
                         for (int i = 0; i < 40; i++) g.FillRectangle(star, scene.X + rnd.Next(scene.Width), scene.Y + rnd.Next(band - 80), 2, 2);
                 }
 
+                if (shore != null)
+                {
+                    // The land and water, exactly as it looks on her desktop.
+                    var world = new ShoreArt { Decorations = decorations ?? new List<Dictionary<string, object>>() };
+                    using (var view = new Bitmap((int)shore.Width, band, PixelFormat.Format32bppArgb))
+                    {
+                        using (Graphics vg = Graphics.FromImage(view)) world.Paint(vg, shore, w, pets, art, shore.Bottom, band);
+                        g.DrawImage(view, scene);
+                    }
+                }
+                else
+                {
                 // homes
                 foreach (Home h in w.Homes)
                 {
                     Frame f = WorldView.Decorated(SpriteLibrary.LoadHome(h.Kind.Kind), w.SnowDepth, w.Christmas, w.Now);
                     if (f == null) continue;
-                    double k = HomeKinds.Scale * sx;
+                    double k = h.Kind.Scale * sx;
                     using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, k))
                         g.DrawImage(b, X(h.X) - b.Width / 2f, Y(floorY) - b.Height);
                 }
@@ -81,11 +95,13 @@ namespace ArpitaApp
                     if (p.Done) continue;
                     Frame f = art.Oriented(p.CurrentFrame, p.FacingRight);
                     int pad = 0;
-                    if (w.Christmas) { f = Hats.On(f, p.FacingRight, p.Info.DesktopScale >= 3); pad = Hats.Pad; }
+                    if (w.Christmas) { f = Hats.On(f, p.FacingRight, p.Info.DesktopScale >= 2.2); pad = Hats.Pad; }
                     double k = p.Scale * sx;
                     float left = X(p.Pos.X) - (float)(p.Sprites.Anchor(p.CurrentFrame, p.FacingRight) * k);
                     float top = Y(p.Pos.Y) - (float)((p.Sprites.GroundRow + 1 + pad) * k);
                     using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, k)) g.DrawImage(b, left, top);
+                }
+
                 }
 
                 // falling snow, hearts, treats

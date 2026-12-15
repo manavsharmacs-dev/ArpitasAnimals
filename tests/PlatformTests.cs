@@ -78,11 +78,11 @@ namespace ArpitaTests
         [Test]
         public static void RosterHasAllAnimalsAndGrowsToFitThem()
         {
-            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover", string.Join(",", Roster.All.Select(p => p.Id)));
+            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover,arpita", string.Join(",", Roster.All.Select(p => p.Id)));
             var m = new SelectModel(new AppState());
             PetInfo[] slots = m.Slots();
-            Assert.Equal(20, slots.Length);                       // a 4th row appears once there are 16
-            Assert.Equal(16, slots.Count(p => p != null));
+            Assert.Equal(24, slots.Length);                       // always at least four free places
+            Assert.Equal(17, slots.Count(p => p != null));
             foreach (PetInfo p in Roster.All) Assert.Equal(5, p.Stats.Length, p.Id);
         }
 
@@ -94,7 +94,7 @@ namespace ArpitaTests
             m.Changed += () => changes++;
             m.ToggleFavorite("bruno");
             m.ToggleFavorite("quacky");
-            Assert.Equal("quacky,bruno,olly,zorro,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
+            Assert.Equal("quacky,bruno,olly,zorro,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover,arpita", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
             m.SetFavoritesOnly(true);
             Assert.Equal("quacky,bruno", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
             m.ToggleFavorite("bruno");   // un-heart
@@ -153,7 +153,7 @@ namespace ArpitaTests
         }
 
         [Test]
-        public static void EveryAnimalHasControlsAndOllysHangSpots()
+        public static void EveryAnimalHasControlsAndNothingIsComingSoon()
         {
             foreach (PetInfo p in Roster.All)
             {
@@ -162,7 +162,7 @@ namespace ArpitaTests
                 Assert.True(items.Any(i => i.Key == Panels.CallOver && i.NeedsOut), p.Id + " call");
                 Assert.True(items.Count >= 4, p.Id);
             }
-            Assert.True(Panels.For(Roster.Find("olly")).Any(i => i.Label.Contains("hang")));
+            Assert.True(Panels.For(Roster.Find("olly")).All(i => !i.ComingSoon));
         }
     }
 

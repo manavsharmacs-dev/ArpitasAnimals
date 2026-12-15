@@ -37,18 +37,7 @@ namespace ArpitaApp
                 model.SetFavoritesOnly(false);
                 select.OpenSettings();
                 Shot(select, 0.1, Path.Combine(dir, "04-settings.png"));
-                {
-                    // Ocean World with a mix: a paddler, a land-only cat, a diver or two, plus the swimmers who live there.
-                    var oceanState = new AppState { Selected = "zorro" };
-                    foreach (string id in new[] { "zorro", "mochi", "tater", "pebble", "sheldon" }) oceanState.Out.Add(id);
-                    var oceanUi = new MainUi(new SelectModel(oceanState), art);
-                    oceanUi.OpenOceanWorld();
-                    for (int i = 0; i < 30 * 22; i++) oceanUi.Tick(1.0 / 30);
-                    Shot(oceanUi, 0.0, Path.Combine(dir, "37-ocean-world.png"));
-                    oceanUi.OpenOceanWorld(underwater: true);
-                    for (int i = 0; i < 30 * 9; i++) oceanUi.Tick(1.0 / 30);
-                    Shot(oceanUi, 0.0, Path.Combine(dir, "38-ocean-world-underwater.png"));
-                }
+                IslandPreview(art, dir);
                 select.OpenPanel("olly");
                 Shot(select, 0.1, Path.Combine(dir, "05-olly-controls.png"));
 
@@ -64,6 +53,15 @@ namespace ArpitaApp
                 dockState.Out.Add("zorro");
                 var panel = new MainUi(new SelectModel(dockState), art, "olly");
                 Shot(panel, 0.1, Path.Combine(dir, "07-dock-panel-olly.png"));
+
+                Shot(new MainUi(new SelectModel(dockState), art, "zorro"), 0.1, Path.Combine(dir, "07b-zorro-controls.png"));
+                var zorroTraits = new MainUi(new SelectModel(dockState), art, "bruno") { ShowTraits = true };
+                Shot(zorroTraits, 0.1, Path.Combine(dir, "07c-bruno-personality.png"));
+                var zorroLooks = new MainUi(new SelectModel(dockState), art, "zorro") { ShowLooks = true };
+                Shot(zorroLooks, 0.1, Path.Combine(dir, "07d-zorro-looks.png"));
+                Shot(new MainUi(new SelectModel(dockState), art, "quacky"), 0.1, Path.Combine(dir, "07e-quacky-controls.png"));
+                Shot(new MainUi(new SelectModel(dockState), art, "arpita"), 0.1, Path.Combine(dir, "07f-arpita-controls.png"));
+                Shot(new MainUi(new SelectModel(new AppState { Selected = "arpita" }), art), 0.1, Path.Combine(dir, "07g-select-arpita.png"));
 
                 // The desktop: animals on the taskbar plus the dock
                 DesktopPreview(art, Path.Combine(dir, "08-desktop.png"));
@@ -178,6 +176,69 @@ namespace ArpitaApp
                     ui.Paint(g);
                 }
                 bmp.Save(path, ImageFormat.Png);
+            }
+        }
+
+        /// <summary>The land and water as it looks on her desktop: playing, flooding, underwater, and in the snow.</summary>
+        private static void IslandPreview(SpriteLibrary art, string dir)
+        {
+            var casts = new[]
+            {
+                new[] { "zorro", "bruno", "quacky", "bubbles", "pebble" },
+                new[] { "mochi", "tater", "clover", "sprout", "olly" },
+                new[] { "sheldon", "noodle", "bandit", "gilly", "pudding" },
+            };
+            for (int n = 0; n < casts.Length; n++)
+            {
+                var world = new ArpitaCore.World { DayNightOn = true, Clock = n == 2 ? ArpitaCore.World.HalfCycle + 100 : 300, Christmas = n == 1, BirdhouseSide = n == 1 ? "left" : "right" };
+                if (n == 1) world.SnowDepth = 0.9;
+                var shore = new Shore();
+                shore.Resize(1366, 768, 48);
+                var director = new Director();
+                var pets = new List<DesktopPet>();
+                double x = 420;
+                foreach (string id in casts[n])
+                {
+                    PetInfo info = Roster.Find(id);
+                    CompanionSpec spec = Registry.Find(id);
+                    pets.Add(id == "zorro" || id == "bruno" ? new DogPet(info, art.Get(id), () => 1.0, x, null)
+                        : spec?.Graph != null ? new GraphPet(info, art.Get(id), () => 1.0, x, spec) : (DesktopPet)new StandInPet(info, art.Get(id), () => 1.0, x));
+                    x += 190;
+                }
+                var painter = new ShoreArt();
+                double now = 0;
+                PetContext Ctx() => new PetContext { Screen = new RectD(0, 0, 1366, 768), FloorY = shore.LandY, Cursor = new Vec(900, 420), Now = now, Pets = pets, World = world, Shore = shore };
+                void Run(double secs)
+                {
+                    for (double end = now + secs; now < end; now += 1.0 / 30)
+                    {
+                        shore.Update(1.0 / 30, Ctx(), pets);
+                        var c = Ctx();
+                        director.Update(1.0 / 30, c, pets);
+                        foreach (DesktopPet p in pets.ToArray()) p.Tick(1.0 / 30, c);
+                    }
+                }
+                void Snap(string name)
+                {
+                    using (var bmp = new Bitmap(1366, 768, PixelFormat.Format32bppArgb))
+                    {
+                        using (Graphics g = Graphics.FromImage(bmp))
+                        {
+                            using (var b = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, 1366, 768), Color.FromArgb(88, 80, 140), Color.FromArgb(190, 160, 200), 90f)) g.FillRectangle(b, 0, 0, 1366, 768);
+                            using (var b = new SolidBrush(Color.FromArgb(240, 240, 244))) g.FillRectangle(b, 360, 90, 640, 340);
+                            painter.Paint(g, shore, world, pets, art, 0, 768);
+                            using (var b = new SolidBrush(Color.FromArgb(235, 32, 32, 40))) g.FillRectangle(b, 0, 720, 1366, 48);
+                            using (Bitmap d = Dock.RenderDock(art, casts[n], 1.0, null, shore.Underwater)) g.DrawImage(d, 1366 - d.Width - 16, 720 - d.Height - 8);
+                        }
+                        bmp.Save(Path.Combine(dir, name), ImageFormat.Png);
+                    }
+                }
+                Run(n == 0 ? 22 : 34);
+                if (n == 0) { world.Pack.Throw("ball", new Vec(1000, 420)); Run(1.2); }
+                Snap((37 + n * 3) + "-island-" + n + ".png");
+                shore.SetUnderwater(true);
+                Run(1.0); Snap((38 + n * 3) + "-flooding-" + n + ".png");
+                Run(9); Snap((39 + n * 3) + "-underwater-" + n + ".png");
             }
         }
 
