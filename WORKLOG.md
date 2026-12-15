@@ -266,3 +266,11 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - It also happens on the island: rain, real snow, clouds over the sun, Sprout's forecast. The sky now follows the real time (sunrise and sunset from the weather); "20 minutes" each is still a setting. Animals get sleepy 10 pm to 6 am.
 - Fixed: Pudding sometimes went "home" to the club while on land; a Mac update could leave the old version running.
 - Checked: 108 Windows tests, the real exe under Wine, Mac `--worldtest` (now includes the club and the weather).
+
+## Chat with everyone, through DeepSeek (2026-12-15, Claude)
+- **A chat window** in both apps (Windows: the speech bubble in the bar, "Chat" in the title bar and panels, right-click, tray; Mac: purple bubble in the bar, the paw menu, right-click, the picker). She picks anyone down the side and asks anything. Stage on top: they idle, think, talk; hearts when she says something sweet.
+- **The key is hers to add.** She pastes it in the chat, it's checked with DeepSeek (`/user/balance`, free) and kept encrypted: Windows DPAPI (`KeyVault.cs`, `chat.key`), Mac Keychain (`Chat.swift`). It's never in state.json, the log or this repo. **Never commit a key.**
+- Personalities, first lines, starter questions, the instructions, and the model name are in `src/App/Art/chat.json` (both apps). Model `deepseek-flash` with thinking off; `deepseek-chat` stopped working in July 2026 (OllyCore's old `ChatEngine` still names it, but nothing uses it).
+- Engine: `src/Core/PetChat.cs` / `mac/Sources/Chat.swift` (streaming, stop, lookups: Windows has Olly's six tools, Mac has weather and Wikipedia). Screens: `ChatUi.cs` + `ChatWindow.cs` / `ChatView.swift`. Chats aren't saved.
+- Checked: 112 Windows tests; the real exe under Wine and the Mac app (`--chattest <server> <folder>`) against a stand-in server. Not yet tried with a real key.
+- Not included in this push: the unfinished **Manny** character in `mac/` (his files are in the folder, uncommitted). The chat already has a voice for `manny`.

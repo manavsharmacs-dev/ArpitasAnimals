@@ -143,6 +143,8 @@ final class OceanWorldModel: ObservableObject {
     let sky = CALayer(), snowfall = Snowfall(), rainfall = Snowfall()
     /// She clicked the signpost.
     var onSign: (() -> Void)?
+    /// The chat button.
+    var onChat: (() -> Void)?
     var landPicture = CALayer(), skyKey = "", snowLevel = 0, snowDepth = 0.0, treats: [Treat] = [], party: Party?
     var cursorNow = CGPoint.zero
     var pressed: Target?, pressPoint = CGPoint.zero, grabOffset = CGPoint.zero, dragging = false
@@ -751,7 +753,7 @@ final class OceanControlPanel: NSPanel {
         contentView = NSHostingView(rootView: OceanControlBar(world: world, stop: stop))
     }
 
-    static func frame(on screen: NSScreen) -> NSRect { NSRect(x: screen.visibleFrame.maxX - 196, y: screen.visibleFrame.minY + 18, width: 180, height: 44) }
+    static func frame(on screen: NSScreen) -> NSRect { NSRect(x: screen.visibleFrame.maxX - 240, y: screen.visibleFrame.minY + 18, width: 224, height: 44) }
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
@@ -764,6 +766,8 @@ private struct OceanControlBar: View {
 
     var body: some View {
         HStack(spacing: 8) {
+            Button { world.onChat?() } label: { Image(systemName: "bubble.left.fill").font(.system(size: 13, weight: .heavy)).frame(width: 16, height: 22) }
+                .tint(.purple).help("Chat with your animals")
             Button { showTreats.toggle() } label: { Image(systemName: "carrot.fill").font(.system(size: 13, weight: .heavy)).frame(width: 16, height: 22) }
                 .tint(.orange).help("Drop a treat").disabled(world.underwater)
                 .popover(isPresented: $showTreats, arrowEdge: .top) {

@@ -75,6 +75,9 @@ namespace ArpitaApp
         public event Action<string> OpenAnimal;
         /// <summary>Right-click menu → Controls.</summary>
         public event Action<string> OpenControls;
+        /// <summary>Right-click menu → Chat.</summary>
+        public event Action<string> OpenChat;
+        public bool MoonUp => world.MoonUp;
         /// <summary>Right-click menu → Put away.</summary>
         public event Action<string> PutAwayRequested;
 
@@ -660,11 +663,12 @@ namespace ArpitaApp
                     }
                 };
                 if (!(pet is DogPet)) win.MouseDoubleClick += (s, e) => { if (e.Button == MouseButtons.Left) engine.OpenAnimal?.Invoke(pet.Info.Id); };
+                menu.Items.Add("Chat with " + pet.Info.Name + "…", null, (s, e) => engine.OpenChat?.Invoke(pet.Info.Id));
                 menu.Items.Add(pet.Info.Name + "'s controls…", null, (s, e) => engine.OpenControls?.Invoke(pet.Info.Id));
                 if (pet is AtlasPet)
                     menu.Items.Add("Tell me a fun fact", null, (s, e) => engine.PetAction(pet.Info.Id, Panels.Fact));
                 if (pet is DogPet dg) DogMenu(dg);
-                foreach (PanelItem it in Panels.For(pet.Info)) if (it.Kind == PanelItemKind.Action && (it.Key == Panels.Found || it.Key.StartsWith(Personality.TrickPrefix) || pet.Info.Id == Arpita.Id && it.Key != Panels.CallOver)) { string k = it.Key; menu.Items.Add(it.Label, null, (s, e) => engine.PetAction(pet.Info.Id, k)); }
+                foreach (PanelItem it in Panels.For(pet.Info)) if (it.Kind == PanelItemKind.Action && (it.Key == Panels.Found || it.Key.StartsWith(Personality.TrickPrefix) || pet.Info.Id == Arpita.Id && it.Key != Panels.CallOver && it.Key != Panels.Chat)) { string k = it.Key; menu.Items.Add(it.Label, null, (s, e) => engine.PetAction(pet.Info.Id, k)); }
                 List<string> looks = Looks.Of(pet.Info.Id);
                 if (looks.Count > 1)
                 {

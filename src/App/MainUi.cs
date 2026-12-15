@@ -194,6 +194,7 @@ namespace ArpitaApp
                         gg.DrawLine(p, r.Right - 12, r.Y + 12, r.X + 12, r.Bottom - 12);
                     }
                 });
+            TitleButton(g, "title.chat", new RectangleF(680, 14, 126, 38), () => PetAction?.Invoke(model.Selected.Id, Panels.Chat), (gg, r) => { Theme.Heart(gg, r.X + 18, r.Y + 13, 2.2f, true, Color.FromArgb(255, 150, 160), Color.FromArgb(255, 210, 214)); Theme.Text(gg, "Chat", Theme.F(16), Theme.CreamText, r.X + 44, r.Y + 8); });
             ui.Add("title.ocean", new RectangleF(820, 14, 190, 38), () => Dive?.Invoke());
             Theme.FillRound(g, new RectangleF(820, 14, 190, 38), 10, ui.IsHover("title.ocean") ? Color.FromArgb(214, 76, 92) : Theme.CrimsonLight);
             Theme.TextCentered(g, IsUnderwater() ? "Back to the land" : "Go underwater", Theme.F(16), Theme.CreamText, new RectangleF(820, 14, 190, 38));
@@ -804,9 +805,10 @@ namespace ArpitaApp
             Theme.FillRound(g, r, 12, bg);
             Theme.StrokeRound(g, r, 12, soon || blocked ? Theme.LockedLine : (hover ? Theme.Red : Theme.CrimsonLight), 2);
             Color text = soon || blocked ? Theme.LockedText : Theme.Ink;
-            Theme.Text(g, it.Label, Theme.F(16), text, r.X + 16, r.Y + (r.Height < 50 ? 5 : 7));
+            bool small = r.Height < 46;      // a full page: just the names
+            Theme.Text(g, it.Label, Theme.F(16), text, r.X + 16, small ? r.Y + r.Height / 2 - 11 : r.Y + (r.Height < 50 ? 5 : 7));
             string sub = soon ? "Coming soon" : blocked ? "Bring " + p.Name + " out first" : (it.Hint ?? "");
-            Theme.Text(g, sub, Theme.F(12.5f, false), soon || blocked ? Theme.LockedText : Theme.InkSoft, r.X + 16, r.Y + (r.Height < 50 ? 26 : 29));
+            if (!small) Theme.Text(g, sub, Theme.F(12.5f, false), soon || blocked ? Theme.LockedText : Theme.InkSoft, r.X + 16, r.Y + (r.Height < 50 ? 26 : 29));
             ui.Add(id, r, () =>
             {
                 if (soon) ShowToast(it.Label + " is coming in the next update!");

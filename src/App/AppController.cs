@@ -31,6 +31,7 @@ namespace ArpitaApp
         private readonly Timer housekeeping = new Timer { Interval = 3000 };
         private ToolStripMenuItem pauseItem, diveItem;
         private bool paused;
+        private ChatWindow chat;
 
         public AppController(bool startup)
         {
@@ -62,6 +63,7 @@ namespace ArpitaApp
             engine = new Engine(state, art);
             engine.OpenAnimal += id => ShowMain(id);
             engine.OpenControls += id => ShowPanel(id, Cursor.Position);
+            engine.OpenChat += ShowChat;
             engine.PutAwayRequested += id => model.PutAway(id);
             engine.StateDirty += SaveSoon;
             engine.ViewChanged += OnViewChanged;
@@ -86,6 +88,7 @@ namespace ArpitaApp
             };
 
             dock.Dive += ToggleDive;
+            dock.Chat += () => ShowChat(null);
             engine.Buttons = () => dock.Window;
 
             // ---- Tray ----
@@ -128,6 +131,17 @@ namespace ArpitaApp
             mainWin.ShowWindow();
         }
 
+        /// <summary>The chat window, with this one (or whoever she talked to last).</summary>
+        private string lastChat;
+        private void ShowChat(string id)
+        {
+            if (engine.Underwater) engine.ToggleUnderwater();
+            treats.Hide(); panelWin.Hide();
+            if (chat == null) chat = new ChatWindow(new PetChat(), art, icon, () => engine.MoonUp);
+            lastChat = id ?? lastChat ?? (state.Out.Count > 0 ? state.Out[0] : model.Selected.Id);
+            chat.TalkTo(lastChat);
+        }
+
         private void ShowPanel(string id, Point near)
         {
             // If the main window is open, use its built-in panel instead of a second window.
@@ -147,6 +161,7 @@ namespace ArpitaApp
         private void OnPetAction(string id, string key)
         {
             if (key == "open-main") { ShowMain(id); return; }
+            if (key == Panels.Chat) { ShowChat(id); return; }
             engine.PetAction(id, key);
         }
 
@@ -239,6 +254,7 @@ namespace ArpitaApp
         {
             var m = new ContextMenuStrip();
             m.Items.Add("Open Arpita's Animals", null, (s, e) => ShowMain(null));
+            m.Items.Add("Chat…", null, (s, e) => ShowChat(null));
             m.Items.Add("Bring everyone out", null, (s, e) =>
             {
                 if (engine.Underwater) engine.ToggleUnderwater();

@@ -15,9 +15,9 @@ namespace ArpitaApp
     internal sealed class Dock : IDisposable
     {
         private const float Item = 48, Gap = 8, Pad = 10, Label = 30;
-        /// <summary>Buttons before the animals: house, treats, party, postcard.</summary>
-        public const int Tools = 5;
-        private static readonly string[] ToolNames = { "Arpita's Animals", "Treats", "Party!", "Postcard", "Go underwater" };
+        /// <summary>Buttons before the animals: house, treats, party, postcard, underwater, chat.</summary>
+        public const int Tools = 6;
+        private static readonly string[] ToolNames = { "Arpita's Animals", "Treats", "Party!", "Postcard", "Go underwater", "Chat" };
 
         private readonly SpriteLibrary art;
         private readonly LayeredWindow win = new LayeredWindow(false);
@@ -36,6 +36,7 @@ namespace ArpitaApp
         public event Action<Rectangle> Treats;
         public event Action Party;
         public event Action Postcard;
+        public event Action Chat;
         /// <summary>The go-down / come-up button.</summary>
         public event Action Dive;
         private bool under;
@@ -107,7 +108,7 @@ namespace ArpitaApp
         /// <summary>The dock's spot on screen.</summary>
         public Rectangle Bounds => new Rectangle(pos, win.ContentSize);
 
-        /// <summary>Index under the mouse: 0 = house, 1-4 = treats/party/postcard/dive, 5.. = animals; -1 = none.</summary>
+        /// <summary>Index under the mouse: 0 = house, 1-5 = treats/party/postcard/dive/chat, then the animals; -1 = none.</summary>
         private int IndexAt(Point client)
         {
             double k = K;
@@ -160,6 +161,7 @@ namespace ArpitaApp
             else if (i == 2) Party?.Invoke();
             else if (i == 3) Postcard?.Invoke();
             else if (i == 4) Dive?.Invoke();
+            else if (i == 5) Chat?.Invoke();
             else if (i >= Tools && i < ids.Count + Tools) OpenPanel?.Invoke(ids[i - Tools]);
         }
 
@@ -244,6 +246,17 @@ namespace ArpitaApp
                 string[] up = { ".....kk....", "....kcck...", "...kcccck..", "..kcccccck.", ".kkkkckkkk.", "....kck....", "....kck....", "b..bkkk.b..", ".bb.bbbb.bb", "..........." };
                 f = Pix.Map(under ? up : down);
             }
+            else if (i == 5) f = Pix.Map(
+                ".kkkkkkkkk.",
+                "kwwwwwwwwwk",
+                "kwrrwwwrrwk",
+                "kwrrrwrrrwk",
+                "kwwrrrrrwwk",
+                "kwwwrrrwwwk",
+                "kwwwwrwwwwk",
+                ".kkwwkkkkk.",
+                "..kwk......",
+                "..kk.......");
             else f = Pix.Map(
                 "...kkkk....",
                 "kkkkwwkkkkk",

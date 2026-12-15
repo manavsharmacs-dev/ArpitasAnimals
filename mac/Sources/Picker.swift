@@ -128,6 +128,10 @@ struct PickerView: View {
                 }
             }
             Spacer(minLength: 0)
+            Button { app.showChat(p.id) } label: {
+                Text("Chat with \(p.name)").font(.system(size: 14, weight: .bold)).foregroundColor(crimson).frame(maxWidth: .infinity).padding(.vertical, 8)
+                    .background(RoundedRectangle(cornerRadius: 10).stroke(crimson, lineWidth: 2)).contentShape(Rectangle())
+            }.buttonStyle(.plain)
             Button(action: { app.toggle(p.id) }) {
                 Text(isOut ? "Put away" : "▶  Bring out").font(.system(size: 16, weight: .bold)).foregroundColor(isOut ? ink : .white)
                     .frame(maxWidth: .infinity).padding(.vertical, 10).background(RoundedRectangle(cornerRadius: 10).fill(isOut ? muted : crimson))

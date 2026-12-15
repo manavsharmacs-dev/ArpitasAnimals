@@ -29,6 +29,8 @@ namespace ArpitaCore
     public static class Panels
     {
         public const string CallOver = "call";
+        /// <summary>Opens the chat window (PetChat).</summary>
+        public const string Chat = "chat";
         /// <summary>Down to Club Arpita (the ones who can swim underwater).</summary>
         public const string Club = "club";
         public const string Hop = "hop";
@@ -109,6 +111,7 @@ namespace ArpitaCore
             // The dogs have a whole page of sliders, and Atlas has his facts.
             if (!dog && pet.Id != "atlas")
                 items.Add(new PanelItem { Kind = PanelItemKind.Choice, Key = Personality.ChattySetting, Label = "Talks", Options = Personality.ChattyOptions, Default = "Sometimes" });
+            items.Insert(1, new PanelItem { Kind = PanelItemKind.Action, Key = Chat, Label = "Chat", Hint = "Ask " + pet.Name + " anything" });
             return items;
         }
 

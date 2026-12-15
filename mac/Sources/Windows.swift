@@ -114,6 +114,9 @@ extension AppModel {
         let menu = NSMenu()
         menu.addItem(withTitle: pet.info.name + " the " + pet.info.species, action: nil, keyEquivalent: "").isEnabled = false
         menu.addItem(.separator())
+        let talk = NSMenuItem(title: "Chat with " + pet.info.name + "…", action: #selector(AppModel.menuChat(_:)), keyEquivalent: "")
+        talk.target = self; talk.representedObject = pet.info.id
+        menu.addItem(talk)
         let come = NSMenuItem(title: "Come here!", action: #selector(AppModel.menuComeHere(_:)), keyEquivalent: "")
         come.target = self; come.representedObject = pet.info.id
         menu.addItem(come)

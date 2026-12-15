@@ -13,6 +13,10 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
     @Published var onTop = true
     @Published var selected = "olly"
     @Published var message: String?
+    /// Who she's chatting with (Chat.swift).
+    @Published var chatWith = ""
+    let chat = MainActor.assumeIsolated { PetChat() }
+    var chatWindow: NSWindow?
     @Published var sizes: [String: Double] = [:]
 
     private var pets: [Pet] = []
@@ -149,7 +153,7 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
         // Flooded = in front of the apps. Draining keeps it there until the water is back down.
         let front = ocean.underwater || ocean.flood > 0
         panel.place(front: front)
-        pickerWindow?.level = front ? NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1) : .normal
+        for w in [pickerWindow, chatWindow] { w?.level = front ? NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1) : .normal }
         // On the desktop only the animals take clicks; underwater the sea does, not the apps hidden behind it.
         let ignore = !front && !ocean.wantsMouse(at: cursor)
         if panel.ignoresMouseEvents != ignore { panel.ignoresMouseEvents = ignore }
@@ -175,6 +179,7 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
         }
         let m = NSMenu()
         let open = NSMenuItem(title: "Choose animals…", action: #selector(menuOpen(_:)), keyEquivalent: "o"); open.target = self; m.addItem(open)
+        let talk = NSMenuItem(title: "Chat…", action: #selector(menuChat(_:)), keyEquivalent: ""); talk.target = self; m.addItem(talk)
         let sea = NSMenuItem(title: ocean.isActive ? "Close the island" : "Open the island", action: #selector(menuOcean(_:)), keyEquivalent: ""); sea.target = self; m.addItem(sea)
         if ocean.isActive {
             let dive = NSMenuItem(title: ocean.underwater ? "Back up to the land" : "Go underwater", action: #selector(menuDive(_:)), keyEquivalent: ""); dive.target = self; m.addItem(dive)
@@ -283,6 +288,7 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
                 CGWarpMouseCursorPosition(CGPoint(x: left + x, y: h - NSEvent.mouseLocation.y))
                 CGAssociateMouseAndMouseCursorPosition(1)
             }
+            ocean.onChat = { [weak self] in self?.showChat(nil) }
             ocean.onSign = { [weak self] in DispatchQueue.main.async { self?.menuTown(nil) } }
             ocean.onInputModeChange = { [weak self] in self?.buildStatusItem() }
             ocean.onDiveChange = { [weak self] in self?.buildStatusItem(); self?.scheduleTick(at: 1.0 / 30) }
@@ -360,6 +366,27 @@ if let i = CommandLine.arguments.firstIndex(of: "--pickershots"), CommandLine.ar
             view.cacheDisplay(in: view.bounds, to: rep)
             try? rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/picker\(n)-\(id)-\(tab.replacingOccurrences(of: " ", with: "")).png"))
         }
+    }
+    exit(0)
+}
+if let i = CommandLine.arguments.firstIndex(of: "--chattest"), CommandLine.arguments.count > i + 2 {
+    // --chattest <stand-in server> <folder>: asks a few things and saves pictures of the chat.
+    ChatBook.server = CommandLine.arguments[i + 1]
+    let folder = CommandLine.arguments[i + 2], talk = model.chat, view = NSHostingView(rootView: ChatView(chat: talk, app: model))
+    view.frame = NSRect(x: 0, y: 0, width: 720, height: 740)
+    let w = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false)
+    w.appearance = NSAppearance(named: .aqua); w.contentView = view
+    func wait(_ s: Double, _ done: () -> Bool = { false }) { let end = Date().addingTimeInterval(s); while Date() < end && !done() { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) } }
+    func shot(_ n: String) { wait(0.5); if let r = view.bitmapImageRepForCachingDisplay(in: view.bounds) { view.cacheDisplay(in: view.bounds, to: r); try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: "\(folder)/\(n).png")) } }
+    MainActor.assumeIsolated {
+        talk.useKey(nil); model.chatWith = "quacky"; shot("chat1-key")
+        talk.useKey("sk-wrong"); talk.ask("quacky", "hello?"); wait(10) { talk.who == nil }; print("wrong key:", talk.with("quacky").last?.text ?? "nothing")
+        talk.useKey("sk-test0123456789abcdef"); model.chatWith = "clover"; shot("chat2-hello")
+        model.chatWith = "atlas"; talk.ask("atlas", "Why is the sky blue?"); wait(0.1); shot("chat3-thinking"); wait(20) { talk.who == nil }
+        print("answer:", talk.with("atlas").last?.text ?? "nothing")
+        talk.ask("atlas", "And at night?"); wait(1.5); talk.stop(); wait(5) { talk.who == nil }
+        print("stopped:", talk.with("atlas").last?.text ?? "nothing"); shot("chat4-talk")
+        print("keys:", KeyVault.clean(" \"Bearer sk-0123456789abcdef0123\"\n") ?? "BAD", KeyVault.clean("hello") == nil ? "ok" : "BAD")
     }
     exit(0)
 }

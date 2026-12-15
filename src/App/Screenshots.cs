@@ -63,6 +63,29 @@ namespace ArpitaApp
                 Shot(new MainUi(new SelectModel(dockState), art, "arpita"), 0.1, Path.Combine(dir, "07f-arpita-controls.png"));
                 Shot(new MainUi(new SelectModel(new AppState { Selected = "arpita" }), art), 0.1, Path.Combine(dir, "07g-select-arpita.png"));
 
+                // The chat: the key page, the first hello, and a conversation
+                var talk = new PetChat();
+                void ChatShot(string pet, bool key, string name)
+                {
+                    var c = new ChatUi(talk, art, pet) { HasKey = () => key, HasText = true };
+                    c.TalkTo(pet);
+                    for (int i = 0; i < 40; i++) c.Tick(1 / 30.0);
+                    using (var bmp = new Bitmap((int)ChatUi.W, (int)ChatUi.H, PixelFormat.Format32bppArgb))
+                    {
+                        using (Graphics g = Graphics.FromImage(bmp)) { c.Paint(g); c.Paint(g); }
+                        bmp.Save(Path.Combine(dir, name), ImageFormat.Png);
+                    }
+                }
+                ChatShot("quacky", false, "50-chat-key.png");
+                ChatShot("clover", true, "51-chat-hello.png");
+                var wait = new System.Threading.Tasks.TaskCompletionSource<int>();
+                talk.Transport = (url, key, body, line, stop) => { line("data: {\"choices\":[{\"delta\":{\"content\":\"A black hole is what's left when a huge star collapses: so much stuff squeezed into so little space that its gravity won't let anything escape, not even light.\\n\\nA simple way to picture it:\\n- Space is like a stretched blanket.\\n- The Sun makes a dip in it.\\n- A black hole makes a hole so steep that nothing can climb back out.\\n\\nShall I tell you how we photographed one?\"}}]}"); return System.Threading.Tasks.Task.FromResult(200); };
+                talk.Ask("atlas", "Can you explain black holes simply?", "x").Wait();
+                talk.Transport = (url, key, body, line, stop) => wait.Task;
+                var going = talk.Ask("atlas", "Yes please!! And could one ever reach us?", "x");
+                ChatShot("atlas", true, "52-chat-thinking.png");
+                wait.SetResult(200);
+
                 // The desktop: animals on the taskbar plus the dock
                 DesktopPreview(art, Path.Combine(dir, "08-desktop.png"));
                 UfoPreview(art, Path.Combine(dir, "33-ufo.png"));

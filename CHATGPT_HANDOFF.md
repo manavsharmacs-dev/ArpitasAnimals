@@ -34,3 +34,5 @@ State on 2026-12-15. Newer than `HANDOFF.md`, `mac/MAC_HANDOFF.md` and `mac/ARPI
 3. (Done 2026-12-15) The Mac has treats, the party, sun and moon and snow (`mac/Sources/Season.swift`); Arpita goes inside her cottage on Windows (`Arpita.GoInside`). Still Windows only: the postcard, and dragging a treat to a spot (on the Mac it drops near whoever loves it).
 4. **A look on real screens:** Windows on a real PC with more than one monitor or 125-150% scaling.
 5. Four free places in the picker for new animals.
+
+**Chat (2026-12-15):** see the last WORKLOG entry. To change how someone talks, edit `src/App/Art/chat.json`. Arpita types in her own DeepSeek key; never put one in the code.
