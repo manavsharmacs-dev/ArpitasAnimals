@@ -15,6 +15,7 @@ struct PickerView: View {
                 HStack {
                     Text("Choose your animals").font(.system(size: 22, weight: .bold)).foregroundColor(crimson)
                     Spacer()
+                    Button("Open Ocean World") { app.showOceanWorld() }.buttonStyle(.borderedProminent).tint(crimson)
                     Text("\(app.out.count) / \(AppModel.maxOut) out").font(.system(size: 13, weight: .semibold)).foregroundColor(.secondary)
                 }
                 Text("Click an animal to meet them. Double-click to bring them out or put them away.")
@@ -93,6 +94,11 @@ struct PickerView: View {
                 Picker("Look", selection: Binding(get: { app.skin(p.id) }, set: { app.setSkin(p.id, $0) })) {
                     ForEach(skins, id: \.self) { Text(Art.skinLabel($0)).tag($0) }
                 }.pickerStyle(.menu)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                HStack { Text("Size"); Spacer(); Text("\(Int(app.size(p.id) * 100))%") }
+                    .font(.system(size: 12, weight: .semibold))
+                Slider(value: Binding(get: { app.size(p.id) }, set: { app.setSize(p.id, $0) }), in: 0.6...1.8, step: 0.1)
             }
             Spacer()
             Button(action: { app.toggle(p.id) }) {

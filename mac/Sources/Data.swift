@@ -115,6 +115,9 @@ final class SpriteSet {
     var clips: [String: Clip] = [:]
     var cellW = 60, cellH = 50, groundRow = 48
     var anchorX: CGFloat = 30
+    /// Where the body is inside the cell (pixels, y down), per clip. Only filled in by `Art.dry`.
+    var bodies: [String: CGRect] = [:]
+    func body(_ c: String) -> CGRect { bodies[c] ?? bodies["idle"] ?? CGRect(x: 10, y: 10, width: cellW - 20, height: cellH - 12) }
 
     func has(_ c: String) -> Bool { clips[c] != nil }
     func get(_ c: String) -> Clip {
@@ -137,6 +140,68 @@ enum Art {
         let s = load(id, skin: skin)
         cache[key] = s
         return s
+    }
+
+    /// The animal alone, without the ripples, spray and sparkles painted around it for the plain desktop
+    /// (the world has real water). Same idea as the Windows app's `Dry`.
+    static func dry(_ id: String) -> SpriteSet {
+        let key = id + "|" + skinOf(id) + "|dry"
+        if let s = cache[key] { return s }
+        let src = get(id), out = SpriteSet()
+        out.cellW = src.cellW; out.cellH = src.cellH; out.groundRow = src.groundRow; out.anchorX = src.anchorX
+        for (name, clip) in src.clips {
+            var union = CGRect.null
+            let frames = clip.frames.map { f -> CGImage in
+                let (img, box) = bodyOnly(f)
+                union = union.union(box)
+                return img
+            }
+            out.clips[name] = Clip(frames: frames, seconds: clip.seconds)
+            if !union.isNull { out.bodies[name] = union }
+        }
+        cache[key] = out
+        return out
+    }
+
+    private static func bodyOnly(_ f: CGImage) -> (CGImage, CGRect) {
+        let w = f.width, h = f.height
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        let cs = CGColorSpace(name: CGColorSpace.sRGB)!
+        guard let ctx = CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: cs, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return (f, .null) }
+        ctx.draw(f, in: CGRect(x: 0, y: 0, width: w, height: h))
+        func isWater(_ i: Int) -> Bool {
+            let r = Int(px[i * 4]), g = Int(px[i * 4 + 1]), b = Int(px[i * 4 + 2])
+            return b >= 150 && g >= 130 && r <= 190 && b > r + 30
+        }
+        // A painted waterline is a long flat run of blue touching the body: rub those rows out first.
+        for y in (h * 3 / 5)..<h {
+            let blue = (0..<w).filter { px[(y * w + $0) * 4 + 3] > 0 && isWater(y * w + $0) }
+            if blue.count >= 24 { for x in blue { for k in 0..<4 { px[(y * w + x) * 4 + k] = 0 } } }
+        }
+        // Keep the biggest connected piece: the animal.
+        var group = [Int](repeating: 0, count: w * h), best: [Int] = [], n = 0
+        for start in 0..<(w * h) where group[start] == 0 && px[start * 4 + 3] > 0 {
+            n += 1
+            var members = [start], i = 0
+            group[start] = n
+            while i < members.count {
+                let c = members[i], cx = c % w, cy = c / w
+                i += 1
+                for dy in -1...1 { for dx in -1...1 {
+                    let x = cx + dx, y = cy + dy
+                    guard x >= 0, y >= 0, x < w, y < h else { continue }
+                    let q = y * w + x
+                    if group[q] == 0 && px[q * 4 + 3] > 0 { group[q] = n; members.append(q) }
+                } }
+            }
+            if members.count > best.count { best = members }
+        }
+        guard !best.isEmpty else { return (f, .null) }
+        let keep = group[best[0]]
+        for i in 0..<(w * h) where group[i] != keep { for k in 0..<4 { px[i * 4 + k] = 0 } }
+        let xs = best.map { $0 % w }, ys = best.map { $0 / w }
+        let box = CGRect(x: xs.min()!, y: ys.min()!, width: xs.max()! - xs.min()! + 1, height: ys.max()! - ys.min()! + 1)
+        return (ctx.makeImage() ?? f, box)
     }
 
     static func skins(_ id: String) -> [String] {

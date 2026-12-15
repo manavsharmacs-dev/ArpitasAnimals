@@ -30,6 +30,9 @@ final class Pet {
     var facingRight = Bool.random()
     var done = false
     var setting: (String, String) -> String = { _, d in d }
+    /// In the desktop world this engine only runs animals that are on the land, so anything their
+    /// behaviour graph does in water (or up the screen edge) is skipped. The world does the swimming.
+    var landOnly = false
 
     private(set) var clip = "idle"
     var clipTime = 0.0
@@ -148,6 +151,7 @@ final class Pet {
         // States behind a switched-off toggle (e.g. UFO mode — not on the Mac yet) are skipped.
         let allowed = node.next.filter { k, _ in
             guard let t = g.nodes[k] else { return false }
+            if landOnly && Pet.needsMoreThanLand(t) { return false }
             return t.requires == nil || setting(t.requires!, "off") != "off"
         }
         let total = allowed.reduce(0) { $0 + max(0, $1.1) }
@@ -163,6 +167,13 @@ final class Pet {
         facingRight = d > 0
         x += (d > 0 ? 1 : -1) * min(abs(d), speed * CGFloat(dt))
         return abs(tx - x) <= near
+    }
+
+    private static func needsMoreThanLand(_ n: GraphNode) -> Bool { isAquaticMove(n.move) || n.move == "climb" || n.clip == "splash" }
+
+    /// Back on land after a swim: start again from standing still.
+    func restOnLand() {
+        if let g = graph { enter(g.start) } else { activity = .idle; timer = rnd(1, 2.5); play("idle") }
     }
 
     private static func isAquaticMove(_ m: String?) -> Bool { ["swim", "leap", "flip", "dive", "surface"].contains(m ?? "") }

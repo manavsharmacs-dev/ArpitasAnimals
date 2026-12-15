@@ -104,13 +104,9 @@ Each item names the Windows source to port. The Core logic is pure C# and ports 
 9. **Arpa's UFO mode**: `GraphPet` moves `ufo`/`drop` + `src/App/Ufo.cs` (saucer + beam window).
 10. **Atlas's fun facts and window perching**: `src/Core/Atlas.cs`, `FunFacts.cs`, `FactLibrary.cs`, `src/App/Bubble.cs`.
     On Mac he currently uses the simple behaviour.
-11. **Ocean World**: `src/Core/Ocean.cs` (pure logic, port directly; tests in `tests/OceanTests.cs`) and the
-    drawing in `MainUi.DrawOceanWorld`.
-    - Water at the bottom, land raised behind it, and a ▼/▲ button that sinks the view underwater.
-    - Swimmers / divers / paddlers / land-only behaviour.
-    - Homes on the land, Club Arpita on the seabed.
-    - The ripple marks under the swimmers are stripped (`Dry`).
-    - Decorations are on hold.
+11. **Ocean World**: done as the desktop world in `OceanWorld.swift` + `Scenery.swift`: land behind, water in front
+    where the Dock is, ↓ floods the screen. See the last WORKLOG entry for the rules, and run `--worldtest` after
+    changing it. Not ported yet: the homes on the land and Club Arpita on the seabed.
 12. **Distribution**: the gift site (`site/`, GitHub Pages) currently offers the Windows exe. Add a Mac download:
     build in GitHub Actions on `macos-latest` with `mac/build.sh nolaunch`, zip the .app, and attach it to Pages.
     Note: unsigned apps need right-click → Open the first time.

@@ -10,6 +10,7 @@ final class AppModel: NSObject, ObservableObject {
     @Published var onTop = true
     @Published var selected = "olly"
     @Published var message: String?
+    @Published var sizes: [String: Double] = [:]
 
     private var pets: [Pet] = []
     private var windows: [ObjectIdentifier: PetWindow] = [:]
@@ -18,31 +19,43 @@ final class AppModel: NSObject, ObservableObject {
     private var lastTick = CACurrentMediaTime()
     private var statusItem: NSStatusItem!
     private var pickerWindow: NSWindow?
+    private var oceanWindow: OceanWorldPanel?
+    private var oceanControls: OceanControlPanel?
+    let ocean = OceanWorldModel()
     private let defaults = UserDefaults.standard
 
     func start() {
         out = (defaults.stringArray(forKey: "out") ?? []).filter { Roster.find($0) != nil }
         skins = defaults.dictionary(forKey: "skins") as? [String: String] ?? [:]
+        sizes = defaults.dictionary(forKey: "sizes") as? [String: Double] ?? [:]
         onTop = defaults.object(forKey: "onTop") as? Bool ?? true
         if !defaults.bool(forKey: "welcomed") {
-            // First launch: a few friends come out to say hi, and the picker opens.
+            // First launch: a few friends come out to say hi in their habitats.
             out = ["olly", "zorro", "bruno", "quacky", "clover"].filter { Roster.find($0) != nil }
             defaults.set(true, forKey: "welcomed")
-            DispatchQueue.main.async { self.showPicker(select: nil) }
         }
         Art.skinOf = { [weak self] id in self?.skins[id] ?? "default" }
         buildStatusItem()
         sync()
         scheduleTick(at: 1.0 / 30)
+        DispatchQueue.main.async { self.showOceanWorld() }
     }
 
     private func save() {
         defaults.set(out, forKey: "out")
         defaults.set(skins, forKey: "skins")
+        defaults.set(sizes, forKey: "sizes")
         defaults.set(onTop, forKey: "onTop")
     }
 
     func skin(_ id: String) -> String { skins[id] ?? "default" }
+    func size(_ id: String) -> Double { sizes[id] ?? 1 }
+
+    func setSize(_ id: String, _ value: Double) {
+        sizes[id] = clamp(value, 0.6, 1.8)
+        save()
+        // Animals read their size live, here and in the world.
+    }
 
     // MARK: who's out
 
@@ -62,6 +75,7 @@ final class AppModel: NSObject, ObservableObject {
         skins[id] = s
         save()
         for p in pets where p.info.id == id { p.sprites = Art.get(id) }
+        ocean.reloadArt(id)
     }
 
     func setOnTop(_ v: Bool) {
@@ -84,17 +98,25 @@ final class AppModel: NSObject, ObservableObject {
             guard let info = Roster.find(id) else { continue }
             let x = CGFloat(rnd(Double(w.minX + 120), Double(max(w.minX + 121, w.maxX - 260))))
             let p = Pet(info: info, sprites: Art.get(id), x: x)
+            p.size = { [weak self] in CGFloat(self?.size(id) ?? 1) }
             p.y = w.floorY
             pets.append(p)
             windows[ObjectIdentifier(p)] = PetWindow(pet: p, app: self)
         }
         for p in pets where !out.contains(p.info.id) && p.activityNow != .leaving { p.leave(w) }
+        if ocean.isActive {
+            // Their desktop selves are hidden, so there's no walking off to wait for.
+            for p in pets where !out.contains(p.info.id) { windows.removeValue(forKey: ObjectIdentifier(p))?.orderOut(nil) }
+            pets.removeAll { !out.contains($0.info.id) }
+        }
+        ocean.sync(ids: out, size: { [weak self] id in CGFloat(self?.size(id) ?? 1) })
     }
 
     private func tick() {
         let now = CACurrentMediaTime()
         let dt = min(0.25, now - lastTick)
         lastTick = now
+        if ocean.isActive { tickOcean(dt); return }
         var w = world()
         w.pets = pets
         var remaining = dt
@@ -110,6 +132,26 @@ final class AppModel: NSObject, ObservableObject {
         pets.removeAll { $0.done }
         let nextInterval: TimeInterval = pets.contains(where: \.wantsFast) ? 1.0 / 30 : 1.0 / 8
         if nextInterval != timerInterval { scheduleTick(at: nextInterval) }
+    }
+
+    private func tickOcean(_ dt: Double) {
+        guard let panel = oceanWindow else { return }
+        let origin = panel.frame.origin, mouse = NSEvent.mouseLocation
+        let cursor = CGPoint(x: mouse.x - origin.x, y: mouse.y - origin.y)
+        // Re-fits itself if the Dock is shown, hidden or resized.
+        if let screen = panel.screen ?? NSScreen.main { ocean.layout(size: panel.frame.size, dock: max(0, screen.visibleFrame.minY - screen.frame.minY)) }
+        var remaining = dt
+        while remaining > 1e-6 { let s = min(remaining, 1.0 / 30); ocean.tick(dt: s, cursor: cursor); remaining -= s }
+        // Flooded = in front of the apps. Draining keeps it there until the water is back down.
+        let front = ocean.underwater || ocean.flood > 0
+        panel.place(front: front)
+        pickerWindow?.level = front ? NSWindow.Level(rawValue: NSWindow.Level.floating.rawValue + 1) : .normal
+        // On the desktop only the animals take clicks; underwater the sea does, not the apps hidden behind it.
+        let ignore = !front && ocean.actor(at: cursor) == nil
+        if panel.ignoresMouseEvents != ignore { panel.ignoresMouseEvents = ignore }
+        let covered = !front && !panel.occlusionState.contains(.visible)
+        let next: TimeInterval = covered ? 0.5 : ocean.wantsFast ? 1.0 / 30 : 1.0 / 10
+        if next != timerInterval { scheduleTick(at: next) }
     }
 
     private func scheduleTick(at interval: TimeInterval) {
@@ -129,21 +171,36 @@ final class AppModel: NSObject, ObservableObject {
         }
         let m = NSMenu()
         let open = NSMenuItem(title: "Choose animals…", action: #selector(menuOpen(_:)), keyEquivalent: "o"); open.target = self; m.addItem(open)
+        let sea = NSMenuItem(title: ocean.isActive ? "Leave Ocean World" : "Enter Ocean World", action: #selector(menuOcean(_:)), keyEquivalent: ""); sea.target = self; m.addItem(sea)
+        if ocean.isActive {
+            let dive = NSMenuItem(title: ocean.underwater ? "Back up to the land" : "Go underwater", action: #selector(menuDive(_:)), keyEquivalent: ""); dive.target = self; m.addItem(dive)
+            let place = NSMenuItem(title: "Place coral at a click…", action: #selector(menuCoral(_:)), keyEquivalent: ""); place.target = self; m.addItem(place)
+            let grass = NSMenuItem(title: "Place sea grass at a click…", action: #selector(menuGrass(_:)), keyEquivalent: ""); grass.target = self; m.addItem(grass)
+            let weed = NSMenuItem(title: "Place seaweed at a click…", action: #selector(menuWeed(_:)), keyEquivalent: ""); weed.target = self; m.addItem(weed)
+        }
         m.addItem(.separator())
         let top = NSMenuItem(title: "Keep animals on top of apps", action: #selector(menuOnTop(_:)), keyEquivalent: ""); top.target = self
         top.state = onTop ? .on : .off; m.addItem(top)
         let away = NSMenuItem(title: "Put everyone away", action: #selector(menuAllAway(_:)), keyEquivalent: ""); away.target = self; m.addItem(away)
         m.addItem(.separator())
+        let stop = NSMenuItem(title: "🛑 Kill switch — Stop Arpita’s Animals", action: #selector(menuStop(_:)), keyEquivalent: ""); stop.target = self; m.addItem(stop)
         m.addItem(withTitle: "Quit Arpita's Animals", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         statusItem.menu = m
     }
 
     @objc func menuOpen(_ s: Any?) { showPicker(select: nil) }
+    @objc func menuOcean(_ s: Any?) { ocean.isActive ? hideOceanWorld() : showOceanWorld() }
+    @objc func menuDive(_ s: Any?) { ocean.toggleDive(); buildStatusItem() }
+    @objc func menuCoral(_ s: Any?) { ocean.chooseDecoration("coral") }
+    @objc func menuGrass(_ s: Any?) { ocean.chooseDecoration("sea grass") }
+    @objc func menuWeed(_ s: Any?) { ocean.chooseDecoration("seaweed") }
+    @objc func menuStop(_ s: Any?) { stopNow() }
     @objc func menuOnTop(_ s: Any?) { setOnTop(!onTop) }
     @objc func menuAllAway(_ s: Any?) { putEveryoneAway() }
     @objc func menuPutAway(_ s: NSMenuItem) { if let id = s.representedObject as? String, isOut(id) { toggle(id) } }
     @objc func menuComeHere(_ s: NSMenuItem) {
         guard let id = s.representedObject as? String else { return }
+        if ocean.isActive { ocean.callTo(id, x: NSEvent.mouseLocation.x - (oceanWindow?.frame.minX ?? 0)); return }
         for p in pets where p.info.id == id { p.callTo(NSEvent.mouseLocation.x) }
     }
     @objc func menuSkin(_ s: NSMenuItem) { if let a = s.representedObject as? [String], a.count == 2 { setSkin(a[0], a[1]) } }
@@ -162,6 +219,41 @@ final class AppModel: NSObject, ObservableObject {
         }
         NSApp.activate(ignoringOtherApps: true)
         pickerWindow?.makeKeyAndOrderFront(nil)
+    }
+
+    func showOceanWorld() {
+        if oceanWindow == nil {
+            let screen = NSScreen.main ?? NSScreen.screens[0]
+            oceanWindow = OceanWorldPanel(screen: screen, world: ocean, app: self)
+            oceanControls = OceanControlPanel(screen: screen, world: ocean, stop: { [weak self] in self?.stopNow() })
+            ocean.onInputModeChange = { [weak self] in self?.buildStatusItem() }
+            ocean.onDiveChange = { [weak self] in self?.buildStatusItem(); self?.scheduleTick(at: 1.0 / 30) }
+            NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+                guard let s = NSScreen.main else { return }
+                self?.oceanWindow?.setFrame(s.frame, display: true)
+                self?.oceanControls?.setFrame(OceanControlPanel.frame(on: s), display: true)
+            }
+        }
+        ocean.isActive = true
+        for w in windows.values { w.orderOut(nil) }
+        tickOcean(1.0 / 30)
+        oceanWindow?.orderFrontRegardless()
+        oceanControls?.orderFrontRegardless()
+        buildStatusItem()
+    }
+
+    func hideOceanWorld() {
+        ocean.isActive = false
+        ocean.chooseDecoration(nil)
+        pickerWindow?.level = .normal
+        oceanWindow?.orderOut(nil)
+        oceanControls?.orderOut(nil)
+        buildStatusItem()
+    }
+
+    func stopNow() {
+        hideOceanWorld()
+        NSApp.terminate(nil)
     }
 }
 
@@ -182,6 +274,12 @@ if CommandLine.arguments.contains("--selftest") {
     }
     print(ok ? "SELFTEST PASSED" : "SELFTEST FAILED")
     exit(ok ? 0 : 1)
+}
+
+if let i = CommandLine.arguments.firstIndex(of: "--worldtest") {
+    // Plays the desktop world without a screen: checks the habitat rules on every step and saves pictures.
+    // Usage: --worldtest [folder for the pictures]
+    exit(WorldTest.run(folder: CommandLine.arguments.count > i + 1 ? CommandLine.arguments[i + 1] : nil))
 }
 
 let app = NSApplication.shared

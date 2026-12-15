@@ -205,6 +205,35 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Picker: grid, detail pane, skins, bring out / put away (max 5), keep-on-top toggle. State in UserDefaults.
 - Verified: builds, `--selftest` passes for all 16, launches and runs. Next steps and the port plan: `mac/MAC_HANDOFF.md`.
 
+## Mac Ocean World first pass
+- The world is one taller desktop scene, rendered at the desktop window level above wallpaper and behind icons, app windows, Dock, and menu bar. The viewport pans smoothly down to the underwater region and back to the land shelf above the Dock.
+- Added a visible arrow control and a red Stop button, plus a menu-bar kill switch and Quit item. Stop hides the scene and terminates the app. Normal background clicks pass through; decoration placement only catches a click on the exposed desktop.
+- Ocean World opens on app launch; the menu bar and picker manage animals, size, and placing coral, sea grass, and seaweed. Decorations and coordinates are saved in UserDefaults. Needs on-screen review against the Windows reference.
+
 ## Mac idle animation load
 - Keep 30 Hz updates while any animal is moving or transitioning; lower to 8 Hz when all are idle, using each pet's existing `wantsFast` signal. This preserves elapsed-time animation updates while reducing idle redraw/tick work.
 - Tried to launch the Mac picker for visual review, but this environment's Launch Services reports the app executable missing and direct launch aborts inside AppKit before app code. No screenshots were saved. Revisit visual review on Manny's Mac.
+
+## Mac Terminal launcher
+- Added a `arpitasanimals` Zsh command in `~/.zshrc` that runs the installed app executable directly, avoiding Launch Services from the project folder. The command avoids duplicate instances; Terminal remains attached so Ctrl+C is an additional stop path. The app also has its red Stop button and menu-bar kill switch.
+- `zsh -n` passes for the runner and shell config. Launch Services reports `kLSNoExecutableErr` despite the valid bundle and existing Mach-O; direct launch from the Codex process aborts in AppKit before app code. The alias is intended to be run from the user's interactive Terminal.
+
+## Mac world rebuilt: land behind, water in front, flood to go under (2026-12-15, Claude)
+- What Manny wants (this replaces the "Mac Ocean World first pass" scene above): a strip of **land** where the animals do whatever they like, a parallel strip of **water in front of it, where the Dock is**, and a ↓ button that **floods the whole screen** so we're underwater.
+- `mac/Sources/OceanWorld.swift` rewritten; `Scenery.swift` is new (pixel-art land, sea, waves, seabed). The rest of the desktop stays see-through. The scene used to be an opaque full-screen picture with the sea behind and the land in front.
+- Habitat rules (`Habitat.of`):
+  - Land only: Olly, Zorro, Bruno, Twix, Bandit, Noodle, Sheldon, Atlas.
+  - Land, with floats on the surface: Quacky, Tater.
+  - Land, with swims on and under the water: Pebble, Sprout, Pudding. They jump in and follow the view down.
+  - Always in the water: Manav, Arpa, Gilly.
+- Fixed:
+  - Land animals walked in the sea (their walking engine was run at a water height). The walking engine now only runs on land (`Pet.landOnly`); `OceanWorldModel` does all swimming.
+  - The layout broke with an auto-hiding Dock (height 0).
+  - Adding or removing one animal re-placed all of them.
+  - Changing a Look didn't show in the world.
+  - Animals couldn't be clicked in the world.
+  - Every animal was simulated twice, and the whole screen was repainted each frame. It's now Core Animation layers.
+- Flooding brings the world in front of the apps until you come back up. Otherwise it sits on the desktop behind them.
+- Coral, sea grass and seaweed now always stand on the seabed. Choosing one takes you underwater first.
+- Check it with `ArpitasAnimals --worldtest [folder]`: plays all 16 animals through land, flood, underwater and back, checks the habitat rules on every step and saves pictures.
+- Windows still has its own Ocean World inside the app window (`src/Core/Ocean.cs`). It has not been changed to match; there the dogs still swim.

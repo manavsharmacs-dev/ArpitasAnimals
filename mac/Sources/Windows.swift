@@ -104,11 +104,18 @@ final class PetView: NSView {
 
     override func rightMouseDown(with event: NSEvent) {
         guard let app = window_?.app else { return }
+        NSMenu.popUpContextMenu(app.petMenu(pet), with: event, for: self)
+    }
+}
+
+extension AppModel {
+    /// The right-click menu for an animal, on the desktop or in the world.
+    func petMenu(_ pet: Pet) -> NSMenu {
         let menu = NSMenu()
         menu.addItem(withTitle: pet.info.name + " the " + pet.info.species, action: nil, keyEquivalent: "").isEnabled = false
         menu.addItem(.separator())
         let come = NSMenuItem(title: "Come here!", action: #selector(AppModel.menuComeHere(_:)), keyEquivalent: "")
-        come.target = app; come.representedObject = pet.info.id
+        come.target = self; come.representedObject = pet.info.id
         menu.addItem(come)
         let skins = Art.skins(pet.info.id)
         if skins.count > 1 {
@@ -116,20 +123,20 @@ final class PetView: NSView {
             let sub = NSMenu()
             for s in skins {
                 let it = NSMenuItem(title: Art.skinLabel(s), action: #selector(AppModel.menuSkin(_:)), keyEquivalent: "")
-                it.target = app; it.representedObject = [pet.info.id, s]
-                it.state = app.skin(pet.info.id) == s ? .on : .off
+                it.target = self; it.representedObject = [pet.info.id, s]
+                it.state = skin(pet.info.id) == s ? .on : .off
                 sub.addItem(it)
             }
             look.submenu = sub
             menu.addItem(look)
         }
         let away = NSMenuItem(title: "Put " + pet.info.name + " away", action: #selector(AppModel.menuPutAway(_:)), keyEquivalent: "")
-        away.target = app; away.representedObject = pet.info.id
+        away.target = self; away.representedObject = pet.info.id
         menu.addItem(away)
         menu.addItem(.separator())
         let open = NSMenuItem(title: "Open Arpita's Animals", action: #selector(AppModel.menuOpen(_:)), keyEquivalent: "")
-        open.target = app
+        open.target = self
         menu.addItem(open)
-        NSMenu.popUpContextMenu(menu, with: event, for: self)
+        return menu
     }
 }
