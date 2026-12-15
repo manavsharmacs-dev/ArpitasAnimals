@@ -196,3 +196,11 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
   - **Land-only** (Olly, Twix, Bandit, Noodle) stay on the land and peer down at the water: Twix hisses at it, Bandit washes his snack. Atlas flies out low over the water and back.
 - The sea is drawn over whatever is in it (deeper = darker), splashes when they go in and out, bubbles from divers. Animates only while the screen is open. Decorations untouched (next).
 - Tests: 96 passed (9 in `tests/OceanTests.cs`).
+
+## Mac version v0.1 (`mac/`)
+- Native Swift/AppKit + SwiftUI app, built with `mac/build.sh` (Command Line Tools only, no Xcode). Runs from the menu bar (🐾).
+- All 16 animals, same art and behaviour data as Windows (copied from `src/` at build time; Olly/Quacky + roster exported to `mac/art/` by `mac/tools/ExportArt.cs`).
+- Behaviour engine ported from GraphPet/StandInPet: the 11 graph animals run their characters.json graphs (wander, swim, leap/flip, dive, hop, slide, climb; click/startled/friend_leap). The rest wander, sit, nap; Zorro chases.
+- Transparent window per animal (crisp pixels, click-through except the animal); click = hop, double-click = picker, right-click = Come here / Look / Put away.
+- Picker: grid, detail pane, skins, bring out / put away (max 5), keep-on-top toggle. State in UserDefaults.
+- Verified: builds, `--selftest` passes for all 16, launches and runs. Next steps and the port plan: `mac/MAC_HANDOFF.md`.

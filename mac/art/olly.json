@@ -1,0 +1,1 @@
+{"cellW": 64, "cellH": 64, "groundY": 50, "anchorX": 32, "anims": {"idle": {"frames": 6, "seconds": 0.4}, "sit": {"frames": 4, "seconds": 0.5}, "walk": {"frames": 4, "seconds": 0.15}, "run": {"frames": 4, "seconds": 0.08}, "sleep": {"frames": 1, "seconds": 1}}}
