@@ -18,23 +18,33 @@ namespace ArpitaCore
         /// <summary>Raised when an animal is brought out (true) or put away (false).</summary>
         public event Action<string, bool> OutChanged;
 
-        public SelectModel(AppState state) { this.state = state; }
+        public SelectModel(AppState state) { this.state = state; People = Selected.IsPerson; }
+
+        /// <summary>Which page is open: the animals, or the people (Arpita, and whoever joins her).</summary>
+        public bool People { get; private set; }
+        public void ShowPage(bool people)
+        {
+            if (People == people && !state.FavoritesOnly) return;
+            People = people;
+            state.FavoritesOnly = false;
+            Changed?.Invoke();
+        }
 
         public AppState State => state;
         public PetInfo Selected => Roster.Find(state.Selected) ?? Roster.All[0];
         public int OutCount => state.Out.Count;
         public bool IsFull => state.Out.Count >= AppState.MaxOut;
 
-        /// <summary>The 15 roster slots in display order: favorites first, then the rest
+        /// <summary>This page's slots in display order: favorites first, then the rest
         /// (roster order within each group). Null = empty "coming soon" slot.
-        /// With the Favorites filter on, only hearted animals are shown.</summary>
+        /// With the Favorites filter on, everyone hearted is shown, animals and people.</summary>
         public PetInfo[] Slots()
         {
             var list = new List<PetInfo>();
-            foreach (PetInfo p in Roster.All) if (state.IsFavorite(p.Id)) list.Add(p);
+            foreach (PetInfo p in Roster.All) if (state.IsFavorite(p.Id) && (state.FavoritesOnly || p.IsPerson == People)) list.Add(p);
             if (!state.FavoritesOnly)
-                foreach (PetInfo p in Roster.All) if (!state.IsFavorite(p.Id)) list.Add(p);
-            var slots = new PetInfo[Roster.Slots];
+                foreach (PetInfo p in Roster.All) if (!state.IsFavorite(p.Id) && p.IsPerson == People) list.Add(p);
+            var slots = new PetInfo[Roster.SlotsFor(list.Count)];
             for (int i = 0; i < slots.Length && i < list.Count; i++) slots[i] = list[i];
             return slots;
         }

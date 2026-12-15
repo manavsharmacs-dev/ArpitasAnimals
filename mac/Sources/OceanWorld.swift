@@ -66,6 +66,9 @@ final class OceanActor {
     var waterSeconds = 0.0
     /// At home, at a friend's, or on the way there.
     var visit: HomeVisit?
+    /// A treat, the parade or playing in the snow (Season.swift).
+    var task: LandTask?
+    let hat = CALayer()
     let bubble = CALayer()
     var bubbleFor = 0
 
@@ -134,6 +137,9 @@ final class OceanWorldModel: ObservableObject {
     let pack = Pack(), voice = Personality(), club = ClubLights()
     var homes: [Home] = [], fx: [LandFx] = [], leashes: [String: CAShapeLayer] = [:]
     let overlay = CALayer(), cloud = CALayer()
+    // Sky and seasons (Season.swift)
+    let sky = CALayer(), snowfall = Snowfall()
+    var landPicture = CALayer(), skyKey = "", snowLevel = 0, snowDepth = 0.0, treats: [Treat] = [], party: Party?
     var cursorNow = CGPoint.zero
     var pressed: Target?, pressPoint = CGPoint.zero, grabOffset = CGPoint.zero, dragging = false
     var samples: [(CGPoint, Double)] = []
@@ -168,7 +174,8 @@ final class OceanWorldModel: ObservableObject {
     init() {
         if let data = defaults.data(forKey: "oceanDecorations"), let saved = try? JSONDecoder().decode([OceanDecoration].self, from: data) { decorations = saved }
         root.masksToBounds = true
-        for l in [landGroup, waterGroup, overlay] { root.addSublayer(l) }
+        for l in [sky, landGroup, waterGroup, overlay] { root.addSublayer(l) }
+        sky.bounds = CGRect(x: 0, y: 0, width: 90, height: 90); sky.magnificationFilter = .nearest
         pack.puff = { [weak self] k, x, y, lane, vx, vy, life in self?.addFx(k, x, y, lane, vx, vy, life) }
         pack.bedSpot = { [weak self] d in self?.home("dog_bed").map { CGPoint(x: $0.slot(d.info.id), y: $0.perch) } }
         pack.bedLane = Home.lane - 1
@@ -179,7 +186,7 @@ final class OceanWorldModel: ObservableObject {
     private var target: CGFloat { underwater ? 1 : 0 }
     /// Smooth movement needs 30 fps; a quiet beach doesn't.
     var wantsFast: Bool {
-        flood != target || flood > 0 || !bits.isEmpty || !fx.isEmpty || pack.busy || pressed != nil || actors.contains { $0.visit != nil && !($0.visit!.there && $0.visit!.hop < 0) } || actors.contains { $0.place == .land ? $0.pet.wantsFast || abs($0.lane - $0.laneTarget) > 1 : !$0.floating || $0.place != .water }
+        flood != target || flood > 0 || !bits.isEmpty || !fx.isEmpty || pack.busy || party != nil || !treats.isEmpty || actors.contains { $0.task != nil } || pressed != nil || actors.contains { $0.visit != nil && !($0.visit!.there && $0.visit!.hop < 0) } || actors.contains { $0.place == .land ? $0.pet.wantsFast || abs($0.lane - $0.laneTarget) > 1 : !$0.floating || $0.place != .water }
     }
 
     // MARK: who's here
@@ -212,6 +219,7 @@ final class OceanWorldModel: ObservableObject {
 
     func toggleDive() {
         love = nil; loveRest = 5
+        party = nil; for a in actors { endTask(a) }
         underwater.toggle()
         if underwater {
             for a in actors { endVisit(a) }
@@ -260,7 +268,7 @@ final class OceanWorldModel: ObservableObject {
     func click(_ a: OceanActor) {
         voice.clicked(a.pet)
         switch a.place {
-        case .land: if a.visit != nil { endVisit(a) } else { a.pet.hop() }
+        case .land: if a.task != nil { break } else if a.visit != nil { endVisit(a) } else { a.pet.hop() }
         case .water:
             if canLeap(a) && flood == 0 { startLeap(a) } else { a.react = 1.1; puff(a, 5) }
         default: break
@@ -284,7 +292,9 @@ final class OceanWorldModel: ObservableObject {
 
         landGroup.sublayers = nil; waterGroup.sublayers = nil; weeds = []; fish = []
         let landH = Scenery.treeRoom + Scenery.landAbove + Scenery.landBelow
-        let land = picture(Scenery.land(width: s.width))
+        let land = picture(Scenery.land(width: s.width, snow: snowLevel))
+        landPicture = land
+        snowfall.removeFromSuperlayer()
         land.frame = CGRect(x: 0, y: -Scenery.landBelow, width: land.bounds.width, height: landH)
         landGroup.addSublayer(land); landGroup.addSublayer(landPets)
 
@@ -366,6 +376,7 @@ final class OceanWorldModel: ObservableObject {
         let land = World(minX: 14, maxX: size.width - 14, maxY: size.height, floorY: 0, cursor: cursor, now: elapsed, pets: landPetList)
         updateLove(dt)
         for a in actors where !loveMoves(a) { update(a, dt, land) }
+        updateSeason(dt)
         updateLife(dt, land)
         updateBits(dt)
         render(e: e, slosh: slosh, dt: dt)
@@ -375,7 +386,7 @@ final class OceanWorldModel: ObservableObject {
         a.t += dt
         a.react -= dt
         switch a.place {
-        case .land: updateLand(a, dt, land)
+        case .land: if let k = a.task { stepTask(a, k, dt) } else { updateLand(a, dt, land) }
         case .water: a.pet.clipTime += dt; updateWater(a, dt)
         case .jumpIn, .hopOut: a.pet.clipTime += dt; updateJump(a)
         case .leap: updateLeap(a)
@@ -547,7 +558,7 @@ final class OceanWorldModel: ObservableObject {
     func puff(_ a: OceanActor, _ n: Int) {
         for _ in 0..<n { addBubble(x: a.pet.x + (a.pet.facingRight ? 1 : -1) * a.body(a.pet.clip).width * a.pet.scale * 0.4 + CGFloat(rnd(-6, 6)), y: min(-6, a.depth + CGFloat(rnd(0, 12)))) }
     }
-    private func splash(_ x: CGFloat, _ n: Int) {
+    func splash(_ x: CGFloat, _ n: Int) {
         for _ in 0..<n { addBit(dropImage, x: x + CGFloat(rnd(-16, 16)), y: 2, vx: CGFloat(rnd(-70, 70)), vy: CGFloat(rnd(90, 190)), life: 1.2, drop: true) }
     }
     private func updateBits(_ dt: Double) {
@@ -603,6 +614,7 @@ final class OceanWorldModel: ObservableObject {
         }
         for a in actors { draw(a) }
         renderLife()
+        renderSeason()
         for b in bits { b.layer.position = CGPoint(x: b.x.rounded(), y: b.y.rounded()) }
     }
 
@@ -613,6 +625,7 @@ final class OceanWorldModel: ObservableObject {
         let clip = s.get(p.clip)
         let img = clip.frames[min(clip.frames.count - 1, a.frameOverride ?? clip.at(p.clipTime))]
         a.layer.contents = img
+        hat(a, img)
         a.layer.isHidden = (p as? DogPet)?.hidden == true || a.visit?.inside == true && a.visit?.there == true
         a.shadow.isHidden = a.layer.isHidden || (a.visit?.lift ?? 0) > 6 || (p as? DogPet)?.inBed == true || (p as? DogPet)?.mode == .nap
         a.layer.bounds = CGRect(x: 0, y: 0, width: CGFloat(s.cellW) * scale, height: CGFloat(s.cellH) * scale)
@@ -733,7 +746,7 @@ final class OceanControlPanel: NSPanel {
         contentView = NSHostingView(rootView: OceanControlBar(world: world, stop: stop))
     }
 
-    static func frame(on screen: NSScreen) -> NSRect { NSRect(x: screen.visibleFrame.maxX - 112, y: screen.visibleFrame.minY + 18, width: 96, height: 44) }
+    static func frame(on screen: NSScreen) -> NSRect { NSRect(x: screen.visibleFrame.maxX - 196, y: screen.visibleFrame.minY + 18, width: 180, height: 44) }
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
@@ -742,9 +755,23 @@ final class OceanControlPanel: NSPanel {
 private struct OceanControlBar: View {
     @ObservedObject var world: OceanWorldModel
     let stop: () -> Void
+    @State private var showTreats = false
 
     var body: some View {
         HStack(spacing: 8) {
+            Button { showTreats.toggle() } label: { Image(systemName: "carrot.fill").font(.system(size: 13, weight: .heavy)).frame(width: 16, height: 22) }
+                .tint(.orange).help("Drop a treat").disabled(world.underwater)
+                .popover(isPresented: $showTreats, arrowEdge: .top) {
+                    HStack(spacing: 6) {
+                        ForEach(TreatBook.foods, id: \.self) { f in
+                            Button { world.dropTreat(f) } label: {
+                                if let i = Art.png("art/things/\(f).png") { Image(decorative: i, scale: 1).interpolation(.none).resizable().frame(width: CGFloat(i.width) * 2.4, height: CGFloat(i.height) * 2.4).frame(width: 38, height: 34) }
+                            }.buttonStyle(.plain).help(f.capitalized)
+                        }
+                    }.padding(10)
+                }
+            Button { world.startParty() } label: { Image(systemName: "party.popper.fill").font(.system(size: 13, weight: .heavy)).frame(width: 16, height: 22) }
+                .tint(.pink).help("Party!").disabled(world.underwater)
             Button { world.toggleDive() } label: {
                 Image(systemName: world.underwater ? "arrow.up" : "arrow.down").font(.system(size: 14, weight: .heavy)).frame(width: 16, height: 22)
             }

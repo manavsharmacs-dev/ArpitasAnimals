@@ -56,6 +56,9 @@ namespace ArpitaCore
         public bool AtHome;
         /// <summary>How far back on the land its home stands.</summary>
         public double Lane = Shore.HomeLane;
+        /// <summary>It goes in through the door, so there's nothing to see until it comes out again (Arpita's cottage).</summary>
+        public bool Inside;
+        public bool Indoors { get; private set; }
 
         private bool arrived, leavingPerch;
         private double held, lift, hopT;
@@ -100,6 +103,12 @@ namespace ArpitaCore
                 return true;
             }
 
+            if (Inside && !Indoors)
+            {
+                // Up to the door first.
+                if (Math.Abs(p.Lane - Lane) > 2 && T < 60) { p.Show(p.MoveClip(Fast)); Stand(p, ctx); return true; }
+                Indoors = true; p.Hush();
+            }
             held += dt;
             p.Show(ThenAfter >= 0 && held >= ThenAfter && ThenClips != null ? ThenClips : Clips);
             Stand(p, ctx, lift);

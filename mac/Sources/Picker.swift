@@ -6,7 +6,9 @@ struct PickerView: View {
     @ObservedObject var app: AppModel
     @State private var tab: String
     @State private var traitsVersion = 0
-    init(app: AppModel, tab: String = "About") { self.app = app; _tab = State(initialValue: tab) }
+    /// Which page is open: the animals, or the people (Arpita, and whoever joins her).
+    @State private var people: Bool
+    init(app: AppModel, tab: String = "About") { self.app = app; _tab = State(initialValue: tab); _people = State(initialValue: Roster.find(app.selected)?.isPerson ?? false) }
 
     // Every colour is written out (nothing follows the Mac's dark mode): the background is always cream,
     // so text in the system's dark-mode colours would be washed out.
@@ -20,19 +22,21 @@ struct PickerView: View {
             Rectangle().fill(muted).frame(width: 1)
             VStack(alignment: .leading, spacing: 10) {
                 HStack {
-                    Text("Choose your animals").font(.system(size: 22, weight: .bold)).foregroundColor(crimson)
+                    Text(people ? "Choose your people" : "Choose your animals").font(.system(size: 22, weight: .bold)).foregroundColor(crimson)
+                    pill("Animals", on: !people) { people = false }
+                    pill("People", on: people) { people = true }
                     Spacer()
                     pill(app.ocean.isActive ? "Close the island" : "Open the island", on: true) { app.menuOcean(nil) }
                     Text("\(app.out.count) / \(AppModel.maxOut) out").font(.system(size: 13, weight: .semibold)).foregroundColor(soft)
                 }
-                Text("Click an animal to meet them. Double-click to bring them out or put them away.")
+                Text("Click someone to meet them. Double-click to bring them out or put them away.")
                     .font(.system(size: 12)).foregroundColor(soft)
                 if let m = app.message { Text(m).font(.system(size: 12, weight: .semibold)).foregroundColor(crimson) }
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
-                        ForEach(Roster.all, id: \.id) { p in card(p) }
+                        ForEach(page, id: \.id) { p in card(p) }
                         // Always at least four free places for whoever comes next, and no ragged last row.
-                        ForEach(0..<PickerView.openSlots(Roster.all.count), id: \.self) { _ in soonCard }
+                        ForEach(0..<PickerView.openSlots(page.count), id: \.self) { _ in soonCard }
                     }.padding(.vertical, 4)
                 }
                 HStack {
@@ -45,10 +49,12 @@ struct PickerView: View {
         }
         .background(cream)
         .foregroundColor(ink)
+        .onChange(of: app.selected) { id in if let p = Roster.find(id) { people = p.isPerson } }
         .environment(\.colorScheme, .light)
         .frame(minWidth: 1000, minHeight: 680)
     }
 
+    private var page: [PetInfo] { Roster.all.filter { $0.isPerson == people } }
     static func openSlots(_ n: Int) -> Int { 4 + (4 - (n + 4) % 4) % 4 }
 
     private func pill(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {

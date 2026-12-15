@@ -127,6 +127,30 @@ namespace ArpitaTests
         }
 
         [Test]
+        public static void ArpitaGoesInsideHerCottageAndComesOutAgain()
+        {
+            var s = new Sim(Arpita.Id, "olly");
+            DesktopPet her = s.Get<DesktopPet>(Arpita.Id);
+            bool In() => her.Errand is Visit v && v.Indoors;
+            s.Run(6); her.EndErrand();
+            Assert.True(Arpita.Start("home", her, s.Ctx(), s.Pets), "she sets off");
+            for (int i = 0; i < 40 && !In(); i++) s.Run(1, () => CheckRules(s));
+            Assert.True(In(), "she's inside"); Assert.Near(s.World.Cottage.X, her.Pos.X, 4);
+            for (int i = 0; i < 60 && In(); i++) s.Run(1);
+            Assert.True(!In(), "she comes out by herself");
+            // In again, then a flood: she comes along for the swim.
+            her.EndErrand(); Arpita.Start("home", her, s.Ctx(), s.Pets);
+            for (int i = 0; i < 40 && !In(); i++) s.Run(1);
+            s.Shore.SetUnderwater(true); s.Run(20, () => CheckRules(s));
+            Assert.True(her.Errand is Swim, "she comes underwater too");
+            s.Shore.SetUnderwater(false); s.Run(40, () => CheckRules(s));
+            // Pressed while she's in: out she comes. And she waits out the snow in there.
+            var snow = Director.ShelterFor(her, s.Ctx()) as Visit;
+            Assert.True(snow != null && snow.Inside, "she shelters in her cottage");
+            Assert.True(Arpita.GoInside(new PetContext { World = s.World }, 5) == null, "no cottage without the island");
+        }
+
+        [Test]
         public static void HomesStandOnTheLandClubArpitaIsOnTheSeabedAndTheBirdhouseHangsOnHerWall()
         {
             var s = new Sim("zorro", "quacky", "bubbles", "olly");

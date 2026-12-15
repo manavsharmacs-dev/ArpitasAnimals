@@ -251,3 +251,11 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - **Arpita:** on both apps. All her pictures come from one master drawing (`tools/arpita_art.py`), so her face, hair, hoops, necklace, height and build are identical in every outfit and pose; the tool stops if they aren't. Cuteness attacks, petting, carrying, dancing, treats, racing, fetch, riding Manav (`Arpita.cs`, `ArpitaLife.swift`).
 - **Mac picker:** text no longer washes out in dark mode; tabs for things to do, personality and looks; always at least four free places.
 - Checked: Windows 105 tests passed (3 runs), the real exe run under Wine (flooding, draining, window order); Mac `--selftest` and `--worldtest` passed (the world test presses every button for every animal). Not checked by eye on a real Windows PC or on Manny's screen.
+
+## Seasons on the Mac, and Arpita's cottage on Windows (2026-12-15, Claude)
+- **Mac** (`mac/Sources/Season.swift`) now has what Windows had: the sun and moon (20 minutes each, same clock as Windows), snow showers in December with snow settling on the land and roofs, Christmas lights, Santa hats, everyone sheltering (Pebble plays, the dogs go to bed, Arpita goes in), treats, and the party. Treats and Party! are in the little bar by the Dock and in the 🐾 menu, along with the switches for the sky and Christmas.
+- Treat and hat pictures come from the Windows code: run `python3 tools/things_art.py` after changing them in `WorldViews.cs`.
+- Opening the Mac app again while it's running now shows the picker.
+- **Windows:** Arpita goes inside her cottage by herself (longer at night), when it snows, and with the "Go inside" button; press it again to bring her out (`Arpita.GoInside`, `Visit.Inside`).
+- Checked: 106 Windows tests; Mac `--worldtest` now also plays treats, a party, a snow shower and floods in the middle of them, for every animal.
+- **People have their own page in the picker** (Animals / People; Windows also has Favorites). Anyone with the tag `human` is on it: `mac/art/roster.json` on the Mac, `Tags` of the `PetInfo` on Windows (see `Arpita.AddToRoster`).

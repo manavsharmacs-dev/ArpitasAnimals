@@ -92,7 +92,7 @@ namespace ArpitaApp
                 // the animals, in their current poses (hats on at Christmas)
                 foreach (DesktopPet p in pets)
                 {
-                    if (p.Done) continue;
+                    if (p.Done || p.Errand is Visit { Indoors: true }) continue;
                     Frame f = art.Oriented(p.CurrentFrame, p.FacingRight);
                     int pad = 0;
                     if (w.Christmas) { f = Hats.On(f, p.FacingRight, p.Info.DesktopScale >= 2.2); pad = Hats.Pad; }

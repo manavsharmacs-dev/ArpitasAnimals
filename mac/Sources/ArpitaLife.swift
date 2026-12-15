@@ -37,7 +37,8 @@ extension OceanWorldModel {
         guard let p = arpita, p !== f else { return false }
         let id = f.pet.info.id
         if k == .ride { return id == "bubbles" && p.place == .water && f.place == .water }
-        guard p.place == .land, f.place == .land, flood < 0.05, f.visit == nil, !p.headingIn, !f.headingIn, f.pet.activityNow != .leaving, f.pet.activityNow != .arriving else { return false }
+        guard p.task == nil, f.task == nil, party == nil, !Season.snowing || p.visit == nil,
+              p.place == .land, f.place == .land, flood < 0.05, f.visit == nil, !p.headingIn, !f.headingIn, f.pet.activityNow != .leaving, f.pet.activityNow != .arriving else { return false }
         if let d = f.pet as? DogPet, d.busy { return false }
         switch k {
         case .carry: return OceanWorldModel.small.contains(id)
@@ -91,7 +92,7 @@ extension OceanWorldModel {
         if let w = loveWish, p.place == .land, p.pet.activityNow != .arriving { loveWish = nil; startLove(w) }
         guard let l = love else {
             loveRest -= dt
-            guard loveRest <= 0, p.visit == nil, !(p.place == .land && [.sleeping, .arriving].contains(p.pet.activityNow)) else { return }
+            guard loveRest <= 0, p.visit == nil, p.task == nil, party == nil, !(p.place == .land && [.sleeping, .arriving].contains(p.pet.activityNow)) else { return }
             loveRest = 5
             if p.place == .water { if chance(0.3) { for a in actors where canLove(.ride, a) && abs(a.pet.x - p.pet.x) < 400 { startLove(.ride, with: a.pet.info.id); return } }; return }
             guard let f = pick(actors.filter { canLove(.pet, $0) }) else { return }

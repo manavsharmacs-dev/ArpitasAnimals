@@ -34,6 +34,8 @@ if [[ "${1:-}" == "install" ]]; then
   rm -rf "$HOME/Applications/Arpita's Animals.app"
   cp -R "$APP" "$HOME/Applications/"
   echo "✅ Installed to ~/Applications/Arpita's Animals.app"
+  # If it was opened again while this was building, that copy is the old version: close it, or "open" would just show it.
+  pkill -x ArpitasAnimals 2>/dev/null && sleep 1 || true
   open "$HOME/Applications/Arpita's Animals.app"
 elif [[ "${1:-}" != "nolaunch" ]]; then
   echo "✅ Built $APP"

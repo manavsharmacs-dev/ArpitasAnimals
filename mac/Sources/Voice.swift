@@ -73,9 +73,9 @@ final class Personality {
     let feeds = Feeds()
     var remarkEvery = 80.0, talkEvery = 240.0
     private var hush = 5.0, greeted: Set<String> = [], last: [String: String] = [:]
-    private var wasNight = Personality.isNight
+    private var wasNight = Personality.isNight, wasSnowing = Season.snowing
     private var talk: [(String, String)]?, at = 0, talkT = 0.0
-    static var isNight: Bool { let h = Calendar.current.component(.hour, from: Date()); return h >= 21 || h < 6 }
+    static var isNight: Bool { Season.isNight }
 
     static func seconds(_ line: String) -> Double { clamp(1.2 + Double(line.count) * 0.055, 2.2, 11) }
     private func pick(_ id: String, _ kind: String) -> String? {
@@ -118,12 +118,13 @@ final class Personality {
         guard hush <= 0 else { return }
         for p in pets where !greeted.contains(p.info.id) && awake(p) { greeted.insert(p.info.id); if chance(0.75) && speak(p, "hello") { return } }
         if Personality.isNight != wasNight { wasNight.toggle(); if let p = someone(pets) { speak(p, wasNight ? "night" : "morning"); return } }
+        if Season.snowing != wasSnowing { wasSnowing.toggle(); if wasSnowing, let p = someone(pets) { speak(p, "snow"); return } }
         if chance(dt / talkEvery) { startTalk(pets); return }
         let n = Double(pets.filter { Personality.level($0.info.id) > 0 }.count)
         guard n > 0, chance(dt / remarkEvery * min(1.6, 0.6 + n * 0.2)), let p = someone(pets) else { return }
         if feeds.has(p.info.id) && chance(0.3) { tellFound(p); return }
         if p is DogPet { return }          // they bark when they feel like it (their own sliders)
-        speak(p, Personality.isNight && chance(0.3) ? "night" : "idle")
+        speak(p, Season.snowing && chance(0.4) ? "snow" : Personality.isNight && chance(0.3) ? "night" : "idle")
     }
     @discardableResult func startTalk(_ pets: [Pet]) -> Bool {
         let can = Personality.talks.filter { t in t.allSatisfy { l in pets.contains { $0.info.id == l.0 && awake($0) && !(($0 as? DogPet)?.busy ?? false) } && Personality.level(l.0) > 0 } }

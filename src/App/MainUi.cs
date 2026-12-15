@@ -303,14 +303,16 @@ namespace ArpitaApp
 
         private void DrawRoster(Graphics g)
         {
-            Theme.Text(g, "Choose your animals", Theme.F(26), Theme.Crimson, 556, 88);
-            Theme.Text(g, "Click an animal to meet them. Up to " + AppState.MaxOut + " can play at once.", Theme.F(15, false), Theme.InkSoft, 558, 124);
+            Theme.Text(g, model.State.FavoritesOnly ? "Your favorites" : model.People ? "Choose your people" : "Choose your animals", Theme.F(26), Theme.Crimson, 556, 88);
+            Theme.Text(g, "Click someone to meet them. Up to " + AppState.MaxOut + " can play at once.", Theme.F(15, false), Theme.InkSoft, 558, 124);
 
-            // All / Favorites filter
+            // Animals / People / Favorites
             bool favOnly = model.State.FavoritesOnly;
-            var all = new RectangleF(1062, 92, 78, 32);
+            var all = new RectangleF(964, 92, 92, 32);
+            var people = new RectangleF(1062, 92, 78, 32);
             var favs = new RectangleF(1146, 92, 106, 32);
-            FilterPill(g, "filter.all", all, "All", !favOnly, () => model.SetFavoritesOnly(false), false);
+            FilterPill(g, "filter.all", all, "Animals", !favOnly && !model.People, () => model.ShowPage(false), false);
+            FilterPill(g, "filter.people", people, "People", !favOnly && model.People, () => model.ShowPage(true), false);
             FilterPill(g, "filter.fav", favs, "Favorites", favOnly, () => model.SetFavoritesOnly(true), true);
 
             PetInfo[] slots = model.Slots();
@@ -328,7 +330,7 @@ namespace ArpitaApp
                 else if (favOnly && i == 0 && !anyFav)
                 {
                     Theme.FillRound(g, new RectangleF(card.X, card.Y, cw * cols + gap * (cols - 1), ch), 14, Theme.Locked);
-                    Theme.TextCentered(g, "No favorites yet. Tap the heart on an animal to add them here!", Theme.F(18, false), Theme.InkSoft,
+                    Theme.TextCentered(g, "No favorites yet. Tap the heart on someone to add them here!", Theme.F(18, false), Theme.InkSoft,
                         new RectangleF(card.X, card.Y, cw * cols + gap * (cols - 1), ch));
                     break;
                 }

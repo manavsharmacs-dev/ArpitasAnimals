@@ -327,7 +327,7 @@ final class Pack {
 
 enum DogMode {
     case arriving, idle, wander, sit, lie, sleep, pant, sulk, zoomies, chaseCursor, chaseFriend, petted, bellyRub, scratch, barkForPets, squat
-    case approach, bow, playChase, playFlee, steal, fetch, carryBack, present, held, falling, fighting, goNap, nap, bed, leash, skid, leaving, dance, tag
+    case approach, bow, playChase, playFlee, steal, fetch, carryBack, present, held, falling, fighting, goNap, nap, bed, leash, skid, leaving, dance, tag, away
 }
 
 final class DogPet: Pet {
@@ -457,6 +457,10 @@ final class DogPet: Pet {
         if mode != .petted { hearts(2); begin(.petted, 1, "pet_fwd") } else { until = now + 0.5 }
     }
     private var petFrom: CGFloat?
+    /// Off doing something the world is in charge of (a treat, the parade), and back again with `idle()`.
+    func away() { pack.drop(self); leashed = false; if inBed || mode == .nap { letOut() }; friend = nil; playmate = nil; land(); begin(.away, 9999) }
+    /// Snow: into bed, if it's out.
+    func headForBed() { if pack.bedSpot(self) != nil { begin(.goNap, 40, "walk") } }
     /// Arpita has him in her arms / is dancing with him / is running away from him, laughing.
     func liftedUp() { pack.drop(self); begin(.held, 9999, "pet_up") }
     func boogie(_ right: Bool) { if mode != .dance { begin(.dance, 1, "wag", rate: 1.8) }; until = now + 0.4; facingRight = right }
@@ -649,8 +653,9 @@ final class DogPet: Pet {
             x = b.x; y = b.y; lane = pack.bedLane; laneWish = lane; facingRight = isZorro
             if now - began > 4 { play("sleep") }
             rate = 1
-            if mode == .nap && timeUp { letOut() }
+            if mode == .nap && timeUp && !Season.snowing { letOut() }
         case .leash, .skid: leashStep(dt)
+        case .away: break
         case .dance: if y <= 0 { vy = 130 }; if timeUp { begin(.pant, 2, "wag", rate: 1.5) }
         case .tag: if abs(goal - x) > 46 { go(goal, runSpeed, dt, run: true) } else { anim("bark") }; if timeUp { begin(.pant, 3, "wag", rate: 1.5) }
         case .leaving:

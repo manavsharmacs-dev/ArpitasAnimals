@@ -23,6 +23,8 @@ struct PetInfo {
     let tags: [String], chases: [String], fleesFrom: [String]
     let scale: CGFloat, walk: CGFloat, run: CGFloat
     func has(_ tag: String) -> Bool { tags.contains(tag) }
+    /// People have their own page on the picker: give them the tag "human" in roster.json and they're on it.
+    var isPerson: Bool { has("human") }
 }
 
 enum Roster {

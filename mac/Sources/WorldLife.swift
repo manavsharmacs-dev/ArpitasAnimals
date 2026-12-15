@@ -69,7 +69,7 @@ extension OceanWorldModel {
 
     /// Now and then someone heads home, or over to see their best friend. True if they set off.
     func maybeVisit(_ a: OceanActor, _ dt: Double) -> Bool {
-        guard !(a.pet is DogPet), !underwater, flood == 0, !a.headingIn, [.idle, .sitting, .walking].contains(a.pet.activityNow), !inSocial(a) else { return false }
+        guard !(a.pet is DogPet), !underwater, flood == 0, !a.headingIn, [.idle, .sitting, .walking].contains(a.pet.activityNow), !inSocial(a), party == nil, !Season.snowing else { return false }
         let night = Personality.isNight
         if chance(dt / (night ? 70 : 200)), let v = homeVisit(a, night: night) { a.visit = v; return true }
         if !night && chance(dt / 260), let f = actors.first(where: { $0.pet.info.id == Personality.all[a.pet.info.id]?.friend }), f.place == .land, f.visit == nil, f.pet.activityNow != .leaving {
@@ -118,7 +118,7 @@ extension OceanWorldModel {
         voice.feeds.update(dt, out: actors.map(\.pet.info.id))
         for i in fx.indices {
             fx[i].age += dt
-            if fx[i].kind == "drop" { fx[i].vy -= 500 * CGFloat(dt) }
+            if fx[i].kind == "drop" { fx[i].vy -= 500 * CGFloat(dt) } else if fx[i].kind.hasPrefix("confetti") { fx[i].vy -= 45 * CGFloat(dt) }
             fx[i].x += fx[i].vx * CGFloat(dt) + (fx[i].kind == "z" ? CGFloat(sin(fx[i].age * 4)) * 0.4 : 0)
             fx[i].y += fx[i].vy * CGFloat(dt)
         }
@@ -131,13 +131,19 @@ extension OceanWorldModel {
     }
 
     func addFx(_ kind: String, _ x: CGFloat, _ y: CGFloat, _ lane: CGFloat, _ vx: CGFloat, _ vy: CGFloat, _ life: Double) {
-        guard fx.count < 90, let img = Props.image(kind) else { return }
+        guard fx.count < 240, let img = kind.hasPrefix("confetti") ? confetti(kind) : Props.image(kind) else { return }
         let l = CALayer()
         l.contents = img; l.magnificationFilter = .nearest
         l.bounds = CGRect(x: 0, y: 0, width: CGFloat(img.width) * thingPx, height: CGFloat(img.height) * thingPx)
         l.zPosition = kind == "puddle" ? 100 - lane - 0.2 : 180
         landPets.addSublayer(l)
         fx.append(LandFx(kind: kind, layer: l, lane: lane, x: x, y: y, vx: vx, vy: vy, life: life))
+    }
+
+    private func confetti(_ kind: String) -> CGImage? {
+        let colors = [RGB(255, 95, 162), RGB(255, 211, 74), RGB(95, 200, 255), RGB(124, 220, 106), RGB(255, 255, 255)], c = PixelCanvas(2, 3)
+        c.rect(0, 0, 2, 3, colors[(Int(kind.suffix(1)) ?? 0) % 5])
+        return c.image()
     }
 
     /// Draws the toys, poops, cloud, effects, leashes, club lights and speech (inside render's transaction).
@@ -238,7 +244,7 @@ extension OceanWorldModel {
         if !dragging, hypot(p.x - pressPoint.x, p.y - pressPoint.y) > 5 {
             dragging = true
             switch t {
-            case .actor(let a): if let d = a.pet as? DogPet { d.pickUp(CGPoint(x: p.x, y: p.y - ground(d.lane))) }
+            case .actor(let a): if let d = a.pet as? DogPet { if a.task != nil { endTask(a) }; d.pickUp(CGPoint(x: p.x, y: p.y - ground(d.lane))) }
             case .toy(let t): grabOffset = CGPoint(x: t.x - p.x, y: ground(t.lane) + t.y - p.y); pack.grab(t)
             case .bed(let b): grabOffset = CGPoint(x: b.x - p.x, y: 0)
             default: break
@@ -303,6 +309,8 @@ extension OceanWorldModel {
 
     func act(_ id: String, _ key: String) {
         guard let a = actors.first(where: { $0.pet.info.id == id }) else { return }
+        if a.task?.inParade == true { return }          // not in the middle of the party
+        if a.task != nil, key != "found", !key.hasPrefix("trick:") { endTask(a) }
         if let d = a.pet as? DogPet { if key == "call" { d.callTo(cursorNow.x) } else { _ = d.action(key) }; return }
         if key.hasPrefix("trick:") { if voice.runTrick(a.pet, String(key.dropFirst(6)))?.hearts == true, a.place == .land { for _ in 0..<6 { addFx("heart", a.pet.x + CGFloat(rnd(-16, 16)), a.bodyHeight, a.lane, CGFloat(rnd(-20, 20)), CGFloat(rnd(40, 80)), 1.4) } } else { a.react = 1.1 }; return }
         if let k = Love.Kind(rawValue: key), id == "arpita" { startLove(k); return }

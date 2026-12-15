@@ -82,7 +82,12 @@ namespace ArpitaTests
             var m = new SelectModel(new AppState());
             PetInfo[] slots = m.Slots();
             Assert.Equal(24, slots.Length);                       // always at least four free places
-            Assert.Equal(17, slots.Count(p => p != null));
+            Assert.Equal(16, slots.Count(p => p != null));
+            Assert.True(slots.All(p => p == null || !p.IsPerson), "people aren't among the animals");
+            m.ShowPage(true);                                     // the people have their own page
+            Assert.Equal("arpita", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
+            Assert.Equal(6, m.Slots().Length);
+            Assert.True(new SelectModel(new AppState { Selected = "arpita" }).People, "opens on the page of whoever is selected");
             foreach (PetInfo p in Roster.All) Assert.Equal(5, p.Stats.Length, p.Id);
         }
 
@@ -94,7 +99,7 @@ namespace ArpitaTests
             m.Changed += () => changes++;
             m.ToggleFavorite("bruno");
             m.ToggleFavorite("quacky");
-            Assert.Equal("quacky,bruno,olly,zorro,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover,arpita", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
+            Assert.Equal("quacky,bruno,olly,zorro,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
             m.SetFavoritesOnly(true);
             Assert.Equal("quacky,bruno", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
             m.ToggleFavorite("bruno");   // un-heart

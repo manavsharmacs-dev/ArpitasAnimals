@@ -33,6 +33,7 @@ namespace ArpitaCore
             new[] { "carry", "Pick someone up", "The little ones" }, new[] { "dance", "Dance party", "Everybody move" },
             new[] { "treat", "Give a treat", "Snack time" }, new[] { "race", "Catch me if you can", "Run, baby, run" },
             new[] { "fetch", "Play fetch", "For the dogs" }, new[] { "ride", "Ride Manav", "Fastest dolphin around" },
+            new[] { "home", "Go inside", "Cozy time in her cottage" },
         };
 
         private static readonly HashSet<string> Small = new HashSet<string> { "zorro", "mochi", "quacky", "sprout", "pebble", "sheldon", "noodle", "bandit" };
@@ -54,9 +55,24 @@ namespace ArpitaCore
         }
 
         /// <summary>Starts something with whoever she likes best that's around (the dogs first). False if nobody is.</summary>
+        /// <summary>In through her front door for a while. Null when her cottage isn't there (no land, or homes are off).</summary>
+        public static Visit GoInside(PetContext ctx, double secs)
+        {
+            Home c = ctx.Shore == null ? null : ctx.World.Cottage;
+            return c == null ? null : new Visit { Kind = "home", Priority = 2, AtHome = true, Inside = true, X = c.X, Lane = Shore.CottageLane - 2, Duration = secs };
+        }
+
         public static bool Start(string what, DesktopPet her, PetContext ctx, IList<DesktopPet> pets, DesktopPet them = null)
         {
             if (her == null || Shore.InWater(her) || her.Errand is Adore a && a.Together && them == null) return false;
+            if (what == "home")
+            {
+                if (her.Errand is Visit v && v.Indoors) { her.EndErrand(); return true; }      // and out again
+                Visit go = GoInside(ctx, Rng.Range(20, 45));
+                if (go == null) return false;
+                her.EndErrand();
+                return her.Give(go);
+            }
             them = them ?? Favorite(pets.Where(p => Can(what, her, p, ctx)).ToList());
             if (them == null || !Can(what, her, them, ctx)) return false;
             her.EndErrand();

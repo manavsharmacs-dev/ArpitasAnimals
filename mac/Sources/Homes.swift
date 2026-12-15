@@ -34,6 +34,7 @@ final class Home {
     let kind: HomeKind
     var x: CGFloat = 0, lift: CGFloat = 0, flip = false
     let layer = CALayer()
+    var dressed = "", looks: [String: CGImage] = [:]      // with snow or Christmas lights (Season.swift)
 
     init(_ kind: HomeKind) {
         self.kind = kind
@@ -61,6 +62,8 @@ final class HomeVisit {
     let x: CGFloat, lane: CGFloat, perch: CGFloat, clips: [String], faceRight: Bool?
     /// Goes in through the door and comes out again later (Arpita's cottage).
     let inside: Bool
+    /// Waiting out the snow (until it stops).
+    var shelter = false
     var left: Double, there = false, hop = -1.0, leaving = false, lift: CGFloat = 0
     init(x: CGFloat, lane: CGFloat, perch: CGFloat = 0, clips: [String], seconds: Double, faceRight: Bool? = nil, inside: Bool = false) {
         self.x = x; self.lane = lane; self.perch = perch; self.clips = clips; left = seconds; self.faceRight = faceRight; self.inside = inside

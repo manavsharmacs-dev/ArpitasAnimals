@@ -75,7 +75,9 @@ enum Scenery {
     /// Points of land above the waterline, below it (the shore slopes under the water), and room for trees.
     static let landAbove: CGFloat = 116, landBelow: CGFloat = 28, treeRoom: CGFloat = 104
 
-    static func land(width: CGFloat) -> CGImage {
+    /// `snow`: 0 (none) to 3 (deep), settling on the grass, bushes and palms.
+    static func land(width: CGFloat, snow: Int = 0) -> CGImage {
+        let white = RGB(255, 255, 255), cold = RGB(222, 235, 248)
         let w = Int(width / scenePx) + 1
         let sky = Int(treeRoom / scenePx), shoreRow = sky + Int(landAbove / scenePx)
         let c = PixelCanvas(w, shoreRow + Int(landBelow / scenePx))
@@ -99,7 +101,12 @@ enum Scenery {
                 if y < b {
                     let depth = Double(y - t) / Double(max(1, b - t))
                     let v = noise(Double(x) / 17 + Double(y) / 5, 20 + y / 4) + (hash(x, y) - 0.5) * 0.25 + depth * 0.25
-                    c.set(x, y, y == t ? edge : y == t + 1 ? g1 : v > 0.78 ? g1 : v > 0.36 ? g2 : g3)
+                    var k = y == t ? edge : y == t + 1 ? g1 : v > 0.78 ? g1 : v > 0.36 ? g2 : g3
+                    if snow > 0 && y > t {
+                        let drift = noise(Double(x) / 23 + Double(y) / 7, 60 + y / 5) + (hash(x, y + 99) - 0.5) * 0.3, s = Double(snow) * 0.24
+                        if drift > 1 - s { k = drift > 1.12 - s ? white : cold }
+                    }
+                    c.set(x, y, k)
                 } else if y < b + 2 {
                     c.set(x, y, y == b ? g3 : s1)
                 } else {
@@ -117,7 +124,7 @@ enum Scenery {
             let x = Int(hash(i, 40) * Double(w)), t = top(x) + 6, b = beach(x) - 3
             guard b > t else { continue }
             let y = t + Int(hash(i, 41) * Double(b - t))
-            if hash(i, 42) < 0.3 {
+            if hash(i, 42) < 0.3 && snow < 2 {
                 let p = petals[Int(hash(i, 43) * 4) % 4]
                 c.set(x, y + 1, p); c.set(x - 1, y, p); c.set(x + 1, y, p); c.set(x, y - 1, p); c.set(x, y, RGB(250, 190, 60)); c.set(x, y + 2, edge)
             } else { c.set(x, y, edge); c.set(x, y - 1, g3); c.set(x - 1, y - 1, edge); c.set(x + 1, y - 2, edge); c.set(x + 1, y - 1, g3) }
@@ -126,6 +133,16 @@ enum Scenery {
             let x = Int(hash(i, 50) * Double(w)), y = shoreRow - 9 + Int(hash(i, 51) * 4)
             if hash(i, 52) < 0.5 { c.blob(x, y, 2 + Int(hash(i, 53) * 2), 1, RGB(214, 212, 206), RGB(172, 170, 168), RGB(130, 128, 130), RGB(86, 82, 86)) }
             else { c.rect(x, y, 3, 1, RGB(255, 190, 180)); c.set(x + 1, y - 1, RGB(255, 214, 204)); c.rect(x, y + 1, 3, 1, RGB(206, 130, 126)) }
+        }
+        if snow > 0 {
+            // A white cap along every top edge: the back of the grass, the bushes, the palms.
+            for x in 0..<w {
+                var y = 1
+                while y < sky + 14 {
+                    if c.solid(x, y) && !c.solid(x, y - 1) { for k in 0..<snow where c.solid(x, y + k) { c.set(x, y + k, k == snow - 1 && snow > 1 ? cold : white) }; y += 4 }
+                    y += 1
+                }
+            }
         }
         return c.image()
     }

@@ -28,6 +28,9 @@ namespace ArpitaCore
         /// <summary>Hint under "Come here!" in the control panel (null = "Runs over to your mouse").</summary>
         public string CallHint;
 
+        /// <summary>People have their own page on the picker: give them the tag "human" and they're on it.</summary>
+        public bool IsPerson => HasTag("human");
+
         public bool HasTag(string tag)
         {
             foreach (string t in Tags) if (t == tag) return true;
@@ -39,9 +42,9 @@ namespace ArpitaCore
     {
         /// <summary>Always at least this many open spots for animals still to come.</summary>
         public const int OpenSlots = 4;
-        /// <summary>Slots on the character select screen: everyone, plus the open spots, in full rows.</summary>
+        /// <summary>Slots on a page of the character select screen for this many: everyone, plus the open spots, in full rows.</summary>
         public const int Columns = 6;
-        public static int Slots => (All.Count + OpenSlots + Columns - 1) / Columns * Columns;
+        public static int SlotsFor(int count) => (count + OpenSlots + Columns - 1) / Columns * Columns;
 
         public static readonly string[] StatNames = { "Energy", "Cuddles", "Mischief", "Chatty", "Sleepy" };
 

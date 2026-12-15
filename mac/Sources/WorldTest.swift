@@ -8,6 +8,7 @@ enum WorldTest {
         func play(_ w: OceanWorldModel, _ seconds: Double) {
             for _ in 0..<Int(seconds * 30) { w.tick(dt: 1.0 / 30, cursor: .zero); for p in w.problems() { problems[p.replacingOccurrences(of: #"\(.*\)"#, with: "", options: .regularExpression), default: 0] += 1 } }
         }
+        Season.pretendSnow = false
         // Every animal, in groups like the app allows, through day on land, flood, underwater and back.
         let ids = Roster.all.map(\.id)
         var swam: Set<String> = [], returned: Set<String> = []
@@ -68,6 +69,39 @@ enum WorldTest {
                 w.toggleDive(); play(w, 5); save(w, "\(folder)/\(name)6-back.png")
             }
         }
+        // The seasons: treats, the party, a snow shower and the sky, for every group.
+        func at(_ clock: Double) -> Date { Date(timeIntervalSinceNow: clock - Season.clock) }
+        func note(_ p: String) { problems[p, default: 0] += 1 }
+        Season.pretendSnow = false; Season.pretendNow = nil
+        for (n, cast) in [["arpita", "zorro", "bruno", "pebble", "clover"], ["bubbles", "mochi", "quacky", "gilly", "sprout"], ["olly", "atlas", "bandit", "pudding", "tater"], ["noodle", "sheldon", "zorro", "bubbles", "arpita"]].enumerated() {
+            Season.pretendNow = nil; Season.pretendNow = at(600)
+            let w = OceanWorldModel()
+            w.layout(size: screen, dock: 0); w.sync(ids: cast, size: { _ in 1 }); play(w, 8)
+            for f in TreatBook.foods { if !w.dropTreat(f) { note("couldn't drop a treat") } }
+            play(w, 2.6); if let folder = folder { save(w, "\(folder)/s\(n)-treats.png") }
+            play(w, 45); if !w.treats.isEmpty { note("treats left uneaten after 45 s: \(w.treats.map(\.food))") }
+            play(w, 10)
+            if !w.startParty() { note("the party didn't start") }
+            play(w, 14); if let folder = folder { save(w, "\(folder)/s\(n)-party.png") }
+            play(w, 48); if w.party != nil || w.actors.contains(where: { $0.task != nil }) { note("the party didn't end") }
+            Season.pretendSnow = true
+            play(w, 45)
+            // Out for two looks in a row (someone may just have come out of the sea).
+            func out() -> Set<String> { Set(w.actors.filter { $0.place == .land && $0.visit?.shelter != true && $0.task == nil && !($0.pet is DogPet) }.map(\.pet.info.id)) }
+            let early = out(); play(w, 12); let late = out()
+            for id in early.intersection(late) { note("\(id) is out in the snow") }
+            for d in w.pack.dogs where ![.goNap, .nap, .bed].contains(d.mode) { note("\(d.info.id) is out in the snow (\(d.mode))") }
+            play(w, 110); Season.pretendNow = nil; Season.pretendNow = at(1800); play(w, 0.5); if let folder = folder { save(w, "\(folder)/s\(n)-snow-night.png") }
+            // Flooding in the middle of it all, and back.
+            w.toggleDive(); play(w, 8); w.toggleDive(); play(w, 30)
+            Season.pretendSnow = false; play(w, 40)
+            if w.actors.contains(where: { $0.visit?.shelter == true }) { note("still sheltering after the snow") }
+            w.dropTreat("bone"); w.startParty(); play(w, 3); w.toggleDive(); play(w, 8)
+            if w.party != nil || w.actors.contains(where: { $0.task != nil }) { note("the party went on underwater") }
+            w.toggleDive(); play(w, 20)
+        }
+        Season.pretendSnow = nil; Season.pretendNow = nil
+        for (p, n) in problems.sorted(by: { $0.key < $1.key }) { print("PROBLEM \(p) ×\(n)") }
         print(problems.isEmpty ? "WORLDTEST PASSED" : "WORLDTEST FAILED")
         return problems.isEmpty ? 0 : 1
     }

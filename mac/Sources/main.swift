@@ -2,7 +2,10 @@ import AppKit
 import SwiftUI
 
 /// The app: remembers who's out, runs the animals, the menu-bar icon and the picker window.
-final class AppModel: NSObject, ObservableObject {
+final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
+    /// Opening the app again while it's running shows the picker.
+    func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool { showPicker(select: nil); return false }
+
     static let maxOut = 5
 
     @Published var out: [String] = []
@@ -179,6 +182,22 @@ final class AppModel: NSObject, ObservableObject {
             let grass = NSMenuItem(title: "Place sea grass at a click…", action: #selector(menuGrass(_:)), keyEquivalent: ""); grass.target = self; m.addItem(grass)
             let weed = NSMenuItem(title: "Place seaweed at a click…", action: #selector(menuWeed(_:)), keyEquivalent: ""); weed.target = self; m.addItem(weed)
         }
+        if ocean.isActive && !ocean.underwater {
+            let treats = NSMenuItem(title: "Drop a treat", action: nil, keyEquivalent: ""), list = NSMenu()
+            for f in TreatBook.foods {
+                let i = NSMenuItem(title: f.capitalized, action: #selector(menuTreat(_:)), keyEquivalent: ""); i.target = self; i.representedObject = f
+                if let c = Art.png("art/things/\(f).png") { i.image = NSImage(cgImage: c, size: NSSize(width: CGFloat(c.width) * 1.5, height: CGFloat(c.height) * 1.5)) }
+                list.addItem(i)
+            }
+            treats.submenu = list; m.addItem(treats)
+            let party = NSMenuItem(title: "Party!", action: #selector(menuParty(_:)), keyEquivalent: ""); party.target = self; m.addItem(party)
+        }
+        let sun = NSMenuItem(title: "Sun and moon", action: #selector(menuSun(_:)), keyEquivalent: ""); sun.target = self; sun.state = Season.dayNightOn ? .on : .off; m.addItem(sun)
+        let xmas = NSMenuItem(title: "Christmas snow and Santa hats", action: nil, keyEquivalent: ""), when = NSMenu()
+        for (v, t) in [("auto", "In December"), ("on", "Always"), ("off", "Never")] {
+            let i = NSMenuItem(title: t, action: #selector(menuChristmas(_:)), keyEquivalent: ""); i.target = self; i.representedObject = v; i.state = Season.christmasMode == v ? .on : .off; when.addItem(i)
+        }
+        xmas.submenu = when; m.addItem(xmas)
         if ocean.isActive {
             let bird = NSMenuItem(title: "Birdhouse on your cottage", action: nil, keyEquivalent: ""), sub = NSMenu()
             for (v, t) in [("left", "On the left wall"), ("right", "On the right wall"), ("off", "None")] {
@@ -199,6 +218,10 @@ final class AppModel: NSObject, ObservableObject {
 
     @objc func menuOpen(_ s: Any?) { showPicker(select: (s as? NSMenuItem)?.representedObject as? String) }
     @objc func menuBirdhouse(_ s: NSMenuItem) { if let v = s.representedObject as? String { ocean.birdhouseSide = v; buildStatusItem() } }
+    @objc func menuTreat(_ s: NSMenuItem) { if let f = s.representedObject as? String { ocean.dropTreat(f) } }
+    @objc func menuParty(_ s: Any?) { ocean.startParty() }
+    @objc func menuSun(_ s: Any?) { Season.dayNightOn.toggle(); buildStatusItem() }
+    @objc func menuChristmas(_ s: NSMenuItem) { if let v = s.representedObject as? String { Season.christmasMode = v; buildStatusItem() } }
     @objc func menuOcean(_ s: Any?) { ocean.isActive ? hideOceanWorld() : showOceanWorld() }
     @objc func menuDive(_ s: Any?) { ocean.toggleDive(); buildStatusItem() }
     @objc func menuCoral(_ s: Any?) { ocean.chooseDecoration("coral") }
@@ -323,5 +346,6 @@ if let i = CommandLine.arguments.firstIndex(of: "--pickershots"), CommandLine.ar
     exit(0)
 }
 app.setActivationPolicy(.accessory)
+app.delegate = model
 model.start()
 app.run()
