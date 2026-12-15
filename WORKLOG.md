@@ -204,3 +204,7 @@ Newest at the bottom. Every AI working on this repo appends an entry. Commit and
 - Transparent window per animal (crisp pixels, click-through except the animal); click = hop, double-click = picker, right-click = Come here / Look / Put away.
 - Picker: grid, detail pane, skins, bring out / put away (max 5), keep-on-top toggle. State in UserDefaults.
 - Verified: builds, `--selftest` passes for all 16, launches and runs. Next steps and the port plan: `mac/MAC_HANDOFF.md`.
+
+## Mac idle animation load
+- Keep 30 Hz updates while any animal is moving or transitioning; lower to 8 Hz when all are idle, using each pet's existing `wantsFast` signal. This preserves elapsed-time animation updates while reducing idle redraw/tick work.
+- Tried to launch the Mac picker for visual review, but this environment's Launch Services reports the app executable missing and direct launch aborts inside AppKit before app code. No screenshots were saved. Revisit visual review on Manny's Mac.

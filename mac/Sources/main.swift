@@ -14,6 +14,7 @@ final class AppModel: NSObject, ObservableObject {
     private var pets: [Pet] = []
     private var windows: [ObjectIdentifier: PetWindow] = [:]
     private var timer: Timer?
+    private var timerInterval: TimeInterval = 0
     private var lastTick = CACurrentMediaTime()
     private var statusItem: NSStatusItem!
     private var pickerWindow: NSWindow?
@@ -32,8 +33,7 @@ final class AppModel: NSObject, ObservableObject {
         Art.skinOf = { [weak self] id in self?.skins[id] ?? "default" }
         buildStatusItem()
         sync()
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0 / 30, repeats: true) { [weak self] _ in self?.tick() }
-        RunLoop.main.add(timer!, forMode: .common)
+        scheduleTick(at: 1.0 / 30)
     }
 
     private func save() {
@@ -108,6 +108,15 @@ final class AppModel: NSObject, ObservableObject {
             if p.done { windows[id]?.orderOut(nil); windows[id] = nil } else { windows[id]?.render() }
         }
         pets.removeAll { $0.done }
+        let nextInterval: TimeInterval = pets.contains(where: \.wantsFast) ? 1.0 / 30 : 1.0 / 8
+        if nextInterval != timerInterval { scheduleTick(at: nextInterval) }
+    }
+
+    private func scheduleTick(at interval: TimeInterval) {
+        timer?.invalidate()
+        timerInterval = interval
+        timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(timer!, forMode: .common)
     }
 
     // MARK: menu bar
