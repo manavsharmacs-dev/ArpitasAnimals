@@ -352,7 +352,7 @@
   }
  },
  "bubbles": {
-  "name": "Manav",
+  "name": "Manny",
   "appearance": "Soft blue, cream underside, rounded snout, flippers and flukes.",
   "personality_provisional": "Cheerful, energetic",
   "controllers": [
@@ -2561,7 +2561,7 @@
   "implemented": true,
   "app": {
    "species": "Swimming Cow",
-   "bio": "A sweet, splashy cow who paddles around and leaps out of the water with Manav.",
+   "bio": "A sweet, splashy cow who paddles around and leaps out of the water with Manny.",
    "accent": "FFCFE8F0",
    "stats": [
     3,

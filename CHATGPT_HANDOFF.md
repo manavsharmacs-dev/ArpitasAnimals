@@ -22,7 +22,7 @@ State on 2026-12-15. Newer than `HANDOFF.md`, `mac/MAC_HANDOFF.md` and `mac/ARPI
 ## Easy changes that need no code
 - A new line, conversation or button for an animal: `personality.json`.
 - A new API: one entry in `feeds.json` (which animal, address, which field to say). Weather, NASA and dog facts are in there, switched off; each has a note.
-- A new look: `tools/skins.py`. A new outfit for Arpita: `tools/arpita_art.py` (read its first lines). Never draw her separately or load the `mac/art/arpita-*.png` drawings directly: that is how she turned into a different person.
+- A new look: `tools/skins.py`. A new outfit for Arpita: `tools/arpita_art.py` (read its first lines). Never draw her separately or load the drawings in `mac/tools/arpita-art/` directly: that is how she turned into a different person.
 
 ## Checks
 - Windows: `dotnet run --project tests/ArpitasAnimals.Tests.csproj -c Release` (105 tests). GitHub Actions runs it on every push, builds the exe, takes screenshots and runs it for 20 seconds.
@@ -34,5 +34,6 @@ State on 2026-12-15. Newer than `HANDOFF.md`, `mac/MAC_HANDOFF.md` and `mac/ARPI
 3. (Done 2026-12-15) The Mac has treats, the party, sun and moon and snow (`mac/Sources/Season.swift`); Arpita goes inside her cottage on Windows (`Arpita.GoInside`). Still Windows only: the postcard, and dragging a treat to a spot (on the Mac it drops near whoever loves it).
 4. **A look on real screens:** Windows on a real PC with more than one monitor or 125-150% scaling.
 5. Four free places in the picker for new animals.
+6. **Manav on Windows:** he, his voice lines and the hug, dance and walk with Arpita (`CoupleLife.swift`, `manny` in `personality.json`, `mac/art/manny/`) are only on the Mac so far.
 
 **Chat (2026-12-15):** see the last WORKLOG entry. To change how someone talks, edit `src/App/Art/chat.json`. Arpita types in her own DeepSeek key; never put one in the code.

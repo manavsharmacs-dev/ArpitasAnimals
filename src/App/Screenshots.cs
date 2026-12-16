@@ -317,7 +317,7 @@ namespace ArpitaApp
                 card.Save(path, ImageFormat.Png);
         }
 
-        /// <summary>Arpa's UFO mode: the saucer beaming her up out of the water while Manav swims below.</summary>
+        /// <summary>Arpa's UFO mode: the saucer beaming her up out of the water while Manny swims below.</summary>
         private static void UfoPreview(SpriteLibrary art, string path)
         {
             const int w = 900, h = 520, taskbar = 48;

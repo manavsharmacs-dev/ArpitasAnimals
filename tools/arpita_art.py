@@ -1,242 +1,252 @@
 """
-Makes Arpita the same person in every outfit and every pose.
-Run: python3 tools/arpita_art.py [--preview out.png]   ->  src/App/Art/arpita/<outfit>-<clip>.png and arpita.json
-(strips of 120x100 cells, used by both apps)
+Makes Arpita's pictures from the drawings in mac/tools/arpita-art/, in the same style as Manav's.
+Run: python3 tools/arpita_art.py   ->  mac/art/arpita-fine/<outfit>-<clip>.png (240x200 cells, the Mac),
+     src/App/Art/arpita/<outfit>-<clip>.png and arpita.json (the same at 120x100, Windows), arpita-art/preview.png
 
-One drawing is the master: mac/art/arpita-traditional-detail.png. Her face, hair, earrings, necklace, height and
-build come from it and are copied pixel for pixel into every outfit; only the clothes differ. The walk, petting,
-swimming and riding frames are made from the same picture. The check at the end fails if she changed anywhere.
-
-To add an outfit, either
-  - save a small drawing (60x50, 46 tall, feet on row 47) as mac/art/arpita-<name>.png and add it to OUTFITS
-    (its own head is thrown away, only the clothes are used), or
-  - save a detailed one (120x100) drawn on top of the master and add it to DETAILED;
-then add its name to ArpitaArt.looks in mac/Sources/ArpitaArt.swift.
+She is the same person in every outfit: the head, face, hair and earrings always come from one drawing (MASTER), every
+drawing is brought to the same head size and height, and her gold necklace is always there. The check at the end fails
+if she changed anywhere. The drawings have big square pixels; smooth() rounds them off so her lines are as fine as his.
+To add an outfit: put its drawing in arpita-art/, add it to RAW (where her chin and neck are, and her arms), then add
+its name to ArpitaArt.looks in mac/Sources/ArpitaArt.swift. RECOLORED outfits are other ones in new colours.
 """
 import json
-import sys
 from pathlib import Path
-from PIL import Image
+import numpy as np
+from PIL import Image, ImageDraw
+from scipy.ndimage import gaussian_filter, binary_dilation, binary_erosion
+from manav_art import dive_gear, ramp, lum
 
-ART = Path(__file__).resolve().parent.parent / "mac" / "art"
-OUT = ART.parent.parent / "src" / "App" / "Art" / "arpita"
-W, H, FEET = 120, 100, 95
-MASTER = "traditional-detail"
-DETAILED = {"traditional": "traditional-detail"}
-# small drawings: how far right (in detailed pixels) puts their shoulders under her head
-OUTFITS = {"red-heart": 2, "denim-tank": 0, "slate-hoodie": 0, "charcoal-hoodie": 2, "gray-sweats": 2, "lavender-hoodie": 0}
-CHIN = 35                       # last row that is all head
-SQUEEZE = (33, 36, 39, 42)      # rows left out of the trousers: the small drawings have longer legs than she does
-LINE = (35, 17, 11, 255)
-SLEEVE = {"red-heart": "b81c2b", "slate-hoodie": "5f7f92", "lavender-hoodie": "8f6f92", "gray-sweats": "a59a9c", "charcoal-hoodie": "3a2d2f"}
+ROOT = Path(__file__).resolve().parent.parent
+SRC, OUT = ROOT / "mac" / "tools" / "arpita-art", ROOT / "src" / "App" / "Art" / "arpita"
+FINE = ROOT / "mac" / "art" / "arpita-fine"
+W, H, TOP, TALL, FEET = 240, 200, 8, 184, 191
+N, CHIN, WIDE, NECK = 1400, 340, 1100, 560        # the space everything is brought to: height, her chin, width, middle of her neck
+SLIM = 0.86                                       # how much narrower her body is than in the drawings
+MASTER = "denim-tank"
+LINE = (30, 16, 14, 255); SKIN = (240, 158, 100, 255); SKIN_D = (204, 112, 66, 255); GOLD = (250, 192, 56, 255)
+# box in the drawing; then, with the drawing 1400 tall: chin, middle of the neck, her arm on the right, its shoulder, her arm on the left, its shoulder
+RAW = {
+    "denim-tank": ((240, 95, 726, 1488), 335, 287, [(375, 395), (410, 400), (418, 470), (430, 520), (440, 600), (455, 650), (495, 690), (495, 860), (400, 860), (400, 720), (382, 640), (364, 560), (366, 470)], (392, 430),
+                   [(148, 482), (175, 540), (178, 600), (156, 700), (160, 780), (156, 862), (66, 862), (66, 700), (95, 655), (110, 600), (130, 520)], (160, 470)),
+    "gray-sweats": ((229, 48, 776, 1500), 360, 307, [(400, 430), (430, 480), (445, 550), (480, 590), (535, 650), (535, 810), (490, 900), (418, 900), (410, 810), (425, 690), (405, 600), (398, 470)], (425, 500),
+                    [(140, 545), (172, 610), (182, 680), (174, 800), (152, 898), (85, 898), (60, 800), (60, 690), (95, 640), (118, 590)], (165, 520)),
+    "lavender-hoodie": ((234, 111, 760, 1486), 370, 312, [(412, 480), (445, 470), (470, 560), (515, 630), (535, 690), (512, 915), (434, 915), (434, 765), (447, 715), (432, 590)], (438, 530),
+                        [(170, 490), (205, 550), (203, 735), (190, 775), (182, 912), (80, 912), (80, 690), (98, 615), (130, 550)], (175, 530)),
+    "charcoal-hoodie": ((252, 110, 756, 1466), 340, 285, [(395, 480), (440, 480), (470, 590), (525, 660), (525, 750), (508, 820), (492, 915), (410, 915), (408, 780), (425, 740), (403, 640)], (425, 530),
+                        [(110, 590), (158, 600), (163, 700), (158, 790), (160, 935), (80, 935), (38, 740), (38, 655), (62, 600)], (145, 530)),
+    "traditional": ((437, 141, 899, 1047), 475, 411, None, (540, 640), [(215, 665), (235, 735), (262, 770), (242, 870), (235, 930), (220, 1025), (115, 1025), (130, 855), (155, 800), (178, 745)], (235, 660)),
+}
+RECOLORED = {"red-heart": "gray-sweats", "slate-hoodie": "lavender-hoodie"}
+LOOKS = ["red-heart", "denim-tank", "slate-hoodie", "charcoal-hoodie", "gray-sweats", "lavender-hoodie", "traditional"]
+# sleeve: base and light (bare arms have none)
+SLEEVE = {"red-heart": ((190, 30, 48, 255), (224, 62, 78, 255)), "slate-hoodie": ((96, 128, 148, 255), (134, 164, 182, 255)), "lavender-hoodie": ((165, 128, 160, 255), (192, 158, 186, 255)),
+          "gray-sweats": ((182, 172, 176, 255), (208, 200, 202, 255)), "charcoal-hoodie": ((56, 46, 52, 255), (88, 76, 84, 255))}
 
-def load(n): return Image.open(ART / f"arpita-{n}.png").convert("RGBA")
-def empty(): return Image.new("RGBA", (W, H))
-def is_hair(p): return p[3] > 0 and p[0] < 72 and p[1] < 52 and p[2] < 56
-def is_skin(p): return p[3] > 0 and p[0] > 140 and 60 < p[1] < 190 and p[2] < 130
+def warp(name, x, y):
+    """Where a point of the drawing goes: same head size for all, the body slimmer below her chin."""
+    _, chin, neck, *_ = RAW[name]; k = CHIN / chin
+    yy = y * k if y < chin else CHIN + (y - chin) * (N - CHIN) / (N - chin)
+    return NECK + (x - neck) * k * slim(name, yy), yy
 
-def master_parts():
-    """(her neck and necklace, her head with all her hair)"""
-    src, neck, head = load(MASTER), empty(), empty()
-    hair = set()
-    for y in range(CHIN + 1, 64):
-        for x in range(W):
-            p = src.getpixel((x, y))
-            side = x <= 56 or x >= 73
-            if is_hair(p) and (side or y < 40): hair.add((x, y))
-            elif y < 44 and 57 <= x <= 69 and (is_skin(p) or y < 40): neck.putpixel((x, y), p)
-    # earrings hang just below the chin line
-    for y in range(CHIN + 1, 38):
-        for x in list(range(49, 56)) + list(range(73, 78)):
-            if src.getpixel((x, y))[3]: hair.add((x, y))
-    for y in range(CHIN + 1):
-        for x in range(W):
-            if src.getpixel((x, y))[3]: head.putpixel((x, y), src.getpixel((x, y)))
-    # only hair that hangs from the head (not the outline of a sleeve)
-    todo = [(x, CHIN + 1) for x in range(W) if (x, CHIN + 1) in hair]; seen = set(todo)
-    while todo:
-        x, y = todo.pop()
-        for q in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
-            if q in hair and q not in seen: seen.add(q); todo.append(q)
-    for q in seen: head.putpixel(q, src.getpixel(q))
-    return neck, head
+def slim(name, yy):
+    t = min(max((yy - CHIN) / 130, 0), 1); t = t * t * (3 - 2 * t)
+    return 1 + t * ((SLIM if name != "traditional" else 0.94) - 1)
 
-def scale2x(im):
-    """Twice the size with smooth diagonals (EPX), so small drawings match the detailed head."""
-    w, h = im.size; out = Image.new("RGBA", (w * 2, h * 2)); g = lambda x, y: im.getpixel((x, y)) if 0 <= x < w and 0 <= y < h else (0, 0, 0, 0)
-    for y in range(h):
-        for x in range(w):
-            p, a, b, c, d = g(x, y), g(x, y - 1), g(x + 1, y), g(x - 1, y), g(x, y + 1)
-            q = [p] * 4
-            if c == a and c != d and a != b: q[0] = a
-            if a == b and a != c and b != d: q[1] = b
-            if d == c and d != b and c != a: q[2] = c
-            if b == d and b != a and d != c: q[3] = d
-            for i, v in enumerate(q): out.putpixel((x * 2 + i % 2, y * 2 + i // 2), v)
+def load(name):
+    box, chin, neck, *_ = RAW[name]; im = Image.open(SRC / f"{name}.png").convert("RGBA").crop(box)
+    a = np.array(im.resize((round(im.width * N / im.height), N), Image.BICUBIC)); out = np.zeros((N, WIDE, 4), "uint8"); k = CHIN / chin
+    for yy in range(N):
+        y = yy / k if yy < CHIN else chin + (yy - CHIN) * (N - chin) / (N - CHIN)
+        xs = np.round(neck + (np.arange(WIDE) - NECK) / (k * slim(name, yy))).astype(int); ok = (xs >= 0) & (xs < a.shape[1])
+        out[yy, ok] = a[min(int(round(y)), N - 1), xs[ok]]
+    out[out[..., 3] < 128] = 0; out[out[..., 3] > 0, 3] = 255
     return out
 
-def clothes(name):
-    src = load(name)
-    for y in range(50):
-        for x in range(60):
-            # its own head and hair go; a dark jacket stays (it's on the body, not beside it)
-            if y < 16 or (y < 27 and is_hair(src.getpixel((x, y))) and name != "charcoal-hoodie" and (x <= 26 or x >= 36)):
-                src.putpixel((x, y), (0, 0, 0, 0))
-    rows = [y for y in range(16, 48) if y not in SQUEEZE]
-    small = Image.new("RGBA", (60, len(rows)))
-    for i, y in enumerate(rows): small.paste(src.crop((0, y, 60, y + 1)), (0, i))
-    big, out = scale2x(small), empty()
-    out.alpha_composite(big.crop((0, 0, 118, big.height)), (OUTFITS[name], FEET + 1 - big.height))
+def recolor(a, name):
+    """The same clothes in other colours."""
+    v = lum(a.astype(float)); rows = np.arange(N)[:, None]; r, g, b = (a[..., i].astype(int) for i in range(3)); on = a[..., 3] > 0
+    skin = (r > b + 55) & (r > 110); cream = v > 222
+    if name == "red-heart":
+        waist = round(warp("gray-sweats", 0, 792)[1]); grey = on & ~skin & ~cream & (np.maximum(np.maximum(r, g), b) - np.minimum(np.minimum(r, g), b) < 34) & (v > 46) & (rows > CHIN + 45) & ~((r - g > 9) & (v < 82))
+        top = grey & (rows < waist); a[top, :3] = ramp(v, 60, 190, (110, 10, 28), (214, 40, 58))[top]
+        low = grey & (rows >= waist) & (rows < round(warp("gray-sweats", 0, 1285)[1])); a[low, :3] = ramp(v, 60, 190, (30, 30, 36), (72, 72, 82))[low]
+        im = Image.fromarray(a, "RGBA"); d = ImageDraw.Draw(im); cx, cy, s = NECK + 8, 590, 62
+        pts = [(cx + s * 16 * np.sin(t) ** 3 / 16, cy - s * (13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t)) / 15) for t in np.linspace(0, 2 * np.pi, 80)]
+        d.polygon(pts, fill=(252, 244, 238, 255)); return np.array(im)
+    purple = on & ~skin & (r > g + 8) & (b > g + 8) & (v > 60); a[purple, :3] = ramp(v, 70, 160, (50, 72, 90), (124, 158, 180))[purple]
+    return a
+
+KEEP = [(250, 192, 56), (196, 134, 24), (146, 40, 28), (240, 158, 100), (204, 112, 66), (252, 248, 242), (30, 16, 14)]     # gold, lips, skin, whites of her eyes, lines
+def smooth(a):
+    """Rounds off the drawing's square pixels: every colour becomes a soft blob and the strongest one wins."""
+    on = a[..., 3] > 0; flat = Image.fromarray(np.where(on[..., None], a[..., :3], 255).astype("uint8"), "RGB").quantize(26, Image.MEDIANCUT, dither=0)
+    pal = np.vstack([np.array(flat.getpalette()[:78]).reshape(-1, 3), KEEP]).astype("float32")
+    idx = np.zeros(on.shape, int); near = np.full(on.shape, 1e9, "float32")
+    for i, p in enumerate(pal):
+        d = ((a[..., :3].astype("float32") - p) ** 2).sum(-1)
+        if tuple(p) == KEEP[2]: d[CHIN:] = 1e9        # the colour of her lips is for her lips
+        up = d < near; near[up] = d[up]; idx[up] = i
+    best = gaussian_filter((~on).astype("float32"), 8); who = np.full(on.shape, -1)
+    for i in range(len(pal)):
+        m = on & (idx == i)
+        if not m.any(): continue
+        g = gaussian_filter(m.astype("float32"), 6.5); red, green, blue = pal[i]
+        if (red > 170 and green > 110 and blue < 90) or (green < 60 and 100 < red < 190): g *= 1.35      # her jewellery and lips are small: don't lose them
+        up = g > best; best[up] = g[up]; who[up] = i
+    ok = (gaussian_filter(on.astype("float32"), 8) > 0.5) & (who >= 0)
+    out = np.zeros_like(a); out[ok, :3] = pal[who[ok]].astype("uint8"); out[ok, 3] = 255
+    out[~binary_erosion(ok, iterations=2)] = 0
     return out
 
-def standing(name, neck, head):
-    if name in DETAILED: return load(DETAILED[name])
-    out = neck.copy()
-    out.alpha_composite(clothes(name))
-    out.alpha_composite(head)
-    # her signature: the gold necklace always shows, over whatever she's wearing
-    m = load(MASTER)
-    for y in range(37, 45):
-        for x in range(58, 68):
-            p = m.getpixel((x, y))
-            if p[3] and p[0] > 170 and p[1] > 115 and p[2] < 90: out.putpixel((x, y), p)
+def standing(name):
+    base = RECOLORED.get(name, name); a = load(base)
+    if name in RECOLORED: a = recolor(a, name)
+    a[:CHIN + 8] = load(MASTER)[:CHIN + 8]
+    return Image.fromarray(smooth(a), "RGBA")
+
+# ---------------------------------------------------------------- poses
+
+def without(im, name, shape, edge):
+    """Takes an arm away and closes her side with a line."""
+    m = Image.new("L", im.size); ImageDraw.Draw(m).polygon(shape, fill=255); body = im.copy(); body.paste((0, 0, 0, 0), (0, 0), m)
+    if not edge: return body
+    hole = Image.new("L", im.size); ImageDraw.Draw(hole).line(edge, fill=255, width=13, joint="curve")
+    near = np.array(im)[..., 3] > 0; body.paste(LINE, (0, 0), Image.fromarray((np.array(hole) * near).astype("uint8"))); return body
+
+def outlined(pic, n=6):
+    a = np.array(pic)[..., 3] > 128; out = Image.new("RGBA", pic.size); out.paste(LINE, (0, 0), Image.fromarray((binary_dilation(a, iterations=n) * 255).astype("uint8"))); out.alpha_composite(pic); return out
+
+def limb(size, pts, widths, colors):
+    """Round-ended pieces of arm: between each two points, this wide, (base, light)."""
+    im = Image.new("RGBA", size); d = ImageDraw.Draw(im)
+    for (p, q), w, (c, l) in zip(zip(pts, pts[1:]), widths, colors):
+        d.line([p, q], fill=c, width=w)
+        for x, y in (p, q): d.ellipse((x - w / 2, y - w / 2, x + w / 2, y + w / 2), fill=c)
+        d.line([(p[0] + w * .2, p[1] - w * .12), (q[0] + w * .2, q[1] - w * .12)], fill=l, width=max(6, w // 5))
+    return im
+
+def arms(name):
+    base = RECOLORED.get(name, name); _, _, _, far, fs, near, ns = RAW[base]; w = lambda ps: [warp(base, *p) for p in ps]
+    return base, w(far) if far else None, warp(base, *fs), w(near), warp(base, *ns)
+
+BARE = ((240, 158, 100, 255), (252, 186, 132, 255))
+def reach(im, name, angle=74):
+    """Her arm out in front: to pet someone, carry them, or hold on to a fin."""
+    base, far, (px, py), _, _ = arms(name)
+    if far is None:          # under her dupatta: a bare arm with bangles
+        t = np.radians(90 - angle); q = (px + np.cos(t) * 300, py + np.sin(t) * 300); u = lambda k: (px + (q[0] - px) * k, py + (q[1] - py) * k)
+        arm = limb(im.size, [(px, py), u(.55), u(1)], [58, 48], [BARE, BARE]); d = ImageDraw.Draw(arm); n = (-np.sin(t), np.cos(t))
+        for k in (.72, .8): x, y = u(k); d.line([(x - n[0] * 28, y - n[1] * 28), (x + n[0] * 28, y + n[1] * 28)], fill=GOLD, width=13)
+        out = im.copy(); out.alpha_composite(outlined(arm)); return out
+    m = Image.new("L", im.size); ImageDraw.Draw(m).polygon(far, fill=255); arm = Image.new("RGBA", im.size); arm.paste(im, (0, 0), m)
+    k = {"denim-tank": 8}.get(base, {"gray-sweats": 6, "lavender-hoodie": 5, "charcoal-hoodie": 7}.get(base)); side = far[k:] + far[:1]
+    out = without(im, name, far, side); arm = arm.transform(im.size, Image.AFFINE, (1, 0, 0, 0, 1 / .92, py - py / .92), Image.BICUBIC).rotate(angle, Image.BICUBIC, center=(px + 8, py + 6))
+    out.alpha_composite(outlined(arm, 5)); return out
+
+def cuddle(im, name, up=0):
+    """Both fists by her cheeks: she can't take how cute it is."""
+    base, far, (fx, fy), near, (nx, ny) = arms(name); out = im
+    if far: out = without(out, name, far, [])
+    out = without(out, name, near, []); s = SLEEVE.get(name, BARE)
+    for side, x, y in ((-1, nx, ny), (1, fx, fy)):
+        elbow, fist = (NECK + side * 128, 640 - up), (NECK + side * 92, 415 - up); wrist = (NECK + side * 98, 462 - up)
+        arm = limb(im.size, [(x, y + 20), elbow, wrist, fist], [60, 56, 46], [s, s, BARE]); d = ImageDraw.Draw(arm)
+        d.ellipse((fist[0] - 33, fist[1] - 36, fist[0] + 33, fist[1] + 30), fill=BARE[0]); d.line([(fist[0] - 18, fist[1] - 4), (fist[0] + 18, fist[1] - 4)], fill=SKIN_D, width=8)
+        d.line([(wrist[0] - 24, wrist[1]), (wrist[0] + 24, wrist[1])], fill=GOLD, width=14); out = out.copy(); out.alpha_composite(outlined(arm))
     return out
 
-# ---------- Faces (nothing outside her face changes) ----------
+# where each outfit's trousers may start moving, and the line between the legs
+LEGS = {"denim-tank": (868, 1040, [(290, 868), (262, 1100), (246, 1300), (246, 1400)]), "gray-sweats": (905, 1150, [(280, 905), (262, 1050), (253, 1200), (256, 1400)]),
+        "lavender-hoodie": (918, 1130, [(290, 918), (284, 1130), (287, 1400)]), "charcoal-hoodie": (938, 1060, [(290, 938), (272, 1120), (257, 1400)]), "traditional": (1322, 1322, [(390, 1322), (390, 1400)])}
+def step(im, name, left, right, up_l=0, up_r=0):
+    """Swings each leg from the hip; `left` and `right` are how far its foot goes forward."""
+    base = RECOLORED.get(name, name); cut, crotch, mids = LEGS[base]; pts = [warp(base, *p) for p in mids]; cut, crotch = (round(warp(base, 0, v)[1]) for v in (cut, crotch))
+    a = np.array(im); out = a.copy(); out[cut:] = 0
+    if base == "traditional": left, right = left // 3, right // 3
+    mid = np.interp(np.arange(N), [p[1] for p in pts], [p[0] for p in pts]).round().astype(int); grow = lambda y: 1 if base == "traditional" else (y - cut) / (N - cut)
+    for shift, up, far in ((right, up_r, True), (left, up_l, False)):
+        for y in range(cut, N):
+            s = round(shift * grow(y)); yy = max(cut, y - round(up * max(0, (y - crotch) / max(1, N - crotch))))
+            lo, hi = (mid[y], WIDE) if far else (0, mid[y]); xs = np.where(a[y, lo:hi, 3] > 0)[0] + lo; out[yy, xs + s] = a[y, xs]
+    for y in range(cut, crotch):          # close the gap that opens above her knees
+        l, r = mid[y] + round(left * grow(y)), mid[y] + round(right * grow(y))
+        if r > l: out[y, l - 4:r + 4] = LINE if r - l < 14 else a[y, mid[y] - 24]
+    if base == "traditional": out[cut - 30:cut][a[cut - 30:cut, :, 3] > 0] = a[cut - 30:cut][a[cut - 30:cut, :, 3] > 0]
+    return Image.fromarray(out, "RGBA")
 
-FACE = (55, 19, 77, 36)
-SKIN, BLUSH = (238, 150, 93, 255), (240, 128, 112, 255)
+# ---------------------------------------------------------------- her face (in the finished cell)
 
+EX, EY, CHIN_ROW = 125, 38, 52       # between her eyes; last row of her head
 def stamp(im, x, y, rows, colors):
     for j, row in enumerate(rows):
-        for i, c in enumerate(row):
-            if c in colors: im.putpixel((x + i, y + j), colors[c])
+        for i, ch in enumerate(row):
+            if ch in colors: im.putpixel((x + i, y + j), colors[ch])
 
 def face(im, mood):
-    im = im.copy()
-    for x0, x1, y0 in ((57, 63, 22), (69, 73, 21)):             # her eyes make way
-        for y in range(y0, 29):
-            for x in range(x0, x1 + 1): im.putpixel((x, y), SKIN)
+    if mood == "open": return im
+    im = im.copy(); d = ImageDraw.Draw(im); skin = (240, 158, 100, 255); ink = {"k": LINE}
+    d.rectangle((111, 33, 122, 43), fill=skin); d.rectangle((129, 33, 138, 42), fill=skin)
     if mood == "blink":
-        stamp(im, 57, 25, ("k.....k", ".kkkkk."), {"k": LINE}); stamp(im, 69, 25, ("k...k", ".kkk."), {"k": LINE}); return im
+        stamp(im, 111, 39, ("k..........k", ".kkkkkkkkkk.", "..kkkkkkkk.."), ink); stamp(im, 130, 38, ("k.......k", ".kkkkkkk.", "..kkkkk.."), ink); return im
     if mood == "love":
-        red = {"r": (226, 38, 66, 255), "h": (255, 178, 190, 255), "d": (158, 16, 42, 255)}
-        stamp(im, 56, 21, (".rr.rr..", "rhhrrrr.", "rhrrrrd.", ".rrrrd..", "..rrd...", "...d...."), red)
-        stamp(im, 68, 21, (".rr.rr.", "rhhrrrr", "rhrrrrd", ".rrrrd.", "..rrd..", "...d..."), red)
-    else:                                                       # laughing: eyes squeezed shut
-        stamp(im, 57, 23, ("..kkk..", ".k...k.", "k.....k"), {"k": LINE}); stamp(im, 69, 23, (".kkk.", "k...k"), {"k": LINE})
-    stamp(im, 62, 29, ("mwwwwwwm", "mmmmmmmm", ".mttttm.", "..mttm.."), {"m": (110, 22, 30, 255), "w": (255, 250, 240, 255), "t": (226, 92, 100, 255)})
-    for x, y in ((57, 29), (58, 29), (57, 30), (58, 30), (72, 28), (73, 28), (72, 29), (73, 29)): im.putpixel((x, y), BLUSH)
+        c = {"r": (226, 38, 66, 255), "h": (255, 190, 200, 255), "d": (158, 16, 42, 255)}
+        big = (".rrr...rrr.", "rhhrr.rrrrr", "rhhrrrrrrrr", "rhrrrrrrrrd", ".rrrrrrrrd.", "..rrrrrrd..", "...rrrrd...", "....rrd....", ".....d.....")
+        stamp(im, 111, 34, big, c); stamp(im, 128, 33, big, c)
+    else: stamp(im, 111, 36, ("...kkkkk...", "..kkkkkkk..", ".kk.....kk.", "kk.......kk"), ink); stamp(im, 129, 35, ("..kkkkk..", ".kkkkkkk.", "kk.....kk", "k.......k"), ink)
+    d.rectangle((119, 44, 134, 50), fill=skin)
+    stamp(im, 121, 44, ("mwwwwwwwwwm", "mwwwwwwwwwm", "mmmmmmmmmmm", ".mmttttttm.", "..mttttm...", "...mmmm...."), {"m": (110, 22, 30, 255), "w": (255, 250, 240, 255), "t": (226, 92, 100, 255)})
+    for x, y in ((113, 43), (115, 43), (114, 44), (116, 44), (112, 44), (135, 42), (137, 42), (136, 43), (134, 43), (138, 43)): im.putpixel((x, y), (238, 120, 100, 255))
     return im
 
-def moved(im, dx, dy):
-    o = empty(); o.paste(im, (dx, dy)); return o
+def scuba(im): return dive_gear(im, EX, EY, 16, 177, 192, (126, 49), 60, strap=25, tank_x=90)
 
-def fists(im, name, up):
-    """Both fists up by her cheeks: she can't take how cute it is."""
-    sleeve, edge, skin = SLEEVE.get(name, "ee965d"), "24110b", "ee965d"
-    for x, d in ((50, 1), (73, -1)):
-        rect(im, x - 1, 43 - up, 8, 12, edge); rect(im, x, 47 - up, 6, 8, sleeve); rect(im, x - 1, 37 - up, 8, 8, edge); rect(im, x, 38 - up, 6, 6, skin)
-        rect(im, x + 1, 40 - up, 5, 1, "c87545"); rect(im, x, 45 - up, 6, 2, "e2a644")
-    return im
+def moved(im, dx, dy): o = Image.new("RGBA", im.size); o.paste(im, (dx, dy)); return o
 
-# ---------- Poses: all from the standing picture, all below the head ----------
+def small(im):
+    h = TALL; w = round(WIDE * TALL / N); a = np.array(im).astype(float); a[..., :3] *= a[..., 3:] / 255
+    p = np.stack([np.array(Image.fromarray(a[..., k].astype("float32"), "F").resize((w, h), Image.BOX)) for k in range(4)], -1)
+    on = p[..., 3] > 120; p[..., :3] = np.where(on[..., None], p[..., :3] / np.maximum(p[..., 3:], 1) * 255, 0); p[..., 3] = on * 255
+    out = Image.new("RGBA", (W, H)); out.paste(Image.fromarray(np.clip(p, 0, 255).astype("uint8"), "RGBA"), (122 - round(NECK * TALL / N), TOP)); return out
 
-def legs(im, phase):
-    if phase == 0: return im.copy()
-    top, amount = 70, [0, 3, 0, -3][phase]
-    out = im.copy(); out.paste((0, 0, 0, 0), (0, top, W, H))
-    for side in (1, -1):
-        for y in range(top, H):
-            for x in (range(0, 60) if side > 0 else range(60, W)):
-                p = im.getpixel((x, y))
-                if not p[3]: continue
-                a = amount * side; dx = x + round(a * (y - top) / 26); dy = y - (1 if a > 0 and y > 84 else 0)
-                if 0 <= dx < W: out.putpixel((dx, dy), p)
-    return out
-
-def rect(im, x, y, w, h, c):
-    c = (int(c[:2], 16), int(c[2:4], 16), int(c[4:], 16), 255)
-    for yy in range(y, y + h):
-        for xx in range(x, x + w):
-            if 0 <= xx < W and 0 <= yy < H: im.putpixel((xx, yy), c)
-
-def scuba(im):
-    edge, rim = "24110b", "197c87"
-    # the tank sits behind her, peeking out beside her hair
-    tank = empty()
-    rect(tank, 39, 46, 12, 27, edge); rect(tank, 40, 48, 10, 23, "d8a943"); rect(tank, 41, 50, 2, 18, "f6d979"); rect(tank, 42, 43, 6, 4, edge); rect(tank, 39, 56, 12, 2, edge)
-    tank.alpha_composite(im); im = tank
-    # mask: tinted glass, so they're still her eyes behind it
-    for y in range(20, 30):
-        for x in range(55, 77):
-            r, g, bl, _ = im.getpixel((x, y)); t = 0.42
-            im.putpixel((x, y), (round(r * (1 - t) + 120 * t), round(g * (1 - t) + 222 * t), round(bl * (1 - t) + 228 * t), 255))
-    for x, y, w, h in ((54, 18, 24, 2), (54, 30, 24, 2), (53, 19, 2, 12), (77, 19, 2, 12)): rect(im, x, y, w, h, edge)
-    for x, y, w, h in ((55, 19, 22, 1), (55, 30, 22, 1), (54, 20, 1, 10), (77, 20, 1, 10)): rect(im, x, y, w, h, rim)
-    rect(im, 57, 21, 5, 1, "d9f5eb"); rect(im, 57, 22, 2, 1, "d9f5eb"); rect(im, 47, 23, 6, 3, edge)
-    # mouthpiece, with the hose going round to the tank
-    rect(im, 64, 32, 7, 4, edge); rect(im, 65, 33, 5, 2, rim)
-    for x, y in ((71, 34), (72, 35), (73, 36), (73, 37), (73, 38), (72, 39), (71, 40)): rect(im, x, y, 2, 2, edge)
-    # fins over her feet
-    im.paste((0, 0, 0, 0), (36, 91, 90, H))
-    for x in (46, 63):
-        rect(im, x + 2, 88, 10, 4, edge); rect(im, x + 3, 89, 8, 2, rim)
-        rect(im, x - 1, 91, 16, 5, edge); rect(im, x, 92, 14, 3, "42b9bd"); rect(im, x + 4, 92, 1, 3, rim); rect(im, x + 9, 92, 1, 3, rim)
-    return im
-
-def reach(im, name):
-    """Her arm held out in front, to pet someone or hold on to Manav's fin (instead of hanging by her side)."""
-    edge, skin, light = "24110b", "ee965d", "ffb27c"
-    sleeve = SLEEVE.get(name, skin)
-    if name not in DETAILED:                                    # the arm that was hanging there
-        for y in range(52, 72):
-            for x in range(75, 90): im.putpixel((x, y), (0, 0, 0, 0))
-            if im.getpixel((74, y))[3]: im.putpixel((74, y), LINE)
-        for y in range(58, 78):
-            for x in range(68, 76):
-                if is_skin(im.getpixel((x, y))) or (y > 66 and x > 71): im.putpixel((x, y), (0, 0, 0, 0))
-    rect(im, 71, 47, 11, 8, edge); rect(im, 71, 48, 10, 6, sleeve); rect(im, 81, 49, 10, 6, edge); rect(im, 81, 50, 9, 4, skin); rect(im, 83, 50, 6, 1, light); rect(im, 80, 49, 2, 5, "e2a644")
-    return im
-
-def strip(frames):
-    s = Image.new("RGBA", (W * len(frames), H))
-    for i, f in enumerate(frames): s.paste(f, (i * W, 0))
-    return s
+gold = lambda p: p[0] > 180 and 110 < p[1] < 215 and p[2] < 95 and p[1] - p[2] > 70
+def half(im):
+    """The same picture at 120x100 a cell, for Windows."""
+    a = np.array(im).astype(float); h, w = a.shape[0] // 2, a.shape[1] // 2; a[..., :3] *= a[..., 3:] / 255; p = a.reshape(h, 2, w, 2, 4).mean((1, 3)); on = p[..., 3] > 110
+    p[..., :3] = np.where(on[..., None], p[..., :3] / np.maximum(p[..., 3:], 1) * 255, 0); p[..., 3] = on * 255; return Image.fromarray(np.clip(p, 0, 255).astype("uint8"), "RGBA")
 
 def main():
-    neck, head = master_parts()
-    OUT.mkdir(exist_ok=True)
-    pics = {n: standing(n, neck, head) for n in [*DETAILED, *OUTFITS]}
-    for n, im in pics.items():
-        walk = [legs(im, i) for i in range(4)]
-        love = [moved(fists(face(im, "love"), n, i % 2), dx, dy) for i, (dx, dy) in enumerate(((0, 0), (1, 0), (0, 0), (-1, 0)))]
-        laugh = [moved(face(im, "laugh"), 0, d) for d in (0, -1, 0, -1)]
-        clips = {"idle": [im] * 9 + [face(im, "blink")], "walk": walk, "pet": [reach(im.copy(), n), face(reach(im.copy(), n), "laugh")], "carry": [reach(face(w, "laugh"), n) for w in walk],
-                 "love": love, "laugh": laugh, "swim": [scuba(legs(im, i)) for i in range(4)], "ride": [reach(scuba(im.copy()), n)]}
-        for c, frames in clips.items(): strip(frames).save(OUT / f"{n}-{c}.png")
-        # Is she still herself? Same head and hair, pixel for pixel, the same height, about the same width.
-        for f in (im, *walk, *clips["idle"], *clips["pet"], *clips["carry"], laugh[0]):
-            for y in range(H):
-                for x in range(W):
-                    h = head.getpixel((x, y))
-                    assert not h[3] or f.getpixel((x, y)) == h or (y > 46 and x > 70) or (FACE[0] <= x <= FACE[2] and FACE[1] <= y <= FACE[3] and f is not im), f"{n}: her head changed at {x},{y}"
-        b = im.getbbox()
-        assert (b[1], b[3]) == (4, 96) and 34 <= b[2] - b[0] <= 48, f"{n}: wrong size {b}"
-        gold = sum(1 for y in range(36, 46) for x in range(57, 70) if (lambda p: p[0] > 170 and p[1] > 115 and p[2] < 90)(im.getpixel((x, y))))
-        assert gold > 12, f"{n}: where's her necklace?"
-    secs = {"idle": 0.35, "walk": 0.15, "pet": 0.3, "carry": 0.15, "love": 0.07, "laugh": 0.14, "swim": 0.17, "ride": 0.3}
-    frames = {"idle": 10, "walk": 4, "pet": 2, "carry": 4, "love": 4, "laugh": 4, "swim": 4, "ride": 1}
-    # groundY, anchor: as for every animal; "fine": drawn twice as fine, so shown at half the points per pixel
-    (OUT.parent / "arpita.json").write_text(json.dumps({"cellW": W, "cellH": H, "groundY": FEET, "anchorX": 60, "fine": 2,
-        "outfits": {"default": "red-heart", **{n.replace("-", "_"): n for n in pics if n != "red-heart"}}, "anims": {c: {"frames": frames[c], "seconds": t} for c, t in secs.items()}}, indent=1) + "\n")
-    if "--preview" in sys.argv:
-        k, o = 3, Image.new("RGB", (180 * len(pics), 620), (150, 200, 150))
-        for i, n in enumerate(pics):
-            for r, (c, j) in enumerate((("idle", 0), ("love", 1))):
-                im = Image.open(OUT / f"{n}-{c}.png").crop((j * W + 30, 0, j * W + 90, H)).resize((180, 300), Image.NEAREST); o.paste(im, (i * 180, 5 + r * 305), im)
-        o.save(sys.argv[sys.argv.index("--preview") + 1])
-    print("Same face, hair, height and build in:", ", ".join(pics))
+    OUT.mkdir(parents=True, exist_ok=True); FINE.mkdir(parents=True, exist_ok=True); master = small(standing(MASTER)); head = master.crop((0, 0, W, CHIN_ROW)); look = Image.new("RGBA", (180 * 2 * len(LOOKS), H * 2), (213, 222, 228, 255))
+    def done(pic, mood="open"):
+        c = small(pic); over = c.crop((0, 0, W, CHIN_ROW)); c.paste((0, 0, 0, 0), (0, 0, W, CHIN_ROW)); c.paste(head, (0, 0))
+        if n == "charcoal-hoodie":                # her necklace gets lost on this one: the same one again
+            for y in range(CHIN_ROW, 72):
+                for x in range(110, 136):
+                    if gold(master.getpixel((x, y))): c.putpixel((x, y), master.getpixel((x, y)))
+        return face(c, mood)
+    secs = {"idle": 0.35, "walk": 0.15, "pet": 0.3, "carry": 0.15, "love": 0.07, "laugh": 0.14, "swim": 0.17, "ride": 0.3}; counts = {}
+    for i, n in enumerate(LOOKS):
+        im = standing(n); still = done(im); s = 52
+        strides = [im, step(im, n, s, -s, 0, 12), step(im, n, 6, 0, 0, 26), step(im, n, -s, s, 12, 0)]
+        laugh = face(still, "laugh"); fists = []
+        for up in (0, 14):                        # her fists are in front of her hair, so they go over the head
+            f = cuddle(im, n, up); c = face(done(f), "love"); p = small(f); q = np.array(p); bare = np.array(small(im)); g = np.array(c)
+            diff = (q != bare).any(-1) & (q[..., 3] > 0); diff[:CHIN_ROW] &= True; g[diff] = q[diff]; fists.append(Image.fromarray(g, "RGBA"))
+        clips = {"idle": [still] * 9 + [face(still, "blink")], "walk": [done(w) for w in strides], "pet": [done(reach(im, n)), done(reach(im, n, 66), "laugh")],
+                 "carry": [done(reach(w, n), "laugh") for w in strides], "love": [moved(fists[k % 2], dx, 0) for k, dx in enumerate((0, 2, 0, -2))],
+                 "laugh": [moved(laugh, 0, d) for d in (0, -2, 0, -2)], "swim": [scuba(done(w)) for w in (im, step(im, n, 26, -26), im, step(im, n, -26, 26))], "ride": [scuba(done(reach(im, n)))]}
+        for c, frames in clips.items():
+            strip = Image.new("RGBA", (W * len(frames), H)); counts[c] = len(frames)
+            for k, f in enumerate(frames): strip.paste(f, (k * W, 0))
+            strip.save(FINE / f"{n}-{c}.png"); half(strip).save(OUT / f"{n}-{c}.png")
+        look.alpha_composite(still.crop((30, 0, 210, H)).resize((360, H * 2), 0), (i * 360, 0))
+        # Is she still herself? The same head, the same height, about the same width, and her necklace on.
+        for f in [still, *clips["walk"], clips["pet"][0]]: assert f.crop((0, 0, W, 50)).tobytes() == head.crop((0, 0, W, 50)).tobytes(), n + ": her head changed"
+        b = still.getbbox(); assert b[1] <= 10 and 189 <= b[3] <= 193 and 54 <= b[2] - b[0] <= 70, f"{n}: wrong size {b}"
+        necklace = sum(gold(still.getpixel((x, y))) for y in range(52, 80) for x in range(112, 134)); assert necklace > 14, f"{n}: where's her necklace? {necklace}"
+    look.save(SRC / "preview.png")
+    # groundY, anchor: as for every animal; "fine": how many times finer than the canvas it's shown on
+    (OUT.parent / "arpita.json").write_text(json.dumps({"cellW": W // 2, "cellH": H // 2, "groundY": FEET // 2, "anchorX": W // 4, "fine": 2,
+        "outfits": {"default": "red-heart", **{n.replace("-", "_"): n for n in LOOKS if n != "red-heart"}}, "anims": {c: {"frames": counts[c], "seconds": t} for c, t in secs.items()}}, indent=1) + "\n")
+    print("Same head, height and build in:", ", ".join(LOOKS))
 
-if __name__ == "__main__":
-    main()
+if __name__ == "__main__": main()

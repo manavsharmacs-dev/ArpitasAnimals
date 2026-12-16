@@ -160,7 +160,7 @@ namespace ArpitaCore
                 });
         }
 
-        /// <summary>Manav's blowhole spray: water hearts arcing from (x, y) toward tx.</summary>
+        /// <summary>Manny's blowhole spray: water hearts arcing from (x, y) toward tx.</summary>
         public void Spray(double x, double y, double tx)
         {
             double vx = (tx - x) / 0.9;

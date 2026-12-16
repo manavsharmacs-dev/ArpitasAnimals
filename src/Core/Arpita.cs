@@ -32,7 +32,7 @@ namespace ArpitaCore
             new[] { "squish", "Cuteness attack!", "She can't take it" }, new[] { "pet", "Pet someone", "Good baby" },
             new[] { "carry", "Pick someone up", "The little ones" }, new[] { "dance", "Dance party", "Everybody move" },
             new[] { "treat", "Give a treat", "Snack time" }, new[] { "race", "Catch me if you can", "Run, baby, run" },
-            new[] { "fetch", "Play fetch", "For the dogs" }, new[] { "ride", "Ride Manav", "Fastest dolphin around" },
+            new[] { "fetch", "Play fetch", "For the dogs" }, new[] { "ride", "Ride Manny", "Fastest dolphin around" },
             new[] { "home", "Go inside", "Cozy time in her cottage" },
         };
 

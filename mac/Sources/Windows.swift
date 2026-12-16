@@ -122,7 +122,7 @@ extension AppModel {
         menu.addItem(come)
         if ocean.isActive {
             if let f = ocean.actors.first(where: { $0.pet === pet }) {
-                let kinds = Love.Kind.allCases.filter { ocean.canLove($0, f) }, names: [Love.Kind: String] = [.squish: "Cuteness attack!", .pet: "Pet " + pet.info.name, .carry: "Pick " + pet.info.name + " up", .dance: "Dance together", .treat: "Give a treat", .race: "Catch me if you can", .fetch: "Play fetch", .ride: "Ride Manav"]
+                let kinds = Love.Kind.allCases.filter { ocean.canLove($0, f) }, names: [Love.Kind: String] = [.squish: "Cuteness attack!", .pet: "Pet " + pet.info.name, .carry: "Pick " + pet.info.name + " up", .dance: "Dance together", .treat: "Give a treat", .race: "Catch me if you can", .fetch: "Play fetch", .ride: "Ride Manny"]
                 if ["arpita", "manny"].contains(pet.info.id), ocean.canCouple {
                     let item = NSMenuItem(title: "Time together…", action: nil, keyEquivalent: ""), sub = NSMenu()
                     for k in CoupleScene.Kind.allCases {
@@ -141,7 +141,7 @@ extension AppModel {
         if ocean.isActive {
             let dog = pet as? DogPet, all = OceanWorldModel.actions(pet.info.id).filter { $0.key != "call" }
             // The dogs' full list; just the highlights for everyone else.
-            for a in dog != nil ? all : all.filter({ pet.info.id == "arpita" || ["found", "home"].contains($0.key) || $0.key.hasPrefix("trick:") }) {
+            for a in dog != nil ? all : all.filter({ pet.info.id == "arpita" || ["found", "home", "sweet"].contains($0.key) || $0.key.hasPrefix("trick:") }) {
                 let it = NSMenuItem(title: a.title, action: #selector(AppModel.menuAct(_:)), keyEquivalent: "")
                 it.target = self; it.representedObject = [pet.info.id, a.key]
                 if a.key == "leash" { it.state = dog!.leashed ? .on : .off }

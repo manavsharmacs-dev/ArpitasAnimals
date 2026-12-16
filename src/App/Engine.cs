@@ -316,7 +316,7 @@ namespace ArpitaApp
             if (id == Arpita.Id && action != Panels.CallOver)
             {
                 if (Shore.InWater(pet)) pet.Say("Let me swim for a sec! Hehe.", 2.5);
-                else if (!Arpita.Start(action, pet, ctx, pets)) pet.Say(action == "home" ? "My cottage isn't out right now!" : action == "ride" ? "Where's Manav?!" : "Where is everybody?!", 2.5);
+                else if (!Arpita.Start(action, pet, ctx, pets)) pet.Say(action == "home" ? "My cottage isn't out right now!" : action == "ride" ? "Where's Manny?!" : "Where is everybody?!", 2.5);
                 WakeUp(); return;
             }
             switch (action)

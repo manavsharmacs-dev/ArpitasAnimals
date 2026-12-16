@@ -275,8 +275,14 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Checked: 112 Windows tests; the real exe under Wine and the Mac app (`--chattest <server> <folder>`) against a stand-in server. Not yet tried with a real key.
 - The chat already has a voice for `manny` (see below).
 
-## Manny (2026-12-15, ChatGPT and Claude, Mac only)
-- **Manny** is on the People page with four looks (Original, Casual, Blue Zip, Black Zip). Pictures come from `mac/tools/manny-art/`: after changing them or the tool, run `cd mac && swift tools/MakeMannyArt.swift tools/manny-art art/manny`. Loaded by `MannyArt.swift`.
+## Manav, first called Manny (2026-12-15, ChatGPT and Claude, Mac only)
+- **Manav** (id `manny`) is on the People page with four looks (Original, Casual, Blue Zip, Black Zip). The dolphin, `bubbles`, is now called **Manny** (he was Manav); the cow is still Arpa. Ids never change.
+- His pictures are the drawings in `mac/tools/manny-art/`, at their own proportions: run `python3 tools/manav_art.py` after changing them. It also lifts his arm, moves his legs and draws the diving gear. (The old Swift tool squeezed every drawing to one width, which made him 40% too wide.) Loaded by `MannyArt.swift`.
+- **Voice lines:** `manny` in `personality.json`. `sweet` is what he tells Arpita every minute or so, or with "Say something sweet"; she answers from her `sweet_reply`.
 - **Time together** with Arpita: hug, dance, walk (`CoupleLife.swift`), by themselves now and then or from the right-click menu. Both must be out and on land; diving, a party, calling one over or putting one away ends it.
 - The picker's animals page has a "Looking for Arpita?" link to the People page.
 - Checked: `--selftest`, `--worldtest`, and every scene interrupted in a test copy. Not on Windows yet.
+
+## Arpita redrawn in Manav's style (2026-12-16, Claude)
+- Her pictures now come from the full-size drawings in `mac/tools/arpita-art/` (ChatGPT's originals): `python3 tools/arpita_art.py` (needs Pillow, numpy, scipy). Same head from one drawing in every outfit, necklace and hoops always on, a slimmer body, smooth fine lines. Red Heart and Slate Hoodie are recolored from Gray Sweats and Lavender Hoodie.
+- The Mac uses `mac/art/arpita-fine/` (as fine as Manav); Windows gets the same pictures at half that, `src/App/Art/arpita/`. The small `mac/art/arpita-*.png` drawings aren't used any more.

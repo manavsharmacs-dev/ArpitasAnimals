@@ -46,7 +46,7 @@ CHARACTERS = {
         ["ground"], {"moss": "Olive shell", "desert": "Sand and ochre", "galaxy": "Indigo shell with stars"},
         {"walk": A(8, 180, True), "retract": A(6, 120), "peek": A(4, 180), "emerge": A(6, 120), "nibble": A(6, 150)},
         "Keep shell fixed during retreat. Reverse transition only if frames match. Foot anchor remains stable."),
-    "bubbles": character("Manav", "Soft blue, cream underside, rounded snout, flippers and flukes.", "Cheerful, energetic",
+    "bubbles": character("Manny", "Soft blue, cream underside, rounded snout, flippers and flukes.", "Cheerful, energetic",
         ["aquatic"], {"sunset_pink": "Coral", "arctic_white": "Ivory and ice blue", "lavender": "Lilac"},
         {"swim": A(8, 100, True), "surface": A(4, 120), "leap": A(8, 85), "flip": A(8, 85), "dive": A(6, 100), "splash": A(6, 90)},
         "Use virtual bottom waterline, bounded jump arc and separate splash layer. Never cover Dock controls."),
@@ -103,7 +103,7 @@ EXTENSIONS = {
         "implemented": True,
         "app": {
             "species": "Swimming Cow",
-            "bio": "A sweet, splashy cow who paddles around and leaps out of the water with Manav.",
+            "bio": "A sweet, splashy cow who paddles around and leaps out of the water with Manny.",
             "accent": "FFCFE8F0", "stats": [3, 5, 4, 3, 3], "tags": ["cow", "aquatic"],
             "scale": 2.0, "walk_speed": 30, "run_speed": 80, "call_hint": "Paddles over to you",
         },

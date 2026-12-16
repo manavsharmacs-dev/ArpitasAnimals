@@ -74,7 +74,7 @@ EXTRA = {
     "tater":   ("matcha",     ["3E4A22", "64783A", "8CA258", "B4C67E", "DCE6B0"]),
     "clover":  ("blueberry",  ["1C2858", "34509C", "6484CC", "B8D0F4", "F2F8FF"]),
 }
-# Colours in those coats that should stay as they are: Pebble's beak and feet, Tater's fruit, Arpa's pink nose.
+# Colours in those coats that should stay as they are: Pebble's beak and feet, Tater's fruit, Manny the cow's pink nose.
 KEEP = {"pebble": lambda r, g, b: r > g + 50, "tater": lambda r, g, b: max(r, g) - b > .68 * max(r, g) and max(r, g) > 150 or g > r + 30, "clover": lambda r, g, b: r > g + 35}
 
 def main():

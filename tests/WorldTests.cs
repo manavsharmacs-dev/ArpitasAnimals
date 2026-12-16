@@ -339,7 +339,7 @@ namespace ArpitaTests
                 if (sim["clover"].CurrentClip == "moo") mooed = true;
             });
             Assert.True(sprayed, "water hearts from his blowhole");
-            Assert.True(mooed, "Arpa moos about it");
+            Assert.True(mooed, "Manny the cow moos about it");
             Assert.True(Reactions.Sprayed(Make("mochi", 100), null) is Flee, "Twix is furious and storms off");
             Assert.True(Reactions.Sprayed(Make("tater", 100), null) is React, "Tater doesn't care");
         }

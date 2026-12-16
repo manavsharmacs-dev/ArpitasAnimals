@@ -271,7 +271,7 @@ namespace ArpitaCore
         }
     }
 
-    /// <summary>Manav swims over to a friend, pops up and blows a spray of water hearts at them.</summary>
+    /// <summary>Manny swims over to a friend, pops up and blows a spray of water hearts at them.</summary>
     public sealed class Spray : Errand
     {
         public readonly DesktopPet Target;
@@ -535,7 +535,7 @@ namespace ArpitaCore
     /// <summary>How each animal reacts to things.</summary>
     public static class Reactions
     {
-        /// <summary>Getting a face full of Manav's heart spray.</summary>
+        /// <summary>Getting a face full of Manny's heart spray.</summary>
         public static Errand Sprayed(DesktopPet who, DesktopPet by)
         {
             switch (who.Info.Id)

@@ -6,12 +6,12 @@
  "fine": 2,
  "outfits": {
   "default": "red-heart",
-  "traditional": "traditional",
   "denim_tank": "denim-tank",
   "slate_hoodie": "slate-hoodie",
   "charcoal_hoodie": "charcoal-hoodie",
   "gray_sweats": "gray-sweats",
-  "lavender_hoodie": "lavender-hoodie"
+  "lavender_hoodie": "lavender-hoodie",
+  "traditional": "traditional"
  },
  "anims": {
   "idle": {

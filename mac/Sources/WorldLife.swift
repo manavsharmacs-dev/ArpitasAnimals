@@ -304,6 +304,7 @@ extension OceanWorldModel {
                     ("toy", "Rope toy"), ("fight", "Play fight"), ("leash", "Leash on / off"), ("bed", "In bed / out of bed"), ("potty", "Potty break"), ("scoop", "Scoop it all up")]
         }
         var out = [("call", "Come here!"), ("hop", "Say hi")]
+        if id == "manny" { out = [("call", "Come here!"), ("sweet", "Say something sweet")] + CoupleScene.Kind.allCases.map { ("couple:" + $0.rawValue, $0.title) } }
         if Feeds.works(for: id) { out.append(("found", ["quacky": "Say something nice", "bubbles": "Tell me a joke", "atlas": "Tell me a fun fact", "sprout": "What's the weather?"][id] ?? "Tell me something")) }
         if [.swimmer, .diver].contains(Habitat.of(id)) { out.append(("club", "Go to the club")) }
         for t in Personality.tricks[id] ?? [] { out.append(("trick:" + t.key, t.title)) }
@@ -325,6 +326,9 @@ extension OceanWorldModel {
         switch key {
         case "call": callTo(id, x: cursorNow.x)
         case "hop": click(a)
+        case "sweet": a.pet.hush(); saySweet()
+        case let k where k.hasPrefix("couple:"):
+            if let kind = CoupleScene.Kind(rawValue: String(k.dropFirst(7))), !startCouple(kind) { a.pet.say(underwater || flood > 0 ? "When we're back on land!" : actors.contains { $0.pet.info.id == "arpita" } ? "In a minute, she's busy!" : "Where's Arpita?", 2.5) }
         case "club":
             // Down we go; they're off to dance as soon as they're in the water.
             if !underwater { toggleDive() }

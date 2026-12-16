@@ -153,7 +153,7 @@ final class OceanWorldModel: ObservableObject {
     private(set) var size = CGSize.zero
     var elapsed = 0.0
     var loveWish: Love.Kind?      // asked for while she was swimming: she comes ashore first
-    var couple: CoupleScene?, coupleRest = 18.0
+    var couple: CoupleScene?, coupleRest = 18.0, sweetRest = 14.0, sweetReply = -1.0
     var love: Love?, loveRest = 6.0          // what Arpita is up to with someone (ArpitaLife.swift)
     private let defaults = UserDefaults.standard
 
@@ -382,6 +382,7 @@ final class OceanWorldModel: ObservableObject {
         let landPetList = actors.filter { $0.place == .land }.map(\.pet)
         let land = World(minX: 14, maxX: size.width - 14, maxY: size.height, floorY: 0, cursor: cursor, now: elapsed, pets: landPetList)
         updateCouple(dt)
+        updateSweet(dt)
         updateLove(dt)
         for a in actors where !loveMoves(a) && !inCouple(a) { update(a, dt, land) }
         updateSeason(dt)
@@ -416,6 +417,7 @@ final class OceanWorldModel: ObservableObject {
         } else { a.pet.update(dt, land) }
         // She laughs when she talks.
         if a.pet.info.id == "arpita" && a.pet.speech != nil && [.idle, .sitting].contains(a.pet.activityNow) { a.pet.play("laugh") }
+        if a.pet.info.id == "manny" && a.pet.speech != nil && [.idle, .sitting].contains(a.pet.activityNow) { a.pet.play("love") }
         let now = a.pet.activityNow
         if now == .walking && a.lastActivity != .walking && !a.headingIn { a.laneTarget = CGFloat(rnd(0, Double(OceanActor.maxLane))) }
         if now == .chasing, let prey = a.pet.chaseTarget, let p = actors.first(where: { $0.pet === prey }) { a.laneTarget = p.lane }
@@ -535,7 +537,7 @@ final class OceanWorldModel: ObservableObject {
         a.to = CGPoint(x: a.pet.x + dir * 150, y: a.depth)
         a.pet.play("leap")
         splash(a.pet.x, 8)
-        // Manav and Arpa like to jump together.
+        // Manny and Arpa like to jump together.
         if !alongside { for b in actors where b !== a && canLeap(b) && abs(b.pet.x - a.pet.x) < 340 { b.pet.facingRight = a.pet.facingRight; startLeap(b, alongside: true) } }
     }
 

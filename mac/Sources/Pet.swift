@@ -222,7 +222,7 @@ class Pet {
         }
         stateTime += dt
 
-        // Leap together with a swimming friend (Arpa and Manav).
+        // Leap together with a swimming friend (Arpa and Manny).
         friendCooldown -= dt
         if aquatic, friendCooldown <= 0, graph!.events["friend_leap"] != nil {
             for p in w.pets where p !== self && !p.done && p.info.has("aquatic") {

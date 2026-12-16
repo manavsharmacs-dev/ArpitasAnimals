@@ -54,6 +54,29 @@ extension OceanWorldModel {
             a.pet.y = 0; a.pet.restOnLand(); a.laneTarget = a.lane
         }
     }
+    /// Manav tells Arpita he loves her, now and then or when asked, and she answers.
+    @discardableResult func saySweet() -> Bool {
+        guard let m = actors.first(where: { $0.pet.info.id == "manny" }), m.pet.speech == nil, m.visit?.inside != true,
+              ![.leaving, .arriving, .sleeping].contains(m.pet.activityNow), voice.speak(m.pet, "sweet") else { return false }
+        sweetRest = rnd(45, 100); sweetReply = -1
+        guard let (a, _) = couplePair, a.visit?.inside != true, ![.leaving, .arriving, .sleeping].contains(a.pet.activityNow) else { return true }
+        sweetReply = (m.pet.speech?.left ?? 3) + 0.4
+        if m.place == .land, a.place == .land, flood == 0 {
+            if !inCouple(m), [.idle, .sitting].contains(m.pet.activityNow) { m.pet.facingRight = a.pet.x > m.pet.x }
+            for _ in 0..<5 { addFx("heart", m.pet.x + CGFloat(rnd(-14, 14)), m.bodyHeight * 0.9, m.lane, CGFloat(rnd(-18, 18)), CGFloat(rnd(40, 75)), 1.4) }
+        }
+        return true
+    }
+    func updateSweet(_ dt: Double) {
+        if sweetReply > 0 {
+            sweetReply -= dt
+            if sweetReply <= 0, let (a, _) = couplePair, a.pet.speech == nil, a.visit?.inside != true { voice.speak(a.pet, "sweet_reply") }
+        }
+        sweetRest -= dt
+        guard sweetRest <= 0, party == nil else { return }
+        if let (a, _) = couplePair, a.pet.speech == nil, saySweet() { return }
+        sweetRest = 6
+    }
     func updateCouple(_ dt: Double) {
         guard let c = couple else {
             coupleRest -= dt
@@ -68,7 +91,7 @@ extension OceanWorldModel {
         c.time += dt
         let a = c.arpita, m = c.manav, d = CGFloat(dt)
         // Side by side, or close enough for his arm to go around her.
-        let gap = max(c.kind == .hug ? 12 : 22, (a.body("idle").width * a.pet.scale + m.body("idle").width * m.pet.scale) * (c.kind == .hug ? 0.16 : 0.24))
+        let gap = max(c.kind == .hug ? 12 : 22, (a.body("idle").width * a.pet.scale + m.body("idle").width * m.pet.scale) * (c.kind == .hug ? 0.17 : c.kind == .dance ? 0.36 : 0.26))
         for actor in [a, m] { actor.pet.clipTime += dt }
         if !c.together {
             // Keep their initial left/right ordering while approaching.
@@ -85,7 +108,7 @@ extension OceanWorldModel {
                 actor.laneTarget = actor.lane
                 if abs(dx) > 3 || abs(c.lane - actor.lane) > 2 { ready = false }
             }
-            if ready { c.together = true; c.time = 0 }
+            if ready { c.together = true; c.time = 0; if m.pet.speech == nil { voice.speak(m.pet, c.kind.rawValue) } }
             else if c.time > 30 { endCouple() }
             return
         }
@@ -102,7 +125,7 @@ extension OceanWorldModel {
             }
         case .dance:
             let beat = voice.beat(elapsed), hop = abs(CGFloat(sin(beat * .pi)))
-            a.pet.play("laugh"); m.pet.play("idle")
+            a.pet.play("laugh"); m.pet.play("laugh")
             a.pet.y = hop * 8; m.pet.y = (1 - hop) * 8
             a.pet.facingRight = Int(beat / 2) % 2 == 0
             m.pet.facingRight = !a.pet.facingRight

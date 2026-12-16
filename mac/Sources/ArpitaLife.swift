@@ -17,7 +17,7 @@ final class Love {
             case .treat: return "Give a treat"
             case .race: return "Catch me if you can"
             case .fetch: return "Play fetch"
-            case .ride: return "Ride Manav"
+            case .ride: return "Ride Manny"
             }
         }
         var seconds: Double { [.squish: 5.5, .pet: 4.5, .carry: 10, .dance: 7, .treat: 4, .race: 8, .fetch: 3, .ride: 11][self]! }
@@ -53,7 +53,7 @@ extension OceanWorldModel {
         guard let p = arpita else { return false }
         if k != .ride, p.place != .land, flood == 0, !underwater { loveWish = k; p.untilHome = 0; p.waterSeconds = 99; p.timer = 0; p.floating = false; p.pet.say("Coming!!", 1.5); return true }
         let can = actors.filter { (id == nil || $0.pet.info.id == id) && canLove(k, $0) }
-        guard let f = pick(can) else { if id == nil { p.pet.say(k == .ride ? "Manav! Come get me! (We both have to be in the water.)" : "Where is everybody?!", 2.5) }; return false }
+        guard let f = pick(can) else { if id == nil { p.pet.say(k == .ride ? "Manny! Come get me! (We both have to be in the water.)" : "Where is everybody?!", 2.5) }; return false }
         endLove(); endVisit(p); endVisit(f)
         love = Love(k, p, f)
         if k == .squish { line("love_" + f.pet.info.id, or: "love") }

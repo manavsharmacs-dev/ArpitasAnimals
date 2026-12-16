@@ -8,7 +8,7 @@ namespace ArpitaCore
     /// Watches the world and the animals and hands out errands: bedtime at night, running for
     /// shelter when it snows, treats, parades, best-friend moments (the dogs napping together,
     /// Gilly riding on Sheldon, Quacky on floating Arpa) and the mischief between them
-    /// (Manav's heart spray, Twix swiping at the dogs, everyone running from Zorro).
+    /// (Manny's heart spray, Twix swiping at the dogs, everyone running from Zorro).
     /// </summary>
     public sealed class Director
     {
@@ -365,7 +365,7 @@ namespace ArpitaCore
                 quacky.Give(new Ride(arpa, 50, new[] { "sit", "idle" }, true,
                     () => arpa.Errand == null && (arpa.State == "float" || arpa.State == "swim" || arpa.State == "happy" || arpa.State == "curious")));
 
-            // Manav sprays someone with water hearts.
+            // Manny sprays someone with water hearts.
             DesktopPet manav = Find(pets, "bubbles");
             if (manav != null && manav.Errand == null && Free(manav, ctx, 4) && Ready(manav) && Rng.Chance(SprayRate * dt))
             {

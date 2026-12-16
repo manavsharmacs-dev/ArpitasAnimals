@@ -74,10 +74,10 @@ namespace ArpitaTests
         [Test]
         public static void RenamedAnimalsKeepTheirIds()
         {
-            // Display names changed (Twix, Arpa); ids stay so saved settings and art keep working.
+            // Display names changed (Twix, Arpa, Manny); ids stay so saved settings and art keep working.
             Assert.Equal("Twix", Roster.Find("mochi").Name);
             Assert.Equal("Arpa", Roster.Find("clover").Name);
-            Assert.Equal("Manav", Roster.Find("bubbles").Name);
+            Assert.Equal("Manny", Roster.Find("bubbles").Name);
         }
 
         [Test]

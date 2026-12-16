@@ -68,10 +68,10 @@ namespace ArpitaCore
 
         public override bool WantsFastTicks => arriving || leaving || hopT >= 0 || node.Move != null || Ufo != null;
 
-        /// <summary>The animal's own panel settings (toggles like Arpa's "ufo_mode"); set by the app.</summary>
+        /// <summary>The animal's own panel settings (toggles like Manny the cow's "ufo_mode"); set by the app.</summary>
         public Func<string, string, string> Setting = (key, fallback) => fallback;
 
-        /// <summary>A UFO hovering over this animal (Arpa's UFO mode), for the app to draw; null when none.
+        /// <summary>A UFO hovering over this animal (Manny the cow's UFO mode), for the app to draw; null when none.
         /// Points, y up: saucer centre, whether the tractor beam is on, and where the beam ends.</summary>
         public sealed class UfoInfo { public double X, Y, BeamTo; public bool Beam; public double Time; }
         public UfoInfo Ufo { get; private set; }

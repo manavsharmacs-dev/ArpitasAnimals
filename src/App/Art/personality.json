@@ -1,5 +1,5 @@
 {
- "about": "What the animals say. Edit any line, or add more; keep them under about 70 letters. 'chatty' is how often each one talks (0 to 1), 'friend' is who they like to visit. 'talks' are little conversations that happen when everyone in them is out. 'tricks' are the extra buttons: 'lines' says one, 'steps' says them in order ([text, seconds]), 'minutes' is a timer with 'start', 'end' and 'stop' lines. {christmas} becomes the days left.",
+ "about": "What the animals say. Edit any line, or add more; keep them under about 70 letters. 'chatty' is how often each one talks (0 to 1), 'friend' is who they like to visit. 'talks' are little conversations that happen when everyone in them is out. 'tricks' are the extra buttons: 'lines' says one, 'steps' says them in order ([text, seconds]), 'minutes' is a timer with 'start', 'end' and 'stop' lines. {christmas} becomes the days left. 'manny' is Manav: 'sweet' is what he tells Arpita, and 'sweet_reply' is what she says back (Mac only so far).",
  "animals": {
   "olly": {
    "friend": "quacky",
@@ -175,7 +175,7 @@
    "idle": [
     "Moo.",
     "Did anyone else see that UFO?",
-    "Manav! Wait for me!",
+    "Manny! Wait for me!",
     "I float. It's a gift.",
     "The grass is greener on the island."
    ],
@@ -483,8 +483,84 @@
     "*drools* ♥"
    ]
   },
+  "manny": {
+   "friend": "arpita",
+   "chatty": 0.9,
+   "hello": [
+    "There she is. Hi, beautiful. ♥",
+    "Hey, my love. I missed you."
+   ],
+   "idle": [
+    "Arpita, you're amazing. Just so you know.",
+    "I love you, Arpita. ♥",
+    "How did I get this lucky?",
+    "I'm so proud of you.",
+    "You make every day better.",
+    "Still thinking about your smile.",
+    "You're my favorite person. Always.",
+    "I built all of this just for you."
+   ],
+   "click": [
+    "Yes, my love?",
+    "Hi gorgeous. ♥",
+    "I love you too."
+   ],
+   "morning": [
+    "Good morning, beautiful. ♥"
+   ],
+   "night": [
+    "Goodnight, my love. Sweet dreams. ♥",
+    "Get some rest. You did amazing today."
+   ],
+   "snow": [
+    "Come here, I'll keep you warm.",
+    "Snow looks good on you."
+   ],
+   "treat": [
+    "I saved you the bigger half."
+   ],
+   "sweet": [
+    "You're the best thing that ever happened to me.",
+    "I love you more than anything, Arpita. ♥",
+    "You're amazing. Don't ever forget it.",
+    "You're so beautiful. Inside and out.",
+    "Your laugh is my favorite sound.",
+    "I'd pick you every time. Every single time.",
+    "You're the kindest person I know.",
+    "You work so hard. I'm so proud of you.",
+    "You're smart, funny AND gorgeous? Unfair.",
+    "Being with you feels like home. ♥",
+    "I fall for you more every day.",
+    "You can do anything. I really mean that.",
+    "Thank you for being you.",
+    "You light up the whole island.",
+    "Have I told you I love you today? I love you.",
+    "I'm the luckiest guy in the world."
+   ],
+   "hug": [
+    "Come here. I love you. ♥",
+    "Best hug in the world.",
+    "I'm never letting go."
+   ],
+   "dance": [
+    "Dance with me, beautiful!",
+    "I've got two left feet, but I've got you!"
+   ],
+   "stroll": [
+    "Walk with me, my love?",
+    "Anywhere's perfect if you're there."
+   ]
+  },
   "arpita": {
    "friend": "zorro",
+   "sweet_reply": [
+    "I love you too!! ♥",
+    "Stoppp, you're gonna make me cry!",
+    "Aww, babe!! *giggles*",
+    "No, YOU'RE amazing!",
+    "You're so cheesy. I love it.",
+    "Come here, you! ♥"
+   ],
    "chatty": 0.9,
    "hello": [
     "Hiii my babies!!",
@@ -562,7 +638,7 @@
     "Ready? FETCH!"
    ],
    "ride": [
-    "WOOOO! Faster, Manav!!",
+    "WOOOO! Faster, Manny!!",
     "Hahaha, best dolphin ever! ♥"
    ]
   }
@@ -600,7 +676,7 @@
    "bubbles: Because it's true every day!"
   ],
   [
-   "clover: Manav, do cows belong in the sea?",
+   "clover: Manny, do cows belong in the sea?",
    "bubbles: You belong wherever I'm swimming. ♥"
   ],
   [
