@@ -163,6 +163,28 @@ namespace ArpitaTests
         }
 
         [Test]
+        public static void UfoOnTheIslandFromTheLandAndFromUnderwater()
+        {
+            foreach (bool below in new[] { false, true })
+                foreach (bool dive in new[] { false, true })
+                {
+                    string at = (below ? "asked underwater" : "asked on land") + (dive ? ", diving halfway" : "");
+                    var s = new ShoreTests.Sim("clover", "arpita", "bubbles"); var arpa = (GraphPet)s.Pets[0];
+                    if (below) { s.Shore.SetUnderwater(true); s.Run(8); s.Shore.SetUnderwater(false); }
+                    s.World.UfoWanted = true;
+                    double high = -1e9, water = 0; bool beam = false;
+                    for (int i = 0; i < 300 && arpa.Ufo == null; i++) s.Run(0.1);
+                    Assert.True(arpa.Ufo != null, at + ": it comes"); water = arpa.Pos.Y;
+                    if (dive) { s.Run(5); s.Shore.SetUnderwater(true); }
+                    s.Run(22, () => { high = Math.Max(high, arpa.Pos.Y - water); beam |= arpa.Ufo != null && arpa.Ufo.Beam; });
+                    Assert.True(beam && (dive || high > 80), at + ": beamed up " + high);
+                    Assert.True(arpa.Ufo == null, at + ": and it flies off again");
+                    Assert.True(Shore.InWater(arpa), at + ": back in the water"); if (dive) Assert.True(arpa.Errand is Swim, at + ": then down she goes");
+                    else Assert.Near(water, arpa.Pos.Y, 30);
+                }
+        }
+
+        [Test]
         public static void ClickingHerMidAbductionDoesNotSnapHerDown()
         {
             var arpa = Make("clover", 600);

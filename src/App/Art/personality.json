@@ -2,6 +2,10 @@
  "about": "What the animals say. Edit any line, or add more; keep them under about 70 letters. 'chatty' is how often each one talks (0 to 1), 'friend' is who they like to visit. 'talks' are little conversations that happen when everyone in them is out. 'tricks' are the extra buttons: 'lines' says one, 'steps' says them in order ([text, seconds]), 'minutes' is a timer with 'start', 'end' and 'stop' lines. {christmas} becomes the days left. 'manny' is Manav: 'sweet' is what he tells Arpita, and 'sweet_reply' is what she says back.",
  "animals": {
   "olly": {
+   "ufo": [
+    "I did NOT eat too many bananas. Right?",
+    "Nope. Nope nope nope."
+   ],
    "friend": "quacky",
    "chatty": 0.8,
    "hello": [
@@ -39,6 +43,10 @@
    ]
   },
   "quacky": {
+   "ufo": [
+    "That is NOT a duck.",
+    "QUACK?! Who flies like that?!"
+   ],
    "friend": "olly",
    "chatty": 0.9,
    "hello": [
@@ -73,6 +81,10 @@
    ]
   },
   "atlas": {
+   "ufo": [
+    "Statistically unlikely. And yet.",
+    "Fascinating. I should take notes."
+   ],
    "friend": "sheldon",
    "chatty": 0.4,
    "hello": [
@@ -103,6 +115,9 @@
    ]
   },
   "sheldon": {
+   "ufo": [
+    "I'll just... stay in my shell."
+   ],
    "friend": "atlas",
    "chatty": 0.4,
    "hello": [
@@ -134,6 +149,10 @@
    ]
   },
   "bubbles": {
+   "ufo": [
+    "Whoa! Do a flip up there!",
+    "Take me next! Take me next!"
+   ],
    "friend": "clover",
    "chatty": 0.9,
    "hello": [
@@ -166,6 +185,13 @@
    ]
   },
   "clover": {
+   "ufo_back": [
+    "That was udderly amazing.",
+    "Five stars. Would float again.",
+    "They just wanted directions.",
+    "Moo... what year is it?",
+    "They asked about Arpita. I said she's the best."
+   ],
    "friend": "bubbles",
    "chatty": 0.8,
    "hello": [
@@ -199,6 +225,9 @@
    ]
   },
   "bandit": {
+   "ufo": [
+    "Ooh, shiny. How much for the ship?"
+   ],
    "friend": "noodle",
    "chatty": 0.8,
    "hello": [
@@ -260,6 +289,9 @@
    ]
   },
   "mochi": {
+   "ufo": [
+    "They can have her. Wait, no."
+   ],
    "friend": "pebble",
    "chatty": 0.7,
    "hello": [
@@ -484,6 +516,12 @@
    ]
   },
   "manny": {
+   "ufo": [
+    "Uh... is that a UFO?",
+    "Hey! Put the cow down!",
+    "Stay behind me, Arpita!",
+    "Okay. That's new."
+   ],
    "friend": "arpita",
    "chatty": 0.9,
    "hello": [
@@ -552,6 +590,12 @@
    ]
   },
   "arpita": {
+   "ufo": [
+    "ARPA!! Give her BACK!!",
+    "Is that a UFO?! BABE, LOOK!",
+    "Not my cow!!",
+    "Wait, can I go next?!"
+   ],
    "friend": "zorro",
    "sweet_reply": [
     "I love you too!! ♥",

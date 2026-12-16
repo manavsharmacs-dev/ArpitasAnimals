@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using OllyCore;
 
 namespace ArpitaCore
@@ -37,6 +38,7 @@ namespace ArpitaCore
             Routines(dt, ctx, pets);
             Arpita.Update(dt, ctx, pets);
             Manav.Update(dt, ctx, pets);
+            Ufo(ctx, pets);
             w.Voice.Update(dt, ctx, pets);
         }
 
@@ -165,6 +167,32 @@ namespace ArpitaCore
             }
             v.Duration = night ? Rng.Range(60, 140) : Rng.Range(15, 30);
             return v;
+        }
+
+        // ================= Arpa's UFO =================
+
+        private bool noticed, beamed;
+        /// <summary>Calls it when she asked from underwater (once we're back up), and everyone has something to say about it.</summary>
+        private void Ufo(PetContext ctx, IList<DesktopPet> pets)
+        {
+            World w = ctx.World;
+            var cow = Find(pets, "clover") as GraphPet;
+            if (cow == null || cow.Done) { w.UfoWanted = beamed = noticed = false; return; }
+            if (w.UfoWanted && (ctx.Shore == null || ctx.Shore.Flood <= 0 && !ctx.Shore.Underwater))
+            {
+                w.UfoWanted = false;
+                if (cow.Ufo == null) { cow.EndErrand(); cow.Trigger("ufo"); }
+            }
+            if (cow.Ufo != null && cow.Ufo.Beam && cow.Ufo.Time > 2.6 && !noticed)
+            {
+                noticed = beamed = true;
+                var can = pets.Where(p => p != cow && !p.Done && p.SpeechLine == null && !(p.Errand is Visit v && v.Indoors) && p.Activity != PetActivity.Sleeping && p.Activity != PetActivity.Arriving && p.Activity != PetActivity.Leaving)
+                    .OrderBy(p => (p.Info.IsPerson ? 0 : 1) + Rng.Range(0, 0.9));
+                foreach (DesktopPet p in can) if (w.Voice.Speak(p, "ufo")) break;
+            }
+            if (cow.State == "ufo" || cow.State == "drop") return;
+            if (beamed) { beamed = false; if (cow.SpeechLine == null) w.Voice.Speak(cow, "ufo_back"); }
+            if (cow.Ufo == null) noticed = false;
         }
 
         // ================= Party! =================

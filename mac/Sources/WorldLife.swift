@@ -308,8 +308,9 @@ extension OceanWorldModel {
         if Feeds.works(for: id) { out.append(("found", ["quacky": "Say something nice", "bubbles": "Tell me a joke", "atlas": "Tell me a fun fact", "sprout": "What's the weather?"][id] ?? "Tell me something")) }
         if [.swimmer, .diver].contains(Habitat.of(id)) { out.append(("club", "Go to the club")) }
         for t in Personality.tricks[id] ?? [] { out.append(("trick:" + t.key, t.title)) }
-        // Climbing the screen edge and the UFO are only on Windows.
-        for a in Registry.all[id]?.actions ?? [] where !["climb", "ufo"].contains(a.0) { out.append(a) }
+        // Climbing the screen edge is only on Windows.
+        for a in Registry.all[id]?.actions ?? [] where a.0 != "climb" { out.append(a) }
+        if id == "clover" { out.append(("ufo_mode", ufoMode ? "UFO visits: on" : "UFO visits: off")) }
         if Habitat.of(id) != .swimmer { out.append(("home", id == "atlas" ? "Sit on the roof" : "Go home for a bit")) }
         return out
     }
@@ -335,6 +336,8 @@ extension OceanWorldModel {
             a.club = nil; a.wantsClub = true
         case "found": voice.tellFound(a.pet)
         case "home": if a.place == .land, flood == 0 { endVisit(a); a.visit = homeVisit(a, night: Personality.isNight) } else { a.pet.say("after my swim!") }
+        case "ufo": callUfo()
+        case "ufo_mode": OceanWorldModel.ufoMode.toggle(); a.pet.say(OceanWorldModel.ufoMode ? "They may come and get me!" : "No more UFOs. Phew.", 2.5)
         case "moo": a.pet.say("MOOOO!"); a.react = 1.1
         default:
             if a.place == .land && key == "float" && a.habitat != .land { endVisit(a); a.headingIn = true; a.laneTarget = 0 }       // off for a swim

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Manny the cow (id "clover") the swimming cow (Manny's own addition): realistic style like Zorro/Bruno, kept cute.
+Arpa (id "clover") the swimming cow (Manny's own addition): realistic style like Zorro/Bruno, kept cute.
 White Holstein with black patches, long head with a pink muzzle and nostrils, little horns,
 sideways ears, tufted tail; legs paddle under a band of water. Leap brings the whole cow out
 of the water (the figure is rotated, the water stays put). Skins are colour maps:

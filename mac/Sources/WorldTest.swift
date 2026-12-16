@@ -9,6 +9,7 @@ enum WorldTest {
             for _ in 0..<Int(seconds * 30) { w.tick(dt: 1.0 / 30, cursor: .zero); for p in w.problems() { problems[p.replacingOccurrences(of: #"\(.*\)"#, with: "", options: .regularExpression), default: 0] += 1 } }
         }
         Season.pretendSnow = false
+        let visits = OceanWorldModel.ufoMode; defer { OceanWorldModel.ufoMode = visits }       // her switch stays as she left it
         // Every animal, in groups like the app allows, through day on land, flood, underwater and back.
         let ids = Roster.all.map(\.id)
         var swam: Set<String> = [], returned: Set<String> = []
@@ -119,6 +120,22 @@ enum WorldTest {
             if w.actors.contains(where: { $0.club != nil }) { note("left behind in the club") }
         }
         Outside.shared.pretend = nil
+        // Arpa's UFO: called from the land and from underwater, left alone, or with a dive in the middle of it.
+        for (n, below) in [(0, false), (1, true)] { for dive in [false, true] {
+            let w = OceanWorldModel(), at = "UFO (\(below ? "from underwater" : "from the land")\(dive ? ", diving halfway" : ""))"
+            w.layout(size: screen, dock: 0); w.sync(ids: ["clover", "arpita", "manny", "bubbles", "zorro"], size: { _ in 1 }); play(w, 6)
+            if below { w.toggleDive(); play(w, 8) }
+            w.act("clover", "ufo"); var t = 0.0, high: CGFloat = 0, beam = false
+            while w.ufo == nil && t < 40 { play(w, 0.2); t += 0.2 }
+            if w.ufo == nil { note("\(at) never came") }
+            if dive { play(w, 5); w.toggleDive() }
+            t = 0; while w.ufo != nil && t < 30 { play(w, 0.1); t += 0.1; high = max(high, w.ufo?.lift ?? 0); beam = beam || w.ufo?.beam == true
+                if let folder = folder, !dive, abs(t - 5.5) < 0.05 { save(w, "\(folder)/u\(n)-ufo.png") } }
+            if w.ufo != nil { note("\(at) never left") }
+            if !dive && !beam || high < 100 { note("\(at) didn't beam her up (\(Int(high)))") }
+            if w.actors.first(where: { $0.pet.info.id == "clover" })?.place != .water { note("\(at) didn't put her back") }
+            play(w, 3)
+        } }
         if Weather.parse(Data("{\"current\":{\"temperature_2m\":30.5,\"weather_code\":73},\"daily\":{\"sunrise\":[\"2026-12-15T07:15\"],\"sunset\":[\"2026-12-15T16:24\"]}}".utf8), town: "x")?.sunrise != 7.25 { note("can't read the weather") }
         Season.pretendSnow = nil; Season.pretendNow = nil; Season.pretendSky = nil
         for (p, n) in problems.sorted(by: { $0.key < $1.key }) { print("PROBLEM \(p) ×\(n)") }

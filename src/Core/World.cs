@@ -137,6 +137,9 @@ namespace ArpitaCore
         /// <summary>Zorro and Bruno's toys, play fights and potty breaks.</summary>
         public readonly Pack Pack = new Pack();
 
+        /// <summary>She pressed "Beam me up".</summary>
+        public bool UfoWanted;
+
         /// <summary>The lights on Club Arpita (and what they're dancing to).</summary>
         public readonly ClubLights Lights = new ClubLights();
 

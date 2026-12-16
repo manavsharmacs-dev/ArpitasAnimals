@@ -292,3 +292,8 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - `tools/manav_art.py` now also writes `src/App/Art/manny/` (half size) and `manny.json`. The Mac build copies that folder first and its own finer `mac/art/manny/` over it, so the file names must stay the same.
 - People wear full-size Santa hats on Windows too, and take them off for the scuba mask (`Hats.Wear`).
 - Checked: 113 Windows tests (the new one interrupts every scene in every way), screenshots, and the real exe under Wine.
+
+## Arpa's UFO on the Mac, and on the island (2026-12-16, Claude)
+- **Mac:** `mac/Sources/Ufo.swift`: the same saucer, beam, float and drop as on Windows. By itself every few minutes, or "Beam me up"; "UFO visits: on/off" is with Arpa's buttons (`ufo_mode` in the Mac's settings).
+- **Both:** pressed while underwater, we go up first. Diving halfway drops her early. Someone who sees it says so (`ufo` lines in `personality.json`, people first) and Arpa has a word when she's back (`ufo_back`).
+- Checked: 114 Windows tests, the real exe under Wine, Mac `--worldtest` (called from the land and from underwater, with and without a dive in the middle).

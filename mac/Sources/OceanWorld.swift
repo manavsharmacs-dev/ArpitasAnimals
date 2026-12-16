@@ -39,7 +39,7 @@ enum Habitat {
 // MARK: - One animal in the world
 
 final class OceanActor {
-    enum Place { case land, jumpIn, water, leap, hopOut }
+    enum Place { case land, jumpIn, water, leap, hopOut, ufo }
 
     let pet: Pet
     let habitat: Habitat
@@ -154,6 +154,8 @@ final class OceanWorldModel: ObservableObject {
     var elapsed = 0.0
     var loveWish: Love.Kind?      // asked for while she was swimming: she comes ashore first
     var couple: CoupleScene?, coupleRest = 18.0, sweetRest = 14.0, sweetReply = -1.0
+    var ufo: UfoVisit?, ufoRest = rnd(90, 200), ufoWanted = false      // Arpa's UFO (Ufo.swift)
+    let ufoLayer = CALayer()
     var love: Love?, loveRest = 6.0          // what Arpita is up to with someone (ArpitaLife.swift)
     private let defaults = UserDefaults.standard
 
@@ -193,7 +195,7 @@ final class OceanWorldModel: ObservableObject {
     private var target: CGFloat { underwater ? 1 : 0 }
     /// Smooth movement needs 30 fps; a quiet beach doesn't.
     var wantsFast: Bool {
-        flood != target || flood > 0 || !bits.isEmpty || !fx.isEmpty || pack.busy || party != nil || !treats.isEmpty || actors.contains { $0.task != nil } || pressed != nil || actors.contains { $0.visit != nil && !($0.visit!.there && $0.visit!.hop < 0) } || actors.contains { $0.place == .land ? $0.pet.wantsFast || abs($0.lane - $0.laneTarget) > 1 : !$0.floating || $0.place != .water }
+        flood != target || flood > 0 || ufo != nil || ufoWanted || !bits.isEmpty || !fx.isEmpty || pack.busy || party != nil || !treats.isEmpty || actors.contains { $0.task != nil } || pressed != nil || actors.contains { $0.visit != nil && !($0.visit!.there && $0.visit!.hop < 0) } || actors.contains { $0.place == .land ? $0.pet.wantsFast || abs($0.lane - $0.laneTarget) > 1 : !$0.floating || $0.place != .water }
     }
 
     // MARK: who's here
@@ -278,6 +280,7 @@ final class OceanWorldModel: ObservableObject {
         case .land: if a.task != nil { break } else if a.visit != nil { endVisit(a) } else { a.pet.hop() }
         case .water:
             if canLeap(a) && flood == 0 { startLeap(a) } else { a.react = 1.1; puff(a, 5) }
+        case .ufo: if a.pet.speech == nil { a.pet.say("MOOOO?!") }
         default: break
         }
     }
@@ -385,6 +388,7 @@ final class OceanWorldModel: ObservableObject {
         updateSweet(dt)
         updateLove(dt)
         for a in actors where !loveMoves(a) && !inCouple(a) { update(a, dt, land) }
+        updateUfo(dt)
         updateSeason(dt)
         updateLife(dt, land)
         updateBits(dt)
@@ -399,6 +403,7 @@ final class OceanWorldModel: ObservableObject {
         case .water: a.pet.clipTime += dt; updateWater(a, dt)
         case .jumpIn, .hopOut: a.pet.clipTime += dt; updateJump(a)
         case .leap: updateLeap(a)
+        case .ufo: a.pet.clipTime += dt; a.frameOverride = nil       // moved by updateUfo
         }
     }
 
@@ -625,6 +630,7 @@ final class OceanWorldModel: ObservableObject {
         for a in actors { draw(a) }
         renderLife()
         renderSeason()
+        renderUfo()
         for b in bits { b.layer.position = CGPoint(x: b.x.rounded(), y: b.y.rounded()) }
     }
 

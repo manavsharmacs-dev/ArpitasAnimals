@@ -319,6 +319,11 @@ namespace ArpitaApp
                 else if (!Arpita.Start(action, pet, ctx, pets)) pet.Say(action == "home" ? "My cottage isn't out right now!" : action == "ride" ? "Where's Manny?!" : "Where is everybody?!", 2.5);
                 WakeUp(); return;
             }
+            if (id == "clover" && action == "ufo")
+            {
+                if (Underwater) ToggleUnderwater();       // there has to be a sky for it to come out of
+                world.UfoWanted = true; WakeUp(); return;
+            }
             if (id == Manav.Id && action != Panels.CallOver) { Manav.Do(action, pet, ctx, pets); WakeUp(); return; }
             switch (action)
             {

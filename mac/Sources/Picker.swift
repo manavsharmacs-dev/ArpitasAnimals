@@ -175,12 +175,13 @@ struct PickerView: View {
     }
 
     private func doTab(_ p: PetInfo, _ isOut: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
+        let _ = traitsVersion        // a button's title can change (Arpa's UFO switch)
+        return VStack(alignment: .leading, spacing: 7) {
             if !isOut { Text("Bring \(p.name) out first.").font(.system(size: 12)).foregroundColor(soft) }
             else if !app.ocean.isActive { Text("Open the island first.").font(.system(size: 12)).foregroundColor(soft) }
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 7), GridItem(.flexible(), spacing: 7)], spacing: 7) {
                 ForEach(OceanWorldModel.actions(p.id), id: \.key) { a in
-                    Button { app.ocean.act(p.id, a.key) } label: {
+                    Button { app.ocean.act(p.id, a.key); traitsVersion += 1 } label: {
                         Text(a.title).font(.system(size: 12, weight: .semibold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity).padding(.vertical, 8)
                             .background(RoundedRectangle(cornerRadius: 9).fill(Color(red: 1, green: 0.93, blue: 0.92)))

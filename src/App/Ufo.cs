@@ -5,7 +5,7 @@ using System.Drawing.Imaging;
 namespace ArpitaApp
 {
     /// <summary>
-    /// Manny the cow's UFO: a pixel-art flying saucer (glass dome with a tiny green alien, blinking rim lights)
+    /// Arpa's UFO: a pixel-art flying saucer (glass dome with a tiny green alien, blinking rim lights)
     /// and a see-through tractor beam with drifting sparkles. Drawn at native pixel size, then scaled
     /// up with hard pixels to match the animals.
     /// </summary>

@@ -101,7 +101,7 @@ Each item names the Windows source to port. The Core logic is pure C# and ports 
    - Size slider (0.6–1.8).
    - Actions from the registry `actions` (e.g. Arpa's "Leap!", "Moo", "Beam me up").
    - Toggles from `toggles` (Arpa's UFO mode: the Mac currently treats `requires` toggles as **off**).
-9. **Arpa's UFO mode**: `GraphPet` moves `ufo`/`drop` + `src/App/Ufo.cs` (saucer + beam window).
+9. (Done 2026-12-16, `mac/Sources/Ufo.swift`) **Arpa's UFO mode**: `GraphPet` moves `ufo`/`drop` + `src/App/Ufo.cs` (saucer + beam window).
 10. **Atlas's fun facts and window perching**: `src/Core/Atlas.cs`, `FunFacts.cs`, `FactLibrary.cs`, `src/App/Bubble.cs`.
     On Mac he currently uses the simple behaviour.
 11. **Ocean World**: done as the desktop world in `OceanWorld.swift` + `Scenery.swift`: land behind, water in front
