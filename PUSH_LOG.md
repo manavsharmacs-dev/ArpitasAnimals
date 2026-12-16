@@ -12,3 +12,4 @@ Everything Claude pushed to `main` by itself, newest first. Each push republishe
 | 2026-12-15 11:53 | 815a5f6 | Bigger Club Arpita you can go inside, time and weather sign, sky follows the real time |
 | 2026-12-15 15:45 | 7d9b3b5 | Chat with everyone through DeepSeek: she adds her own key (Manny's unfinished files not included) |
 | 2026-12-15 23:44 | 217094a | Mac: Manny with four looks, and hug, dance and walk with Arpita; "Looking for Arpita?" link in the picker |
+| 2026-12-16 13:25 | be40742 | Arpita (both apps) and Manav (Mac) redrawn from their full-size drawings, new scuba gear, Manav's voice lines, the dolphin renamed Manny |
