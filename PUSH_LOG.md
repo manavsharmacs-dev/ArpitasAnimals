@@ -17,3 +17,4 @@ Everything Claude pushed to `main` by itself, newest first. Each push republishe
 | 2026-12-16 14:20 | 7d478eb | Arpa's UFO on the Mac; on both, it can be called from underwater, and Arpita, Manav and others react to it |
 | 2026-12-16 14:58 | 3eecf52 | On the branch cottage-memories (not live yet): inside the cottage, with dated photos, a letter and special days, and the Cottage Maker tool. No photos or letter included |
 | 2026-12-16 17:26 | d49e9fb | On the branch cottage-memories (not live yet): the People page now has 12 places, ten of them open |
+| 2026-12-16 17:36 | c83537b | LIVE: the cottage (photos, letter and special days, all locked with your phrase) and the 12 places on the People page |
