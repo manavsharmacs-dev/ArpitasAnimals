@@ -550,11 +550,15 @@ namespace ArpitaApp
         /// <summary>She dragged the doggie bed by this many screen pixels / let go of it.</summary>
         public Action<Home, double> BedDragged;
         public Action<Home> BedDropped;
+        /// <summary>She clicked her cottage (null: there's nothing in it yet, so it isn't clickable).</summary>
+        public Action CottageClicked;
 
         private LayeredWindow MakeHome(Home h)
         {
             bool bed = h.Kind.Kind == "dog_bed";
-            var win = new LayeredWindow(!bed) { Text = h.Kind.Name };
+            bool door = h.Kind.Kind == "cottage" && CottageClicked != null;
+            var win = new LayeredWindow(!bed && !door) { Text = h.Kind.Name };
+            if (door) { win.Cursor = System.Windows.Forms.Cursors.Hand; win.MouseClick += (s, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) CottageClicked?.Invoke(); }; }
             if (!bed) return win;
             int last = 0; bool down = false;
             win.MouseDown += (s, e) => { down = true; last = System.Windows.Forms.Cursor.Position.X; };

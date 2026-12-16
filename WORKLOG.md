@@ -297,3 +297,9 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - **Mac:** `mac/Sources/Ufo.swift`: the same saucer, beam, float and drop as on Windows. By itself every few minutes, or "Beam me up"; "UFO visits: on/off" is with Arpa's buttons (`ufo_mode` in the Mac's settings).
 - **Both:** pressed while underwater, we go up first. Diving halfway drops her early. Someone who sees it says so (`ufo` lines in `personality.json`, people first) and Arpa has a word when she's back (`ufo_back`).
 - Checked: 114 Windows tests, the real exe under Wine, Mac `--worldtest` (called from the land and from underwater, with and without a dive in the middle).
+
+## 2026-12-16 (Claude, cottage memories; branch `cottage-memories`)
+- Clicking the cottage opens the inside (Windows `CottageUi.cs`/`CottageWindow.cs`, Mac `CottageView.swift`): photos in a gold frame with the date each was taken, one letter, and a calendar that counts down to four special days. On the day there's a party and Manav says so. Room art: `tools/cottage_room.py`.
+- Everything personal is in one encrypted file, `src/App/Art/cottage.bin` (format in `src/Core/Cottage.cs`, same code in `mac/Sources/Cottage.swift`). Without that file the cottage isn't clickable and nothing changes.
+- `tools/cottage-maker` is the Mac app Manny uses to make that file; he types the phrase himself. The photos, letter and dates stay in `~/Documents/Arpita Cottage`. NEVER commit those, and never put the phrase in code, notes or chat. `cottage.bin` itself may be committed.
+- Checks: 116 tests; the real exe under Wine (wrong phrase, right phrase, party on the day); Mac `--selftest` and `--cottageshots <folder>`.

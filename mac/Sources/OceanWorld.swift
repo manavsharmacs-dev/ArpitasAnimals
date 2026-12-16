@@ -143,6 +143,8 @@ final class OceanWorldModel: ObservableObject {
     let sky = CALayer(), snowfall = Snowfall(), rainfall = Snowfall()
     /// She clicked the signpost.
     var onSign: (() -> Void)?
+    /// She clicked her cottage (nil: there's nothing in it yet).
+    var onCottage: (() -> Void)?
     /// The chat button.
     var onChat: (() -> Void)?
     var landPicture = CALayer(), skyKey = "", snowLevel = 0, snowDepth = 0.0, treats: [Treat] = [], party: Party?

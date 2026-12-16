@@ -89,6 +89,26 @@ namespace ArpitaApp
                 ChatShot("atlas", true, "52-chat-thinking.png");
                 wait.SetResult(200);
 
+                // The cottage, with made-up memories
+                CottagePack memories = SampleMemories();
+                void CottageShot(string name, CottagePack pack, CottageUi.Page page, DateTime day, bool night, int turn = 0)
+                {
+                    var c = new CottageUi(art) { Pack = pack, Showing = page, Today = () => day, Night = () => night, Christmas = () => day.Month == 12 };
+                    c.Tick(3.3); c.Turn(turn);
+                    using (var bmp = new Bitmap((int)CottageUi.W, (int)CottageUi.H, PixelFormat.Format32bppArgb))
+                    {
+                        using (Graphics g = Graphics.FromImage(bmp)) c.Paint(g);
+                        bmp.Save(Path.Combine(dir, name), ImageFormat.Png);
+                    }
+                }
+                var plain = new DateTime(2026, 9, 3);
+                CottageShot("60-cottage-locked.png", null, CottageUi.Page.Room, plain, false);
+                CottageShot("61-cottage.png", memories, CottageUi.Page.Room, new DateTime(2026, 12, 16), true);
+                CottageShot("62-cottage-party.png", memories, CottageUi.Page.Room, new DateTime(2027, 2, 2), false, 1);
+                CottageShot("63-cottage-photo.png", memories, CottageUi.Page.Photo, plain, false, 1);
+                CottageShot("64-cottage-letter.png", memories, CottageUi.Page.Letter, plain, false);
+                CottageShot("65-cottage-days.png", memories, CottageUi.Page.Days, plain, false);
+
                 // The desktop: animals on the taskbar plus the dock
                 DesktopPreview(art, Path.Combine(dir, "08-desktop.png"));
                 UfoPreview(art, Path.Combine(dir, "33-ufo.png"));
@@ -365,6 +385,23 @@ namespace ArpitaApp
         }
 
         /// <summary>A fake desktop with the animals walking on the taskbar and the dock.</summary>
+        private static CottagePack SampleMemories()
+        {
+            var p = new CottagePack { Letter = "Dear you,\n\nThis is where the letter goes. It's only here to see how it looks on the page, so it says nothing much.\n\n" + string.Join(" ", Enumerable.Repeat("Another line about nothing in particular.", 22)) + "\n\nYours" };
+            foreach (int[] size in new[] { new[] { 800, 600, 2025, 8, 21 }, new[] { 450, 800, 2026, 5, 21 } })
+                using (var b = new Bitmap(size[0], size[1]))
+                using (Graphics g = Graphics.FromImage(b))
+                using (var m = new MemoryStream())
+                {
+                    g.Clear(Color.SteelBlue); g.FillEllipse(Brushes.Gold, 60, 60, 160, 160); g.FillRectangle(Brushes.SeaGreen, 0, size[1] * 2 / 3, size[0], size[1]);
+                    b.Save(m, ImageFormat.Jpeg);
+                    p.Photos.Add(new CottagePhoto { Jpeg = m.ToArray(), Taken = new DateTime(size[2], size[3], size[4]) });
+                }
+            foreach (var d in new[] { ("anniversary", "Our anniversary", new DateTime(2025, 2, 2)), ("met", "The day we met", new DateTime(2024, 10, 5)), ("birthday-her", "Your birthday", new DateTime(2000, 5, 6)), ("birthday-him", "Manav's birthday", new DateTime(2000, 7, 8)) })
+                p.Days.Add(new SpecialDay { Kind = d.Item1, Name = d.Item2, Date = d.Item3 });
+            return p;
+        }
+
         private static void DesktopPreview(SpriteLibrary art, string path)
         {
             const int w = 1366, h = 768, taskbar = 48;

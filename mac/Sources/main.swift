@@ -17,6 +17,7 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
     @Published var chatWith = ""
     let chat = MainActor.assumeIsolated { PetChat() }
     var chatWindow: NSWindow?
+    var cottageWindow: NSWindow?
     @Published var sizes: [String: Double] = [:]
 
     private var pets: [Pet] = []
@@ -46,6 +47,8 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
         sync()
         scheduleTick(at: 1.0 / 30)
         DispatchQueue.main.async { self.showOceanWorld() }
+        CottageVault.shared.openRemembered()
+        Timer.scheduledTimer(withTimeInterval: 25, repeats: true) { [weak self] _ in self?.checkSpecialDay() }
     }
 
     private func save() {
@@ -200,6 +203,7 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
             treats.submenu = list; m.addItem(treats)
             let party = NSMenuItem(title: "Party!", action: #selector(menuParty(_:)), keyEquivalent: ""); party.target = self; m.addItem(party)
         }
+        if CottageVault.shared.hasPack { let inside = NSMenuItem(title: "Inside your cottage…", action: #selector(menuCottage(_:)), keyEquivalent: ""); inside.target = self; m.addItem(inside) }
         let sun = NSMenuItem(title: "Sun and moon", action: nil, keyEquivalent: ""), suns = NSMenu()
         for (v, t) in [("real", "Like the real ones"), ("fast", "20 minutes each"), ("off", "Off")] {
             let i = NSMenuItem(title: t, action: #selector(menuSun(_:)), keyEquivalent: ""); i.target = self; i.representedObject = v; i.state = Season.skyMode == v ? .on : .off; suns.addItem(i)
@@ -290,6 +294,7 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
             }
             ocean.onChat = { [weak self] in self?.showChat(nil) }
             ocean.onSign = { [weak self] in DispatchQueue.main.async { self?.menuTown(nil) } }
+            if CottageVault.shared.hasPack { ocean.onCottage = { [weak self] in DispatchQueue.main.async { self?.showCottage() } } }
             ocean.onInputModeChange = { [weak self] in self?.buildStatusItem() }
             ocean.onDiveChange = { [weak self] in self?.buildStatusItem(); self?.scheduleTick(at: 1.0 / 30) }
             NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
@@ -325,6 +330,14 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
 if CommandLine.arguments.contains("--selftest") {
     // Loads every animal's art and behaviour data, runs each for a simulated minute, and reports.
     var ok = true
+    // The cottage: opens the same made-up pack as tests/CottageTests.cs, only with its phrase, and one it locked itself.
+    let sample = Data(base64Encoded: "QUFDT1RUMQoAAAPoc3Nzc3Nzc3Nzc3Nzc3Nzc2lpaWlpaWlpaWlpaWlpaWlOP2vPrBdIMxfU7adbSARX45cHBmFJR/87J1scz4IJFRc0ma4EbicxIdgEP90kFje/Rac2LQY1MwuS53K9alC0CIHqpup40gWql/9kJbf+jPQNS8EjgxuQ9TCj/rFikObv+/c+mlEpjqGNbh3ePUqX4XSAQELljZm6HaHoZE0O6Nby/1z4+vxH5QAYXtF7QBZChX7VAalNivYcDFClTXVaTmHC4g12OXOxWDwxaosmYan9TN/tF18F3MKDzhHLI7jWtWOoBhImDS/ZN262913JgUme29Ka9HwEF5VSjRM7gBVVdIb2fysH/i0OfHbLRMBGm1sOJ1xs1+aDToczkZV0G0jBR2LGW225J084O+uNx+Un93s6HpJ/LjZ2oSImxBN8KZY/SttbLBp61VwiOBBQlnZDBhxAex0HNs54AnPM5w==")!
+    let found = CottagePack.open(sample, CottagePack.key(sample, "  Purple otter, LANTERN   soup! ")), dec = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 22))!
+    let mine = found?.sealed("purple otter lantern soup").flatMap { CottagePack.open($0, CottagePack.key($0, "Purple Otter Lantern Soup")) }
+    let cottage = found?.letter == "Hi \u{2764} there" && found?.photos.map { String(decoding: $0.jpeg, as: UTF8.self) } == ["one", "three"] && CottagePack.label(found?.photos[0].taken) == "August 21, 2025"
+        && found?.coming(dec).map { "\($0.name) \($0.daysLeft(dec))" } == ["Your birthday 4", "Our anniversary 74"] && mine?.photos.count == 2 && mine?.letter == found?.letter
+        && CottagePack.open(sample, CottagePack.key(sample, "purple otter lantern soap")) == nil
+    print("\(cottage ? "ok " : "BAD") cottage"); ok = ok && cottage
     print("roster: \(Roster.all.count) animals, registry: \(Registry.all.count) specs")
     for info in Roster.all {
         let set = Art.get(info.id)
@@ -369,6 +382,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--pickershots"), CommandLine.ar
     }
     exit(0)
 }
+if let i = CommandLine.arguments.firstIndex(of: "--cottageshots"), CommandLine.arguments.count > i + 1 { AppModel.cottageShots(CommandLine.arguments[i + 1]); exit(0) }
 if let i = CommandLine.arguments.firstIndex(of: "--chattest"), CommandLine.arguments.count > i + 2 {
     // --chattest <stand-in server> <folder>: asks a few things and saves pictures of the chat.
     ChatBook.server = CommandLine.arguments[i + 1]

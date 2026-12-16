@@ -29,9 +29,11 @@ namespace ArpitaApp
         private readonly UiWindow mainWin, panelWin;
         private readonly Timer saveTimer = new Timer { Interval = 700 };
         private readonly Timer housekeeping = new Timer { Interval = 3000 };
+        private readonly Timer specialDays = new Timer { Interval = 25000 };
         private ToolStripMenuItem pauseItem, diveItem;
         private bool paused;
         private ChatWindow chat;
+        private CottageWindow cottage;
 
         public AppController(bool startup)
         {
@@ -64,6 +66,7 @@ namespace ArpitaApp
             engine.OpenAnimal += id => ShowMain(id);
             engine.OpenControls += id => ShowPanel(id, Cursor.Position);
             engine.OpenChat += ShowChat;
+            engine.OpenCottage += ShowCottage;
             engine.PutAwayRequested += id => model.PutAway(id);
             engine.StateDirty += SaveSoon;
             engine.ViewChanged += OnViewChanged;
@@ -99,6 +102,9 @@ namespace ArpitaApp
             model.Changed += OnModelChanged;
             model.OutChanged += (id, isOut) => { engine.Sync(); RefreshDock(); SaveSoon(); };
             saveTimer.Tick += (s, e) => { saveTimer.Stop(); Store.Save(state); };
+            CottageVault.OpenRemembered();
+            specialDays.Tick += (s, e) => CheckSpecialDay();
+            specialDays.Start();
             housekeeping.Tick += (s, e) => { if (state.ShowDock && !paused) dock.ReassertZOrder(); };
             housekeeping.Start();
             Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
@@ -140,6 +146,29 @@ namespace ArpitaApp
             if (chat == null) chat = new ChatWindow(new PetChat(), art, icon, () => engine.MoonUp);
             lastChat = id ?? lastChat ?? (state.Out.Count > 0 ? state.Out[0] : model.Selected.Id);
             chat.TalkTo(lastChat);
+        }
+
+        private void ShowCottage()
+        {
+            if (engine.Underwater) engine.ToggleUnderwater();
+            treats.Hide(); panelWin.Hide();
+            if (cottage == null) cottage = new CottageWindow(art, icon, () => engine.MoonUp, () => engine.World.Christmas);
+            cottage.Open();
+        }
+
+        /// <summary>On an anniversary or a birthday (once she has unlocked the cottage): a party, once that day.</summary>
+        private void CheckSpecialDay()
+        {
+            CottagePack pack = CottageVault.Opened;
+            if (pack == null || paused) return;
+            DateTime today = DateTime.Today;
+            var world = state.SettingsFor("world");
+            string key = today.ToString("yyyy-MM-dd");
+            if (world.TryGetValue("partied", out object last) && (last as string) == key) return;
+            var now = pack.On(today);
+            if (now.Count == 0 || !engine.Celebrate(now[0].Greeting(today))) return;
+            world["partied"] = key;
+            SaveSoon();
         }
 
         private void ShowPanel(string id, Point near)
@@ -255,6 +284,7 @@ namespace ArpitaApp
             var m = new ContextMenuStrip();
             m.Items.Add("Open Arpita's Animals", null, (s, e) => ShowMain(null));
             m.Items.Add("Chat…", null, (s, e) => ShowChat(null));
+            if (CottageVault.HasPack) m.Items.Add("Inside your cottage…", null, (s, e) => ShowCottage());
             m.Items.Add("Bring everyone out", null, (s, e) =>
             {
                 if (engine.Underwater) engine.ToggleUnderwater();

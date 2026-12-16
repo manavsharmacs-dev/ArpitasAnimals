@@ -216,7 +216,7 @@ extension OceanWorldModel {
 
     // MARK: the mouse
 
-    enum Target { case actor(OceanActor), toy(Toy), poop(Poop), cloud, bed(Home), sign }
+    enum Target { case actor(OceanActor), toy(Toy), poop(Poop), cloud, bed(Home), sign, cottage }
 
     func target(at p: CGPoint) -> Target? {
         if flood < 0.3 {
@@ -228,6 +228,7 @@ extension OceanWorldModel {
             for o in pack.poops where abs(p.x - o.x) < o.layer.bounds.width / 2 + 4 && p.y > ground(o.lane) - 4 && p.y < ground(o.lane) + o.layer.bounds.height + 4 { return .poop(o) }
             if let b = home("sign"), abs(p.x - b.x) < 56, p.y > ground(b.lane) + 26, p.y < ground(b.lane) + 92 { return .sign }
             if let b = home("dog_bed"), abs(p.x - b.x) < b.kind.w * b.kind.scale / 2, p.y > ground(b.lane) - 3, p.y < ground(b.lane) + b.kind.h * b.kind.scale { return .bed(b) }
+            if onCottage != nil, let b = home("cottage"), abs(p.x - b.x) < b.kind.w * b.kind.scale / 2, p.y > ground(b.lane), p.y < ground(b.lane) + b.kind.h * b.kind.scale { return .cottage }
         }
         return nil
     }
@@ -291,6 +292,7 @@ extension OceanWorldModel {
         case .cloud: pack.endFight()
         case .bed: break
         case .sign: onSign?()
+        case .cottage: onCottage?()
         }
     }
 

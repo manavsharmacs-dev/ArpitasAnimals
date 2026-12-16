@@ -77,6 +77,7 @@ namespace ArpitaApp
         public event Action<string> OpenControls;
         /// <summary>Right-click menu → Chat.</summary>
         public event Action<string> OpenChat;
+        public event Action OpenCottage;
         public bool MoonUp => world.MoonUp;
         /// <summary>Right-click menu → Put away.</summary>
         public event Action<string> PutAwayRequested;
@@ -97,6 +98,7 @@ namespace ArpitaApp
             shoreView.Art.Decorations = state.OceanDecorations;
             shoreView.SeaClicked += PlaceDecoration;
             worldView.BedDragged = (h, dx) => { h.X += dx / dpi; world.BedX = h.X; WakeUp(); };
+            if (CottageVault.HasPack) worldView.CottageClicked = () => OpenCottage?.Invoke();
             worldView.BedDropped = h => { state.SettingsFor("world")["bedX"] = h.X; StateDirty?.Invoke(); };
             if (state.SettingsFor("world").TryGetValue("bedX", out object bx) && bx is double bd) world.BedX = bd;
             ApplyWorldSettings();
@@ -225,6 +227,16 @@ namespace ArpitaApp
             shore.EveryoneOut = island;
             world.PartyRequested = true;
             WakeUp();
+        }
+
+        /// <summary>A special day: one of them says so, and everyone parades. False if nobody's out to do it.</summary>
+        public bool Celebrate(string greeting)
+        {
+            if (hidden || pausedForFullscreen || Underwater || pets.Count == 0) return false;
+            DesktopPet who = pets.Find(p => p.Info.Id == "manny") ?? pets.Find(p => p.Info.Id == "arpita") ?? pets[0];
+            StartParty();
+            who.Say(greeting, 8);
+            return true;
         }
 
         /// <summary>Drops a treat where she let go of it (screen pixels).</summary>
