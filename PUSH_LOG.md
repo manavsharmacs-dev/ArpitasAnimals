@@ -15,3 +15,4 @@ Everything Claude pushed to `main` by itself, newest first. Each push republishe
 | 2026-12-16 13:25 | be40742 | Arpita (both apps) and Manav (Mac) redrawn from their full-size drawings, new scuba gear, Manav's voice lines, the dolphin renamed Manny |
 | 2026-12-16 13:57 | ee73a44 | Windows: Manav with his four outfits and voice lines, and hug, dance and walk with Arpita; full-size Santa hats for the two of them |
 | 2026-12-16 14:20 | 7d478eb | Arpa's UFO on the Mac; on both, it can be called from underwater, and Arpita, Manav and others react to it |
+| 2026-12-16 14:58 | 3eecf52 | On the branch cottage-memories (not live yet): inside the cottage, with dated photos, a letter and special days, and the Cottage Maker tool. No photos or letter included |
