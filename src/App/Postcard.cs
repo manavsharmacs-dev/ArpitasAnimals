@@ -95,7 +95,7 @@ namespace ArpitaApp
                     if (p.Done || p.Errand is Visit { Indoors: true }) continue;
                     Frame f = art.Oriented(p.CurrentFrame, p.FacingRight);
                     int pad = 0;
-                    if (w.Christmas) { f = Hats.On(f, p.FacingRight, p.Info.DesktopScale >= 2.2); pad = Hats.Pad; }
+                    if (w.Christmas) f = Hats.Wear(f, p, out pad);
                     double k = p.Scale * sx;
                     float left = X(p.Pos.X) - (float)(p.Sprites.Anchor(p.CurrentFrame, p.FacingRight) * k);
                     float top = Y(p.Pos.Y) - (float)((p.Sprites.GroundRow + 1 + pad) * k);

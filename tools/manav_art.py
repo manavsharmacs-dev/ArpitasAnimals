@@ -1,19 +1,22 @@
 """
 Makes Manav's pictures (id "manny") from the drawings in mac/tools/manny-art/ (one per outfit).
-Run: python3 tools/manav_art.py   ->  mac/art/manny/<outfit>-<clip>.png (strips of 240x224 cells) and manny-art/preview.png
+Run: python3 tools/manav_art.py   ->  mac/art/manny/<outfit>-<clip>.png (strips of 240x224 cells, the Mac),
+     src/App/Art/manny/ and manny.json (the same at 120x112, Windows) and manny-art/preview.png
+     (The Mac build copies both folders, its own last, so it always gets the fine ones.)
 
 The drawings keep their own proportions: never stretch them to a fixed width (that once made him look 40% wider).
 Every outfit has the same face. His hair is made jet black, the dot on his jaw is removed, and his soul patch stays
 apart from his chin beard. Poses move the drawn arm and legs themselves; only the diving gear is drawn here.
 Cells are twice as fine as the 120x112 canvas the app uses (MannyArt.swift).
 """
-import math
+import json
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 
 MAC = Path(__file__).resolve().parent.parent / "mac"
 SRC, OUT = MAC / "tools" / "manny-art", MAC / "art" / "manny"
+WIN = MAC.parent / "src" / "App" / "Art" / "manny"        # the same pictures for Windows, at half the size
 W, H, TOP, TALL = 240, 224, 8, 208        # a cell, and where he stands in it
 N = 1400                                  # every drawing is first brought to this height
 PAD = 300                                 # room at the sides, so a lifted arm fits
@@ -196,14 +199,23 @@ def clips(name):
             "laugh": [P(lift(im, name, a), "happy") for a in (128, 142, 128, 114)], "love": [P(lift(im, name, 46)), P(lift(im, name, 54), "happy")],
             "swim": swim, "ride": [dive(small(lift(im, name, 76)), name, im)]}
 
+def half(im):
+    """The same picture at 120x100 a cell, for Windows."""
+    a = np.array(im).astype(float); h, w = a.shape[0] // 2, a.shape[1] // 2; a[..., :3] *= a[..., 3:] / 255; p = a.reshape(h, 2, w, 2, 4).mean((1, 3)); on = p[..., 3] > 110
+    p[..., :3] = np.where(on[..., None], p[..., :3] / np.maximum(p[..., 3:], 1) * 255, 0); p[..., 3] = on * 255; return Image.fromarray(np.clip(p, 0, 255).astype("uint8"), "RGBA")
+
+SECONDS = {"idle": 0.35, "walk": 0.15, "pet": 0.3, "hug": 0.3, "laugh": 0.16, "love": 0.45, "swim": 0.17, "ride": 0.3}      # as in MannyArt.swift
 def main():
-    OUT.mkdir(parents=True, exist_ok=True); look = Image.new("RGBA", (W * 2 * 4, H * 2), (213, 222, 228, 255))
+    OUT.mkdir(parents=True, exist_ok=True); WIN.mkdir(parents=True, exist_ok=True); counts = {}; look = Image.new("RGBA", (W * 2 * 4, H * 2), (213, 222, 228, 255))
     for i, name in enumerate(BOX):
         for clip, frames in clips(name).items():
             s = Image.new("RGBA", (W * len(frames), H))
             for k, f in enumerate(frames): s.paste(f, (k * W, 0))
-            s.save(OUT / f"{name}-{clip}.png")
+            s.save(OUT / f"{name}-{clip}.png"); counts[clip] = len(frames)
+            if clip != "run": half(s).save(WIN / f"{name}-{clip}.png")        # on Windows running is walking, faster
             if clip == "idle": look.alpha_composite(frames[0].resize((W * 2, H * 2), 0), (i * W * 2, 0))
     look.save(SRC / "preview.png")
+    (WIN.parent / "manny.json").write_text(json.dumps({"cellW": W // 2, "cellH": H // 2, "groundY": 107, "anchorX": 60, "fine": 2,
+        "outfits": {"default": "kurta", "casual": "casual", "blue_zip": "blue-zip", "black_zip": "black-zip"}, "anims": {c: {"frames": counts[c], "seconds": t} for c, t in SECONDS.items()}}, indent=1) + "\n")
 
 if __name__ == "__main__": main()

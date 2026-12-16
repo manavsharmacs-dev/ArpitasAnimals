@@ -62,6 +62,9 @@ namespace ArpitaApp
                 Shot(new MainUi(new SelectModel(dockState), art, "quacky"), 0.1, Path.Combine(dir, "07e-quacky-controls.png"));
                 Shot(new MainUi(new SelectModel(dockState), art, "arpita"), 0.1, Path.Combine(dir, "07f-arpita-controls.png"));
                 Shot(new MainUi(new SelectModel(new AppState { Selected = "arpita" }), art), 0.1, Path.Combine(dir, "07g-select-arpita.png"));
+                Shot(new MainUi(new SelectModel(dockState), art, "manny"), 0.1, Path.Combine(dir, "07h-manav-controls.png"));
+                Shot(new MainUi(new SelectModel(dockState), art, "manny") { ShowLooks = true }, 0.1, Path.Combine(dir, "07i-manav-outfits.png"));
+                Shot(new MainUi(new SelectModel(new AppState { Selected = "manny" }), art), 0.1, Path.Combine(dir, "07j-select-manav.png"));
 
                 // The chat: the key page, the first hello, and a conversation
                 var talk = new PetChat();
@@ -211,6 +214,7 @@ namespace ArpitaApp
                 new[] { "mochi", "tater", "clover", "sprout", "olly" },
                 new[] { "sheldon", "noodle", "bandit", "gilly", "pudding" },
                 new[] { "arpita", "bubbles", "clover", "pebble", "gilly" },      // a night out at Club Arpita
+                new[] { "arpita", "manny", "zorro" },      // the two of them
             };
             for (int n = 0; n < casts.Length; n++)
             {
@@ -261,6 +265,13 @@ namespace ArpitaApp
                 Run(n == 0 ? 22 : 34);
                 if (n == 0) { world.Pack.Throw("ball", new Vec(1000, 420)); Run(1.2); }
                 Snap((37 + n * 3) + "-island-" + n + ".png");
+                if (n == 4)
+                    foreach (string[] t in Manav.Together)
+                    {
+                        for (int i = 0; i < 300 && !Manav.Start(t[0], Ctx(), pets); i++) Run(0.5);
+                        for (int i = 0; i < 300 && !((pets[1].Errand as CoupleHalf)?.Plan.Together ?? true); i++) Run(0.1);
+                        Run(1.6); Snap("49-" + t[0] + ".png"); Run(12);
+                    }
                 shore.SetUnderwater(true);
                 Run(1.0); Snap((38 + n * 3) + "-flooding-" + n + ".png");
                 foreach (DesktopPet p in pets) (p.Errand as Swim)?.GoClub();

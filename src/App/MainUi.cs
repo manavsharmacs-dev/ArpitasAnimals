@@ -663,7 +663,7 @@ namespace ArpitaApp
             // Actions
             y += 74;
             List<PanelItem> items = Panels.For(p);
-            bool dog = items.Exists(i => i.Kind == PanelItemKind.Slider), tabs = dog || p.Id == Arpita.Id;      // her outfits are a page of pictures, like the dogs' looks
+            bool dog = items.Exists(i => i.Kind == PanelItemKind.Slider), tabs = dog || p.IsPerson;      // their outfits are a page of pictures, like the dogs' looks
             if (tabs)
             {
                 y -= 8;
@@ -678,7 +678,7 @@ namespace ArpitaApp
             // Closer together when there's a lot to fit.
             int acts = items.Count(i => i.Kind == PanelItemKind.Action), rows = items.Count(i => i.Kind == PanelItemKind.Choice || i.Kind == PanelItemKind.Toggle);
             bool tight = tabs || ((acts + 1) / 2 + rows) * 62 > card.Bottom - y - 8;
-            float gap = Math.Min(tight ? 54 : 62, (card.Bottom - y - 8) / Math.Max(1, (acts + 1) / 2 + rows - (dog ? rows : p.Id == Arpita.Id ? 1 : 0))), rowH = Math.Min(tight ? 48 : 52, gap - 5);
+            float gap = Math.Min(tight ? 54 : 62, (card.Bottom - y - 8) / Math.Max(1, (acts + 1) / 2 + rows - (dog ? rows : p.IsPerson ? 1 : 0))), rowH = Math.Min(tight ? 48 : 52, gap - 5);
             int col = 0;
             float colW = (card.Width - 60 - 16) / 2;
             foreach (PanelItem it in items)
@@ -717,7 +717,7 @@ namespace ArpitaApp
                 Theme.FillRound(g, r, 12, ui.IsHover(id) ? Color.FromArgb(255, 226, 226) : Color.FromArgb(255, 238, 236));
                 Theme.StrokeRound(g, r, 12, on ? Theme.Red : Theme.LockedLine, on ? 4 : 2);
                 art.DrawPortraitAs(g, p.Id, look, new RectangleF(r.X + 12, r.Y + 10, r.Width - 24, r.Height - 46), time, 3);
-                Theme.TextCentered(g, look == "default" ? p.Id == Arpita.Id ? "Red Heart" : "The real " + p.Name : Registry.SkinLabel(look), Theme.F(14), Theme.Ink, new RectangleF(r.X, r.Bottom - 32, r.Width, 24));
+                Theme.TextCentered(g, look == "default" ? p.Id == Arpita.Id ? "Red Heart" : p.Id == Manav.Id ? "Kurta" : "The real " + p.Name : Registry.SkinLabel(look), Theme.F(14), Theme.Ink, new RectangleF(r.X, r.Bottom - 32, r.Width, 24));
                 ui.Add(id, r, () => { model.SetPetSetting(p.Id, Panels.SkinSetting, Registry.SkinLabel(look)); SettingsChanged?.Invoke(); });
             }
             if (!standalone) PrimaryButton(g, "panel.done", new RectangleF(area.Right - 146, area.Bottom - 48, 146, 40), "Done", true, () => overlay = Overlay.None, 18);

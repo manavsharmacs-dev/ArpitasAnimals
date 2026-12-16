@@ -35,7 +35,7 @@ namespace ArpitaCore
             switch (id)
             {
                 case "bubbles": case "clover": case "gilly": return Habitat.Swimmer;
-                case "pebble": case "sprout": case "pudding": case Arpita.Id: return Habitat.Diver;
+                case "pebble": case "sprout": case "pudding": case Arpita.Id: case Manav.Id: return Habitat.Diver;
                 case "quacky": case "tater": return Habitat.Paddler;
                 default: return Habitat.Land;
             }
@@ -153,11 +153,11 @@ namespace ArpitaCore
                     continue;
                 }
                 if (h == Habitat.Swimmer) continue;
-                if (!untilSwim.TryGetValue(p, out double left)) left = p.Info.Id == Arpita.Id ? Rng.Range(90, 200) : Rng.Range(8, 30);      // she'd rather be with the animals
+                if (!untilSwim.TryGetValue(p, out double left)) left = p.Info.IsPerson ? Rng.Range(90, 200) : Rng.Range(8, 30);      // they'd rather be with the animals
                 left -= dt;
                 if (left <= 0 && Flood <= 0 && !EveryoneOut && p.Errand == null && !ctx.World.PartyOn && !ctx.World.Snowing
                     && p.Activity != PetActivity.Sleeping && p.Activity != PetActivity.Fleeing && p.Give(new Swim()))
-                    left = p.Info.Id == Arpita.Id ? Rng.Range(150, 300) : Rng.Range(40, 100);
+                    left = p.Info.IsPerson ? Rng.Range(150, 300) : Rng.Range(40, 100);
                 untilSwim[p] = left;
             }
             if (EveryoneOut && Calm(pets)) EveryoneOut = false;

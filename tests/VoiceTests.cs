@@ -81,7 +81,7 @@ namespace ArpitaTests
         public static void EveryoneHasSomethingOfTheirOwnToDo()
         {
             LoadLines();
-            foreach (PetInfo p in Roster.All) if (p.Id != "zorro" && p.Id != "bruno" && p.Id != Arpita.Id) Assert.True(Personality.Tricks.ContainsKey(p.Id), p.Id + " has no trick");
+            foreach (PetInfo p in Roster.All) if (p.Id != "zorro" && p.Id != "bruno" && !p.IsPerson) Assert.True(Personality.Tricks.ContainsKey(p.Id), p.Id + " has no trick");
             var sim = new ShoreTests.Sim("pebble", "sheldon", "quacky", "gilly");
             var v = sim.World.Voice;
             Assert.True(v.RunTrick(sim.Pets[0], "xmas", new DateTime(2026, 12, 15)) && sim.Pets[0].SpeechLine.StartsWith("10 more sleeps"), sim.Pets[0].SpeechLine);
@@ -116,6 +116,45 @@ namespace ArpitaTests
             var s = new ShoreTests.Sim("arpita", "zorro", "bruno", "olly"); int dogs = 0, others = 0; Errand before = null;
             s.Run(900, () => { var a = s.Pets[0].Errand as Adore; if (a != null && a != before) { before = a; if (a.Them is DogPet) dogs++; else others++; } });
             Assert.True(dogs >= 5 && dogs > others, "dogs " + dogs + ", others " + others);
+            Personality.All.Clear(); Personality.Tricks.Clear();
+        }
+
+        [Test]
+        public static void ManavAndArpitaTogether()
+        {
+            LoadLines();
+            var love = new HashSet<string>(Personality.All["manny"].Lines["sweet"]); var back = new HashSet<string>(Personality.All["arpita"].Lines["sweet_reply"]);
+            foreach (string what in Manav.Together.Select(t => t[0]))
+                foreach (string how in new[] { "ends", "dive", "party", "away", "called" })
+                {
+                    var sim = new ShoreTests.Sim("arpita", "manny", "zorro"); DesktopPet her = sim.Pets[0], him = sim.Pets[1]; string at = what + ", " + how;
+                    bool began = false, met = false, right = false, line = false;
+                    for (int i = 0; i < 400 && !began; i++) { began = Manav.Start(what, sim.Ctx(), sim.Pets); if (!began) sim.Run(0.5); }
+                    Assert.True(began, at + " starts");
+                    CouplePlan plan = ((CoupleHalf)him.Errand).Plan;
+                    sim.Run(how == "ends" ? 45 : 8, () =>
+                    {
+                        if (him.Errand != plan.His || !plan.Together) return;
+                        met = true; right |= him.CurrentClip == (what == "hug" ? "hug" : what == "stroll" ? "walk" : "laugh"); line |= him.SpeechLine != null;
+                        if (what != "stroll") Assert.True(Math.Abs(him.Pos.X - her.Pos.X) < 70, at + " side by side"); if (what == "hug") Assert.True(him.FacingRight != her.FacingRight, at + " face to face");
+                    });
+                    if (how == "ends") Assert.True(met && right && line, at + " they get there, do it, and he says something: " + met + right + line);
+                    else if (how == "dive") { sim.Shore.SetUnderwater(true); sim.Run(8); Assert.True(Shore.InWater(her) && Shore.InWater(him), at + " both in the water"); Assert.True(!Manav.Start(what, sim.Ctx(), sim.Pets), at + " not underwater"); }
+                    else if (how == "party") { sim.World.PartyRequested = true; sim.Run(3); Assert.True(!(her.Errand is CoupleHalf) && !(him.Errand is CoupleHalf), at + " off to the party"); }
+                    else if (how == "away") { sim.Pets.Remove(him); him.EndErrand(); sim.Run(1); }
+                    else { him.EndErrand(); him.CallTo(900); sim.Run(1); Assert.Equal(PetActivity.Coming, him.Activity, at); }
+                    if (how != "ends") Assert.True(!(her.Errand is CoupleHalf h && h.Plan == plan) && !(him.Errand is CoupleHalf k && k.Plan == plan), at + " ends for both");
+                }
+            // By himself he tells her now and then, and she answers; she never picks him up like the animals.
+            var s = new ShoreTests.Sim("arpita", "manny", "bruno"); int said = 0, answered = 0, together = 0; string last = null, lastHer = null; bool was = false;
+            s.Run(900, () =>
+            {
+                string a = s.Pets[1].SpeechLine, b = s.Pets[0].SpeechLine;
+                if (a != last && a != null && love.Contains(a)) said++; if (b != lastHer && b != null && back.Contains(b)) answered++; last = a; lastHer = b;
+                bool now = s.Pets[1].Errand is CoupleHalf; if (now && !was) together++; was = now;
+                Assert.True(!(s.Pets[0].Errand is Adore x && x.Them.Info.IsPerson), "he's not a pet");
+            });
+            Assert.True(said >= 6 && said <= 25 && answered >= said / 3 && together >= 3, "said " + said + ", answered " + answered + ", together " + together);
             Personality.All.Clear(); Personality.Tricks.Clear();
         }
 
@@ -157,7 +196,7 @@ namespace ArpitaTests
         {
             var extra = Json.Obj(Json.Parse(File.ReadAllText(Art("skins.json"))));
             foreach (var kv in extra) Looks.Extra[kv.Key] = Json.Obj(kv.Value).Keys.ToList();
-            foreach (PetInfo p in Roster.All) if (p.Id != Arpita.Id) Assert.True(Looks.Of(p.Id).Count == 5 && Looks.Of(p.Id)[0] == "default", p.Id + " has " + string.Join(",", Looks.Of(p.Id)));
+            foreach (PetInfo p in Roster.All) if (!p.IsPerson) Assert.True(Looks.Of(p.Id).Count == 5 && Looks.Of(p.Id)[0] == "default", p.Id + " has " + string.Join(",", Looks.Of(p.Id)));
             foreach (var animal in extra)
                 foreach (var look in Json.Obj(animal.Value))
                     Assert.True(Json.Obj(look.Value).Count(c => c.Key != Json.Str(c.Value)) >= 2, animal.Key + " " + look.Key + " changes nothing");

@@ -43,7 +43,7 @@ namespace ArpitaTests
                     CompanionSpec spec = Registry.Find(id);
                     DesktopPet p = id == "zorro" || id == "bruno" ? new DogPet(info, Fake(DogClips), () => 1, x, null)
                         : spec?.Graph != null ? new GraphPet(info, Fake(spec.Animations.Keys.Concat(new[] { "idle" })), () => 1, x, spec)
-                        : (DesktopPet)new StandInPet(info, id == "olly" ? Art.Olly() : id == "quacky" ? Art.Quacky() : id == Arpita.Id ? Fake(new[] { "idle", "walk", "run", "pet", "carry", "love", "laugh", "swim", "ride" }) : Fake(DogClips), () => 1, x);
+                        : (DesktopPet)new StandInPet(info, id == "olly" ? Art.Olly() : id == "quacky" ? Art.Quacky() : info.IsPerson ? Fake(new[] { "idle", "walk", "run", "pet", "carry", "love", "laugh", "hug", "swim", "ride" }) : Fake(DogClips), () => 1, x);
                     Pets.Add(p);
                     x += 190;
                 }

@@ -151,7 +151,7 @@ namespace ArpitaTests
                     if (a != b) Assert.True(Math.Abs(a.X - b.X) >= (a.WidthPt + b.WidthPt) / 2, a.Kind.Kind + " and " + b.Kind.Kind + " don't overlap");
             foreach (Home h in sim.World.Homes) Assert.True(h.X - h.WidthPt / 2 >= 0 && h.X + h.WidthPt / 2 <= 1366, "on screen");
             Assert.True(HomeKinds.KindFor("atlas") == null, "Atlas perches on windows instead");
-            foreach (PetInfo p in Roster.All) if (p.Id != "atlas" && p.Id != Arpita.Id) Assert.True(HomeKinds.KindFor(p.Id) != null, p.Id + " has a home");
+            foreach (PetInfo p in Roster.All) if (p.Id != "atlas" && !p.IsPerson) Assert.True(HomeKinds.KindFor(p.Id) != null, p.Id + " has a home");
 
             sim.World.HomesOn = false;
             sim.Run(0.1);

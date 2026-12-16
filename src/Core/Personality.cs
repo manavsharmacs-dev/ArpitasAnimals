@@ -173,6 +173,9 @@ namespace ArpitaCore
         }
 
         /// <summary>The animal says one of its lines of this kind (hello, idle, click, treat...). False if it has none.</summary>
+        /// <summary>In the middle of a conversation, or being quiet while she studies.</summary>
+        public bool Busy => talk != null || timers.Values.Any(t => t.Trick.Hush);
+
         public bool Speak(DesktopPet p, string kind)
         {
             if (Level(p.Info.Id) == 0) return false;

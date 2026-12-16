@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter, binary_dilation, binary_erosion
-from manav_art import dive_gear, ramp, lum
+from manav_art import dive_gear, half, ramp, lum
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC, OUT = ROOT / "mac" / "tools" / "arpita-art", ROOT / "src" / "App" / "Art" / "arpita"
@@ -209,11 +209,6 @@ def small(im):
     out = Image.new("RGBA", (W, H)); out.paste(Image.fromarray(np.clip(p, 0, 255).astype("uint8"), "RGBA"), (122 - round(NECK * TALL / N), TOP)); return out
 
 gold = lambda p: p[0] > 180 and 110 < p[1] < 215 and p[2] < 95 and p[1] - p[2] > 70
-def half(im):
-    """The same picture at 120x100 a cell, for Windows."""
-    a = np.array(im).astype(float); h, w = a.shape[0] // 2, a.shape[1] // 2; a[..., :3] *= a[..., 3:] / 255; p = a.reshape(h, 2, w, 2, 4).mean((1, 3)); on = p[..., 3] > 110
-    p[..., :3] = np.where(on[..., None], p[..., :3] / np.maximum(p[..., 3:], 1) * 255, 0); p[..., 3] = on * 255; return Image.fromarray(np.clip(p, 0, 255).astype("uint8"), "RGBA")
-
 def main():
     OUT.mkdir(parents=True, exist_ok=True); FINE.mkdir(parents=True, exist_ok=True); master = small(standing(MASTER)); head = master.crop((0, 0, W, CHIN_ROW)); look = Image.new("RGBA", (180 * 2 * len(LOOKS), H * 2), (213, 222, 228, 255))
     def done(pic, mood="open"):

@@ -41,7 +41,7 @@ namespace ArpitaCore
 
         public static bool Can(string what, DesktopPet her, DesktopPet them, PetContext ctx)
         {
-            if (her == null || them == null || them == her || them.Done) return false;
+            if (her == null || them == null || them == her || them.Done || them.Info.IsPerson) return false;      // what she does with Manav is in Manav.cs
             string id = them.Info.Id;
             if (what == "ride") return id == "bubbles" && them.Errand == null && !(ctx.Shore != null && ctx.Shore.Flood > 0);
             if (them.Swims || Shore.InWater(them) || them is AtlasPet && what != "pet" && what != "squish" || !Director.Free(them, ctx, 4)) return false;
@@ -54,7 +54,9 @@ namespace ArpitaCore
             }
         }
 
-        /// <summary>Starts something with whoever she likes best that's around (the dogs first). False if nobody is.</summary>
+        /// <summary>Who lives in the cottage.</summary>
+        public static bool LivesThere(string id) => id == Id || id == Manav.Id;
+
         /// <summary>In through her front door for a while. Null when her cottage isn't there (no land, or homes are off).</summary>
         public static Visit GoInside(PetContext ctx, double secs)
         {
@@ -62,6 +64,7 @@ namespace ArpitaCore
             return c == null ? null : new Visit { Kind = "home", Priority = 2, AtHome = true, Inside = true, X = c.X, Lane = Shore.CottageLane - 2, Duration = secs };
         }
 
+        /// <summary>Starts something with whoever she likes best that's around (the dogs first). False if nobody is.</summary>
         public static bool Start(string what, DesktopPet her, PetContext ctx, IList<DesktopPet> pets, DesktopPet them = null)
         {
             if (her == null || Shore.InWater(her) || her.Errand is Adore a && a.Together && them == null) return false;

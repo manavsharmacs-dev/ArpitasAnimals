@@ -198,7 +198,25 @@ namespace ArpitaApp
     internal static class Hats
     {
         /// <summary>Rows added above the frame so the hat fits.</summary>
-        public const int Pad = 8;
+        public const int Pad = 8, PersonPad = 20;
+        private static readonly Frame personHat = Bigger(Pix.Hat, 3), personHatLeft = Pix.Mirror(personHat);
+        private static Frame Bigger(Frame f, int k)
+        {
+            var px = new uint[f.W * k * f.H * k];
+            for (int y = 0; y < f.H * k; y++) for (int x = 0; x < f.W * k; x++) px[y * f.W * k + x] = f.Px[y / k * f.W + x / k];
+            return new Frame(f.W * k, f.H * k, px);
+        }
+
+        /// <summary>The frame with its hat, if it's wearing one (people take theirs off for the scuba mask), and how many rows that added on top.</summary>
+        public static Frame Wear(Frame f, DesktopPet p, out int pad)
+        {
+            bool person = p.Info.IsPerson;
+            pad = person ? PersonPad : Pad;
+            if (!person) return On(f, p.FacingRight, p.Info.DesktopScale >= 2.2);
+            if (p.InWorld && Shore.InWater(p)) { pad = 0; return f; }
+            return On(f, p.FacingRight, false, true);
+        }
+
         private static readonly Dictionary<Frame, Frame> cache = new Dictionary<Frame, Frame>();
         private static readonly Dictionary<Frame, Frame> smallCache = new Dictionary<Frame, Frame>();
         private static readonly Frame hatLeft = Pix.Mirror(Pix.Hat);
@@ -244,7 +262,7 @@ namespace ArpitaApp
 
         /// <summary>The frame (already turned the way the animal faces) with a Santa hat on the top of its head.
         /// small: for animals drawn with bigger pixels (Quacky), so every hat looks the same size.</summary>
-        public static Frame On(Frame f, bool facingRight, bool small = false)
+        public static Frame On(Frame f, bool facingRight, bool small = false, bool person = false)
         {
             var c0 = small ? smallCache : cache;
             if (c0.TryGetValue(f, out Frame done)) return done;
@@ -253,9 +271,9 @@ namespace ArpitaApp
             for (int y = 0; y < f.H && top < 0; y++)
                 for (int x = 0; x < f.W; x++)
                     if (body[y * f.W + x]) { top = y; break; }
-            int w = f.W, h = f.H + Pad;
+            int pad = person ? PersonPad : Pad, w = f.W, h = f.H + pad;
             var px = new uint[w * h];
-            Array.Copy(f.Px, 0, px, Pad * w, f.Px.Length);
+            Array.Copy(f.Px, 0, px, pad * w, f.Px.Length);
             if (top >= 0)
             {
                 // The head: the front-most opaque pixel in the top few rows.
@@ -263,9 +281,15 @@ namespace ArpitaApp
                 for (int y = top; y < Math.Min(f.H, top + 3); y++)
                     for (int x = 0; x < f.W; x++)
                         if (body[y * f.W + x] && (hx < 0 || (facingRight ? x > hx : x < hx))) hx = x;
-                Frame hat = small ? (facingRight ? Small : smallLeft) : (facingRight ? Pix.Hat : hatLeft);
+                Frame hat = person ? (facingRight ? personHat : personHatLeft) : small ? (facingRight ? Small : smallLeft) : (facingRight ? Pix.Hat : hatLeft);
                 int cx = hx + (facingRight ? -2 : 2);
-                int x0 = cx - hat.W / 2, y0 = Pad + top + 2 - hat.H;
+                if (person)         // on the middle of the hair
+                {
+                    int sum = 0, n = 0;
+                    for (int x = 0; x < f.W; x++) if (body[top * f.W + x] || body[(top + 1) * f.W + x]) { sum += x; n++; }
+                    cx = sum / Math.Max(1, n);
+                }
+                int x0 = cx - hat.W / 2, y0 = pad + top + (person ? 7 : 2) - hat.H;
                 for (int yy = 0; yy < hat.H; yy++)
                     for (int xx = 0; xx < hat.W; xx++)
                     {

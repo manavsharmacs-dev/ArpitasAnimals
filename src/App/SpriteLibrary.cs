@@ -39,7 +39,7 @@ namespace ArpitaApp
                     try { sets[spec.Id] = LoadDog(spec.Id, palettes); }
                     catch (Exception ex) { Log.Write("Couldn't load art for " + spec.Id + ": " + ex.Message); }
                 }
-            LoadArpita();
+            LoadPerson(Arpita.Id); LoadPerson(Manav.Id);
             foreach (var kv in ExtraLooks())
             {
                 if (!palettes.TryGetValue(kv.Key, out var mine)) palettes[kv.Key] = mine = new Dictionary<string, Dictionary<uint, uint>> { ["default"] = new Dictionary<uint, uint>() };
@@ -58,21 +58,22 @@ namespace ArpitaApp
             PetChat.Load(ReadText("Art.chat.json"));
             Weather.Load(ReadText("Art.weather.json"));
             Looks.Extra[Arpita.Id] = new List<string>(Arpita.Outfits);
+            Looks.Extra[Manav.Id] = new List<string>(Manav.Outfits);
             foreach (var kv in ExtraLooks()) Looks.Extra[kv.Key] = new List<string>(Json.Obj(kv.Value).Keys);
         }
 
-        /// <summary>Arpita's outfits are pictures of their own (the same her in each: tools/arpita_art.py), not colour swaps.</summary>
-        private void LoadArpita()
+        /// <summary>A person's outfits are pictures of their own (the same face in each: tools/arpita_art.py, manav_art.py), not colour swaps.</summary>
+        private void LoadPerson(string id)
         {
-            var meta = Json.Obj(Json.Parse(ReadText("Art.arpita.json")));
-            var looks = palettes[Arpita.Id] = new Dictionary<string, Dictionary<uint, uint>>();
+            var meta = Json.Obj(Json.Parse(ReadText("Art." + id + ".json")));
+            var looks = palettes[id] = new Dictionary<string, Dictionary<uint, uint>>();
             foreach (var o in Json.Obj(Json.Get(meta, "outfits")))
             {
-                SpriteSet set = LoadDog(Arpita.Id, null, Json.Str(o.Value) + "-");
+                SpriteSet set = LoadDog(id, null, Json.Str(o.Value) + "-");
                 set.Add("run", new Clip(set.Get("walk").Frames, 0.09));
                 looks[o.Key] = new Dictionary<uint, uint>();
-                skinned[Arpita.Id + "|" + o.Key] = set;
-                if (o.Key == "default") sets[Arpita.Id] = set;
+                skinned[id + "|" + o.Key] = set;
+                if (o.Key == "default") sets[id] = set;
             }
         }
 
@@ -222,7 +223,7 @@ namespace ArpitaApp
                 if (!ReferenceEquals(t, f)) { f = t; ax += TurnPad; ground += TurnPad; }
             }
             f = Oriented(f, p.FacingRight);
-            if (hats) { f = Hats.On(f, p.FacingRight, p.Info.DesktopScale >= 2.2); ground += Hats.Pad; }
+            if (hats) { f = Hats.Wear(f, p, out int pad); ground += pad; }
             return f;
         }
 

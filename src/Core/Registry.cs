@@ -196,6 +196,7 @@ namespace ArpitaCore
                 });
             }
             Arpita.AddToRoster();
+            Manav.AddToRoster();
         }
 
         /// <summary>"sunset_pink" → "Sunset Pink" (the label in the control panel).</summary>

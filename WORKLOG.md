@@ -286,3 +286,9 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 ## Arpita redrawn in Manav's style (2026-12-16, Claude)
 - Her pictures now come from the full-size drawings in `mac/tools/arpita-art/` (ChatGPT's originals): `python3 tools/arpita_art.py` (needs Pillow, numpy, scipy). Same head from one drawing in every outfit, necklace and hoops always on, a slimmer body, smooth fine lines. Red Heart and Slate Hoodie are recolored from Gray Sweats and Lavender Hoodie.
 - The Mac uses `mac/art/arpita-fine/` (as fine as Manav); Windows gets the same pictures at half that, `src/App/Art/arpita/`. The small `mac/art/arpita-*.png` drawings aren't used any more.
+
+## Manav on Windows (2026-12-16, Claude)
+- `src/Core/Manav.cs`: he's on the People page with his four outfits, tells Arpita he loves her every minute or so (she answers), and they hug, dance and walk together, by themselves or from his controls and her right-click menu ("With Manav"). Diving, a party, calling one over or putting one away ends it. He also uses the cottage, the sea and Club Arpita. Same rules as `mac/Sources/CoupleLife.swift`: change both together.
+- `tools/manav_art.py` now also writes `src/App/Art/manny/` (half size) and `manny.json`. The Mac build copies that folder first and its own finer `mac/art/manny/` over it, so the file names must stay the same.
+- People wear full-size Santa hats on Windows too, and take them off for the scuba mask (`Hats.Wear`).
+- Checked: 113 Windows tests (the new one interrupts every scene in every way), screenshots, and the real exe under Wine.

@@ -319,9 +319,10 @@ namespace ArpitaApp
                 else if (!Arpita.Start(action, pet, ctx, pets)) pet.Say(action == "home" ? "My cottage isn't out right now!" : action == "ride" ? "Where's Manny?!" : "Where is everybody?!", 2.5);
                 WakeUp(); return;
             }
+            if (id == Manav.Id && action != Panels.CallOver) { Manav.Do(action, pet, ctx, pets); WakeUp(); return; }
             switch (action)
             {
-                case Panels.CallOver: if (pet.Errand is Swim sw) sw.Call(ctx.Cursor.X); else pet.CallTo(ctx.Cursor.X); break;
+                case Panels.CallOver: if (pet.Errand is Swim sw) sw.Call(ctx.Cursor.X); else { if (pet.Errand is CoupleHalf || pet.Errand is Adore) pet.EndErrand(); pet.CallTo(ctx.Cursor.X); } break;
                 case Panels.Hop: pet.Hop(); break;
                 case Panels.Fact: (pet as AtlasPet)?.TellFact(); break;
                 case Panels.Study: (pet as AtlasPet)?.StudyTime(); break;
@@ -329,6 +330,14 @@ namespace ArpitaApp
                 case Panels.Found: world.Voice.TellFound(pet); break;
                 default: (pet as GraphPet)?.Trigger(action); break;   // registry animals: graph states
             }
+            WakeUp();
+        }
+
+        /// <summary>From Arpita's menu: something for the two of them.</summary>
+        private void CoupleAction(string what)
+        {
+            DesktopPet him = pets.Find(p => p.Info.Id == Manav.Id && !p.Done);
+            if (him != null) Manav.Do(what, him, Context(Cursor.Position), pets);
             WakeUp();
         }
 
@@ -668,7 +677,14 @@ namespace ArpitaApp
                 if (pet is AtlasPet)
                     menu.Items.Add("Tell me a fun fact", null, (s, e) => engine.PetAction(pet.Info.Id, Panels.Fact));
                 if (pet is DogPet dg) DogMenu(dg);
-                foreach (PanelItem it in Panels.For(pet.Info)) if (it.Kind == PanelItemKind.Action && (it.Key == Panels.Found || it.Key.StartsWith(Personality.TrickPrefix) || pet.Info.Id == Arpita.Id && it.Key != Panels.CallOver && it.Key != Panels.Chat)) { string k = it.Key; menu.Items.Add(it.Label, null, (s, e) => engine.PetAction(pet.Info.Id, k)); }
+                foreach (PanelItem it in Panels.For(pet.Info)) if (it.Kind == PanelItemKind.Action && (it.Key == Panels.Found || it.Key.StartsWith(Personality.TrickPrefix) || pet.Info.IsPerson && it.Key != Panels.CallOver && it.Key != Panels.Chat)) { string k = it.Key; menu.Items.Add(it.Label, null, (s, e) => engine.PetAction(pet.Info.Id, k)); }
+                if (pet.Info.Id == Arpita.Id)
+                {
+                    var us = new ToolStripMenuItem("With Manav");
+                    foreach (string[] t in Manav.Together) { string k = t[0]; us.DropDownItems.Add(t[1], null, (s, e) => engine.CoupleAction(k)); }
+                    menu.Items.Add(us);
+                    menu.Opening += (s, e) => us.Visible = engine.pets.Exists(p => p.Info.Id == Manav.Id && !p.Done);
+                }
                 List<string> looks = Looks.Of(pet.Info.Id);
                 if (looks.Count > 1)
                 {

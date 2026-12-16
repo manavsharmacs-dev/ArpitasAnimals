@@ -36,6 +36,7 @@ namespace ArpitaCore
             Snow(dt, ctx, pets);
             Routines(dt, ctx, pets);
             Arpita.Update(dt, ctx, pets);
+            Manav.Update(dt, ctx, pets);
             w.Voice.Update(dt, ctx, pets);
         }
 
@@ -145,7 +146,7 @@ namespace ArpitaCore
         /// <summary>Spends some time at home: sleeping at night, hanging out by day.</summary>
         public static Visit HomeVisit(DesktopPet p, PetContext ctx, bool night, string kind = "home")
         {
-            if (p.Info.Id == Arpita.Id && Arpita.GoInside(ctx, night ? Rng.Range(60, 140) : Rng.Range(15, 32)) is Visit cottage) return cottage;
+            if (Arpita.LivesThere(p.Info.Id) && Arpita.GoInside(ctx, night ? Rng.Range(60, 140) : Rng.Range(15, 32)) is Visit cottage) return cottage;
             Home h = ctx.World.HomeOf(p.Info.Id);
             var v = new Visit { Kind = kind, Priority = kind == "home" ? 1 : 2 };
             if (h != null)
@@ -274,7 +275,7 @@ namespace ArpitaCore
             World w = ctx.World;
             string id = p.Info.Id;
             if (id == "pebble" || id == "pudding" && ctx.Shore != null) return new SnowPlay();      // they love it
-            if (id == Arpita.Id && Arpita.GoInside(ctx, 0) is Visit cosy)
+            if (Arpita.LivesThere(id) && Arpita.GoInside(ctx, 0) is Visit cosy)
             {
                 cosy.Kind = "shelter"; cosy.Priority = 3; cosy.Fast = true; cosy.Until = c => !c.World.Snowing;
                 return cosy;

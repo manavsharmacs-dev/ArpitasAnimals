@@ -1,5 +1,5 @@
 {
- "about": "What the animals say. Edit any line, or add more; keep them under about 70 letters. 'chatty' is how often each one talks (0 to 1), 'friend' is who they like to visit. 'talks' are little conversations that happen when everyone in them is out. 'tricks' are the extra buttons: 'lines' says one, 'steps' says them in order ([text, seconds]), 'minutes' is a timer with 'start', 'end' and 'stop' lines. {christmas} becomes the days left. 'manny' is Manav: 'sweet' is what he tells Arpita, and 'sweet_reply' is what she says back (Mac only so far).",
+ "about": "What the animals say. Edit any line, or add more; keep them under about 70 letters. 'chatty' is how often each one talks (0 to 1), 'friend' is who they like to visit. 'talks' are little conversations that happen when everyone in them is out. 'tricks' are the extra buttons: 'lines' says one, 'steps' says them in order ([text, seconds]), 'minutes' is a timer with 'start', 'end' and 'stop' lines. {christmas} becomes the days left. 'manny' is Manav: 'sweet' is what he tells Arpita, and 'sweet_reply' is what she says back.",
  "animals": {
   "olly": {
    "friend": "quacky",
