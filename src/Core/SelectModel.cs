@@ -44,7 +44,7 @@ namespace ArpitaCore
             foreach (PetInfo p in Roster.All) if (state.IsFavorite(p.Id) && (state.FavoritesOnly || p.IsPerson == People)) list.Add(p);
             if (!state.FavoritesOnly)
                 foreach (PetInfo p in Roster.All) if (!state.IsFavorite(p.Id) && p.IsPerson == People) list.Add(p);
-            var slots = new PetInfo[Roster.SlotsFor(list.Count)];
+            var slots = new PetInfo[Roster.SlotsFor(list.Count, People && !state.FavoritesOnly)];
             for (int i = 0; i < slots.Length && i < list.Count; i++) slots[i] = list[i];
             return slots;
         }

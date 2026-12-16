@@ -303,3 +303,4 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Everything personal is in one encrypted file, `src/App/Art/cottage.bin` (format in `src/Core/Cottage.cs`, same code in `mac/Sources/Cottage.swift`). Without that file the cottage isn't clickable and nothing changes.
 - `tools/cottage-maker` is the Mac app Manny uses to make that file; he types the phrase himself. The photos, letter and dates stay in `~/Documents/Arpita Cottage`. NEVER commit those, and never put the phrase in code, notes or chat. `cottage.bin` itself may be committed.
 - Checks: 116 tests; the real exe under Wine (wrong phrase, right phrase, party on the day); Mac `--selftest` and `--cottageshots <folder>`.
+- People page: 12 places (ten open) on both apps: `Roster.OpenPeople` on Windows, `openSlots` in `mac/Sources/Picker.swift`. A new person is on it as soon as they have the tag "human".

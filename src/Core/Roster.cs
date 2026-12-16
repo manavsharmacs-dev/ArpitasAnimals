@@ -42,9 +42,11 @@ namespace ArpitaCore
     {
         /// <summary>Always at least this many open spots for animals still to come.</summary>
         public const int OpenSlots = 4;
+        /// <summary>And at least this many on the People page. Same numbers as mac/Sources/Picker.swift.</summary>
+        public const int OpenPeople = 8;
         /// <summary>Slots on a page of the character select screen for this many: everyone, plus the open spots, in full rows.</summary>
         public const int Columns = 6;
-        public static int SlotsFor(int count) => (count + OpenSlots + Columns - 1) / Columns * Columns;
+        public static int SlotsFor(int count, bool people = false) => (count + (people ? OpenPeople : OpenSlots) + Columns - 1) / Columns * Columns;
 
         public static readonly string[] StatNames = { "Energy", "Cuddles", "Mischief", "Chatty", "Sleepy" };
 

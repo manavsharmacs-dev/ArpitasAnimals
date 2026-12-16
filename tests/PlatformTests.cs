@@ -86,7 +86,7 @@ namespace ArpitaTests
             Assert.True(slots.All(p => p == null || !p.IsPerson), "people aren't among the animals");
             m.ShowPage(true);                                     // the people have their own page
             Assert.Equal("arpita,manny", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
-            Assert.Equal(6, m.Slots().Length);
+            Assert.Equal(12, m.Slots().Length);       // two of them and ten open spots
             Assert.True(new SelectModel(new AppState { Selected = "arpita" }).People, "opens on the page of whoever is selected");
             foreach (PetInfo p in Roster.All) Assert.Equal(5, p.Stats.Length, p.Id);
         }
