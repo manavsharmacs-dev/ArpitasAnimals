@@ -31,10 +31,10 @@ final class Love {
 extension OceanWorldModel {
     private static let small: Set<String> = ["zorro", "mochi", "quacky", "sprout", "pebble", "sheldon", "noodle", "bandit", "atlas"]
     private var arpita: OceanActor? { actors.first { $0.pet.info.id == "arpita" } }
-    func inSocial(_ a: OceanActor) -> Bool { love.map { $0.me === a || $0.them === a } ?? false }
+    func inSocial(_ a: OceanActor) -> Bool { inCouple(a) || (love.map { $0.me === a || $0.them === a } ?? false) }
 
     func canLove(_ k: Love.Kind, _ f: OceanActor) -> Bool {
-        guard let p = arpita, p !== f else { return false }
+        guard let p = arpita, p !== f, f.pet.info.id != "manny", !inCouple(p) else { return false }
         let id = f.pet.info.id
         if k == .ride { return id == "bubbles" && p.place == .water && f.place == .water }
         guard p.task == nil, f.task == nil, party == nil, !Season.snowing || p.visit == nil,
@@ -92,7 +92,7 @@ extension OceanWorldModel {
         if let w = loveWish, p.place == .land, p.pet.activityNow != .arriving { loveWish = nil; startLove(w) }
         guard let l = love else {
             loveRest -= dt
-            guard loveRest <= 0, p.visit == nil, p.task == nil, party == nil, !(p.place == .land && [.sleeping, .arriving].contains(p.pet.activityNow)) else { return }
+            guard loveRest <= 0, !inCouple(p), p.visit == nil, p.task == nil, party == nil, !(p.place == .land && [.sleeping, .arriving].contains(p.pet.activityNow)) else { return }
             loveRest = 5
             if p.place == .water { if chance(0.3) { for a in actors where canLove(.ride, a) && abs(a.pet.x - p.pet.x) < 400 { startLove(.ride, with: a.pet.info.id); return } }; return }
             guard let f = pick(actors.filter { canLove(.pet, $0) }) else { return }

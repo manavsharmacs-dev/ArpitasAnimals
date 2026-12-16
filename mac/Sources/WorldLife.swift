@@ -320,6 +320,7 @@ extension OceanWorldModel {
         if let d = a.pet as? DogPet { if key == "call" { d.callTo(cursorNow.x) } else { _ = d.action(key) }; return }
         if key.hasPrefix("trick:") { if voice.runTrick(a.pet, String(key.dropFirst(6)))?.hearts == true, a.place == .land { for _ in 0..<6 { addFx("heart", a.pet.x + CGFloat(rnd(-16, 16)), a.bodyHeight, a.lane, CGFloat(rnd(-20, 20)), CGFloat(rnd(40, 80)), 1.4) } } else { a.react = 1.1 }; return }
         if let k = Love.Kind(rawValue: key), id == "arpita" { startLove(k); return }
+        if inCouple(a) { endCouple() }
         if let l = love, l.me === a || l.them === a { endLove() }
         switch key {
         case "call": callTo(id, x: cursorNow.x)

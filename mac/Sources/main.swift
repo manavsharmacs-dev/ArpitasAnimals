@@ -333,7 +333,7 @@ if CommandLine.arguments.contains("--selftest") {
         var minX: CGFloat = .infinity, maxX: CGFloat = -.infinity
         for i in 0..<1800 { w.now = Double(i) / 30; p.update(1.0 / 30, w); minX = min(minX, p.x); maxX = max(maxX, p.x) }
         let good = !set.clips.isEmpty && set.has("idle") && minX >= 0 && maxX <= 1440
-        if info.id != "arpita" && Art.skins(info.id).count != 5 { print("BAD \(info.id) should have 5 looks: \(Art.skins(info.id))"); ok = false }
+        if !["arpita", "manny"].contains(info.id) && Art.skins(info.id).count != 5 { print("BAD \(info.id) should have 5 looks: \(Art.skins(info.id))"); ok = false }
         if !good { ok = false }
         print("\(good ? "ok " : "BAD") \(info.id): \(set.clips.count) clips, graph: \(p.spec?.graph != nil), skins: \(Art.skins(info.id).count), x \(Int(minX))..\(Int(maxX)), state \(p.state)")
     }

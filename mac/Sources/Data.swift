@@ -152,7 +152,7 @@ enum Art {
     /// The animal alone, without the ripples, spray and sparkles painted around it for the plain desktop
     /// (the world has real water). Same idea as the Windows app's `Dry`.
     static func dry(_ id: String) -> SpriteSet {
-        if id == "arpita" { return get(id) }
+        if id == "arpita" || id == "manny" { return get(id) }
         let key = id + "|" + skinOf(id) + "|dry"
         if let s = cache[key] { return s }
         let src = get(id), out = SpriteSet()
@@ -217,6 +217,7 @@ enum Art {
 
     static func skins(_ id: String) -> [String] {
         if id == "arpita" { return ArpitaArt.looks }
+        if id == "manny" { return MannyArt.looks }
         let own = (Res.json("art/\(id).json") as? [String: Any])?["palettes"] as? [String: Any] ?? [:]
         return ["default"] + (Array(own.keys).filter { $0 != "default" } + Array((extra[id] ?? [:]).keys)).sorted()
     }
@@ -227,6 +228,7 @@ enum Art {
 
     private static func load(_ id: String, skin: String) -> SpriteSet {
         if id == "arpita" { return ArpitaArt.make(skin) }
+        if id == "manny" { return MannyArt.make(skin) }
         let set = SpriteSet()
         guard let meta = Res.json("art/\(id).json") as? [String: Any] else { return set }
         set.cellW = Int(num(meta["cellW"]) ?? 60)

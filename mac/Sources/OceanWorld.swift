@@ -29,7 +29,7 @@ enum Habitat {
     static func of(_ id: String) -> Habitat {
         switch id {
         case "bubbles", "clover", "gilly": return .swimmer
-        case "pebble", "sprout", "pudding", "arpita": return .diver
+        case "pebble", "sprout", "pudding", "arpita", "manny": return .diver
         case "quacky", "tater": return .paddler
         default: return .land
         }
@@ -84,7 +84,7 @@ final class OceanActor {
         pet.sprites = habitat == .swimmer ? dry : Art.get(pet.info.id)
         lane = CGFloat(rnd(0, Double(OceanActor.maxLane)))
         laneTarget = lane
-        untilSwim = pet.info.id == "arpita" ? rnd(60, 150) : rnd(8, 30)
+        untilSwim = ["arpita", "manny"].contains(pet.info.id) ? rnd(60, 150) : rnd(8, 30)
         for l in [layer, shadow] { l.magnificationFilter = .nearest; l.minificationFilter = .nearest }
     }
 
@@ -94,7 +94,7 @@ final class OceanActor {
 
     /// Which picture to show for what it's doing in the water.
     func swimClip(under: Bool) -> String {
-        if pet.info.id == "arpita" { return "swim" }
+        if ["arpita", "manny"].contains(pet.info.id) { return "swim" }
         if react > 0, pet.info.id != "tater", dry.has("happy"), !(under && ["clover", "pebble", "sprout"].contains(pet.info.id)) { return "happy" }
         let moving = !floating || under
         switch pet.info.id {
@@ -153,6 +153,7 @@ final class OceanWorldModel: ObservableObject {
     private(set) var size = CGSize.zero
     var elapsed = 0.0
     var loveWish: Love.Kind?      // asked for while she was swimming: she comes ashore first
+    var couple: CoupleScene?, coupleRest = 18.0
     var love: Love?, loveRest = 6.0          // what Arpita is up to with someone (ArpitaLife.swift)
     private let defaults = UserDefaults.standard
 
@@ -224,7 +225,7 @@ final class OceanWorldModel: ObservableObject {
     // MARK: buttons
 
     func toggleDive() {
-        love = nil; loveRest = 5
+        endCouple(); love = nil; loveRest = 5
         party = nil; for a in actors { endTask(a) }
         underwater.toggle()
         if underwater {
@@ -258,7 +259,7 @@ final class OceanWorldModel: ObservableObject {
 
     func callTo(_ id: String, x: CGFloat) {
         for a in actors where a.pet.info.id == id {
-            if a.place == .land { endVisit(a); a.pet.callTo(x) } else { a.tx = clamp(x, 50, size.width - 50); a.floating = false; a.timer = 12 }
+            if a.place == .land { if inCouple(a) { endCouple() }; endVisit(a); a.pet.callTo(x) } else { a.tx = clamp(x, 50, size.width - 50); a.floating = false; a.timer = 12 }
         }
     }
 
@@ -380,8 +381,9 @@ final class OceanWorldModel: ObservableObject {
 
         let landPetList = actors.filter { $0.place == .land }.map(\.pet)
         let land = World(minX: 14, maxX: size.width - 14, maxY: size.height, floorY: 0, cursor: cursor, now: elapsed, pets: landPetList)
+        updateCouple(dt)
         updateLove(dt)
-        for a in actors where !loveMoves(a) { update(a, dt, land) }
+        for a in actors where !loveMoves(a) && !inCouple(a) { update(a, dt, land) }
         updateSeason(dt)
         updateLife(dt, land)
         updateBits(dt)
@@ -499,7 +501,7 @@ final class OceanWorldModel: ObservableObject {
 
     private func updateJump(_ a: OceanActor) {
         let inward = a.place == .jumpIn, k = CGFloat(min(1, a.t / 0.65)), p = a.pet
-        p.play(p.info.id == "arpita" ? "swim" : p.info.id == "pebble" && inward ? "belly_slide" : p.info.id == "sprout" ? "hop" : p.info.id == "quacky" ? "fly" : "idle")
+        p.play(["arpita", "manny"].contains(p.info.id) ? "swim" : p.info.id == "pebble" && inward ? "belly_slide" : p.info.id == "sprout" ? "hop" : p.info.id == "quacky" ? "fly" : "idle")
         a.frameOverride = p.info.id == "pebble" && inward ? 0 : nil
         p.x = a.from.x + (a.to.x - a.from.x) * k
         a.depth = a.from.y + (a.to.y - a.from.y) * k + 4 * k * (1 - k) * 44
@@ -512,7 +514,7 @@ final class OceanWorldModel: ObservableObject {
             pickTarget(a)
         } else {
             a.place = .land; a.lane = 4; a.laneTarget = 4; a.pitch = 0
-            a.untilSwim = p.info.id == "arpita" ? rnd(90, 200) : rnd(22, 60)      // she'd rather be with the animals
+            a.untilSwim = ["arpita", "manny"].contains(p.info.id) ? rnd(90, 200) : rnd(22, 60)      // she'd rather be with the animals
             p.sprites = Art.get(p.info.id)
             p.restOnLand()
         }
@@ -655,7 +657,7 @@ final class OceanWorldModel: ObservableObject {
             let bob = a.place == .water && a.club?.inside != true ? CGFloat(sin(elapsed * 2.1 + Double(p.info.id.count))) * 2 : 0
             a.layer.position = CGPoint(x: p.x.rounded(), y: (a.depth + bob).rounded())
             a.layer.zPosition = a.club?.inside == true ? 5 : 20      // the club's arch is at 10
-            let tilt: CGFloat = p.info.id == "arpita" && p.clip == "swim" ? -0.85 : 0
+            let tilt: CGFloat = ["arpita", "manny"].contains(p.info.id) && p.clip == "swim" ? -0.85 : 0
             a.layer.transform = CATransform3DConcat(CATransform3DMakeRotation(a.pitch + tilt, 0, 0, 1), flip)
         }
     }

@@ -29,8 +29,10 @@ struct PickerView: View {
                     pill(app.ocean.isActive ? "Close the island" : "Open the island", on: true) { app.menuOcean(nil) }
                     Text("\(app.out.count) / \(AppModel.maxOut) out").font(.system(size: 13, weight: .semibold)).foregroundColor(soft)
                 }
-                Text("Click someone to meet them. Double-click to bring them out or put them away.")
-                    .font(.system(size: 12)).foregroundColor(soft)
+                HStack(spacing: 6) {
+                    Text("Click someone to meet them. Double-click to bring them out or put them away.").foregroundColor(soft)
+                    if !people { Button { app.selected = "arpita"; people = true } label: { Text("Looking for Arpita?").bold().underline().foregroundColor(crimson) }.buttonStyle(.plain) }
+                }.font(.system(size: 12))
                 if let m = app.message { Text(m).font(.system(size: 12, weight: .semibold)).foregroundColor(crimson) }
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
@@ -77,7 +79,7 @@ struct PickerView: View {
         return VStack(spacing: 4) {
             ZStack(alignment: .topTrailing) {
                 RoundedRectangle(cornerRadius: 10).fill(Color(p.accent))
-                portrait(p, Art.get(p.id), k: 1.02).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).padding(.bottom, 2)
+                portrait(p, Art.get(p.id), k: p.isPerson ? 0.92 : 1.02).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).padding(.bottom, 2)
                 if isOut {
                     Text("OUT").font(.system(size: 10, weight: .bold)).foregroundColor(.white)
                         .padding(.horizontal, 6).padding(.vertical, 2).background(Capsule().fill(Color(red: 0.27, green: 0.6, blue: 0.3))).padding(6)
@@ -112,7 +114,7 @@ struct PickerView: View {
         return VStack(alignment: .leading, spacing: 9) {
             ZStack {
                 RoundedRectangle(cornerRadius: 14).fill(Color(p.accent).opacity(0.7))
-                portrait(p, Art.get(p.id), k: 1.5).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 4)
+                portrait(p, Art.get(p.id), k: p.isPerson ? 1.36 : 1.5).frame(maxHeight: .infinity, alignment: .bottom).padding(.bottom, 4)
             }.frame(height: 158).clipShape(RoundedRectangle(cornerRadius: 14))
             HStack(alignment: .firstTextBaseline) {
                 Text(p.name.uppercased()).font(.system(size: 28, weight: .heavy)).foregroundColor(crimson)
@@ -213,7 +215,8 @@ struct PickerView: View {
                 let on = app.skin(p.id) == s
                 Button { app.setSkin(p.id, s) } label: {
                     VStack(spacing: 3) {
-                        portrait(p, Art.get(p.id, as: s), k: p.scale >= 2 ? 0.76 : 0.95)
+                        // A person's picture has empty room at the sides for their arms: trim it, or the cards overlap.
+                        portrait(p, Art.get(p.id, as: s), k: p.scale >= 2 ? 0.76 : 0.95).frame(width: p.isPerson ? 84 : nil).clipped()
                         Text(s == "default" ? "Original" : Art.skinLabel(s)).font(.system(size: 10.5, weight: .bold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.7)
                     }.frame(maxWidth: .infinity).padding(6)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Color.white))

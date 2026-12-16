@@ -142,6 +142,7 @@ extension OceanWorldModel {
         return a.visit == nil || a.visit!.hop < 0 && !a.visit!.shelter
     }
     func begin(_ a: OceanActor, _ k: LandTask.Kind) {
+        if inCouple(a) { endCouple() }
         if inSocial(a) { endLove() }
         endVisit(a); endTask(a)
         a.pet.y = 0
@@ -214,7 +215,7 @@ extension OceanWorldModel {
     @discardableResult func startParty() -> Bool {
         if underwater { return flood == 1 && everyoneToClub() }      // down here the party is at Club Arpita
         guard flood == 0, party == nil, !actors.isEmpty else { return false }
-        endLove()
+        endCouple(); endLove()
         for d in pack.dogs { if d.leashed { d.toggleLeash() }; d.letOut() }
         pack.endFight()
         let line = actors.filter { $0.place == .land && !$0.headingIn && $0.pet.activityNow != .arriving && (($0.pet as? DogPet).map { ![.held, .falling].contains($0.mode) } ?? true) }.sorted { $0.pet.x > $1.pet.x }
@@ -299,10 +300,11 @@ extension OceanWorldModel {
 
     /// Santa hats, on everyone's head, at Christmas (not over a scuba mask).
     func hat(_ a: OceanActor, _ img: CGImage) {
-        guard Season.christmas, !(a.pet.info.id == "arpita" && a.place != .land), let at = HatArt.spot(img, center: a.pet.info.id == "arpita"), let pic = HatArt.image else { a.hat.isHidden = true; return }
+        let person = a.pet.info.isPerson
+        guard Season.christmas, !(person && a.place != .land), let at = HatArt.spot(img, center: person), let pic = HatArt.image else { a.hat.isHidden = true; return }
         if a.hat.superlayer == nil { a.hat.contents = pic; a.hat.magnificationFilter = .nearest; a.hat.anchorPoint = CGPoint(x: 0.5, y: 0); a.layer.addSublayer(a.hat) }
         a.hat.isHidden = false
-        let px = a.layer.bounds.width / CGFloat(img.width), s = a.pet.info.id == "arpita" ? a.pet.scale * 1.5 : min(a.pet.scale, 1.6 * a.pet.scale / a.pet.info.scale)
+        let px = a.layer.bounds.width / CGFloat(img.width), s = person ? 3 * a.pet.scale / a.pet.info.scale : min(a.pet.scale, 1.6 * a.pet.scale / a.pet.info.scale)
         a.hat.bounds = CGRect(x: 0, y: 0, width: CGFloat(pic.width) * s, height: CGFloat(pic.height) * s)
         a.hat.position = CGPoint(x: CGFloat(at.x) * px, y: a.layer.bounds.height - CGFloat(at.y) * px - 2.2 * s)
     }

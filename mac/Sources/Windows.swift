@@ -123,6 +123,14 @@ extension AppModel {
         if ocean.isActive {
             if let f = ocean.actors.first(where: { $0.pet === pet }) {
                 let kinds = Love.Kind.allCases.filter { ocean.canLove($0, f) }, names: [Love.Kind: String] = [.squish: "Cuteness attack!", .pet: "Pet " + pet.info.name, .carry: "Pick " + pet.info.name + " up", .dance: "Dance together", .treat: "Give a treat", .race: "Catch me if you can", .fetch: "Play fetch", .ride: "Ride Manav"]
+                if ["arpita", "manny"].contains(pet.info.id), ocean.canCouple {
+                    let item = NSMenuItem(title: "Time together…", action: nil, keyEquivalent: ""), sub = NSMenu()
+                    for k in CoupleScene.Kind.allCases {
+                        let i = NSMenuItem(title: k.title, action: #selector(AppModel.menuCouple(_:)), keyEquivalent: "")
+                        i.target = self; i.representedObject = k.rawValue; sub.addItem(i)
+                    }
+                    item.submenu = sub; menu.addItem(item)
+                }
                 if !kinds.isEmpty {
                     let with = NSMenuItem(title: "Arpita…", action: nil, keyEquivalent: ""), sub = NSMenu()
                     for k in kinds { let i = NSMenuItem(title: names[k]!, action: #selector(AppModel.menuArpitaInteract(_:)), keyEquivalent: ""); i.target = self; i.representedObject = [pet.info.id, k.rawValue]; sub.addItem(i) }
@@ -168,6 +176,9 @@ extension AppModel {
 
 extension AppModel {
     @objc func menuAct(_ item: NSMenuItem) { if let a = item.representedObject as? [String], a.count == 2 { ocean.act(a[0], a[1]) } }
+    @objc func menuCouple(_ item: NSMenuItem) {
+        if let raw = item.representedObject as? String, let k = CoupleScene.Kind(rawValue: raw) { ocean.startCouple(k) }
+    }
     @objc func menuArpitaInteract(_ item: NSMenuItem) {
         guard let args = item.representedObject as? [String], args.count == 2 else { return }
         if let k = Love.Kind(rawValue: args[1]) { ocean.startLove(k, with: args[0]) }
