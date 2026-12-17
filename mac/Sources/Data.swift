@@ -135,6 +135,8 @@ final class SpriteSet {
 
 enum Art {
     private static var cache: [String: SpriteSet] = [:]
+    /// Some pictures say where the hat goes: the pixel in one of these colours.
+    static var crowns: Set<UInt32> = []
     static var skinOf: (String) -> String = { _ in "default" }
     /// Its art wearing a particular look, whatever it has on now.
     static func get(_ id: String, as skin: String) -> SpriteSet { let now = skinOf; skinOf = { _ in skin }; defer { skinOf = now }; return get(id) }
@@ -152,7 +154,7 @@ enum Art {
     /// The animal alone, without the ripples, spray and sparkles painted around it for the plain desktop
     /// (the world has real water). Same idea as the Windows app's `Dry`.
     static func dry(_ id: String) -> SpriteSet {
-        if id == "arpita" || id == "manny" { return get(id) }
+        if ["arpita", "manny", "inky", "boop", "teddy"].contains(id) { return get(id) }
         let key = id + "|" + skinOf(id) + "|dry"
         if let s = cache[key] { return s }
         let src = get(id), out = SpriteSet()
@@ -235,14 +237,18 @@ enum Art {
         set.cellH = Int(num(meta["cellH"]) ?? 50)
         set.groundRow = Int(num(meta["groundY"]) ?? Double(set.cellH - 2))
         set.anchorX = CGFloat(num(meta["anchorX"]) ?? Double(set.cellW) / 2)
+        // Some looks are drawings of their own: Teddy's, how much wool Boop has ("wool_2", or "mint+wool_2" with a colour), what Inky hides as.
+        let drawn = id == "teddy" ? (skin == "default" ? "" : skin) : skin.hasPrefix("wool_") || skin.hasPrefix("camo_") ? skin : skin.contains("+") ? String(skin.split(separator: "+")[1]) : "", skin = String(skin.split(separator: "+").first ?? "default")
         var map: [UInt32: UInt32] = [:]
         if let pals = meta["palettes"] as? [String: Any], let p = pals[skin] as? [String: String] {
             for (from, to) in p { map[hex(from)] = hex(to) }
         }
         for (from, to) in extra[id]?[skin] ?? [:] { map[hex(from)] = hex(to) }
+        for c in meta["crowns"] as? [String] ?? [] { crowns.insert(hex(c)) }
         let anims = meta["anims"] as? [String: Any] ?? [:]
         for (name, v) in anims {
-            guard let a = v as? [String: Any], let strip = png("art/\(id)/\(name).png", recolor: map) else { continue }
+            let variant = drawn == "" ? "" : drawn + "-"
+            guard let a = v as? [String: Any], let strip = png("art/\(id)/\(variant)\(name).png", recolor: map) else { continue }
             let n = Int(num(a["frames"]) ?? 1)
             var frames: [CGImage] = []
             for i in 0..<n {

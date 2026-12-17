@@ -230,6 +230,9 @@ namespace ArpitaApp
             return On(f, p.FacingRight, false, true);
         }
 
+        /// <summary>Some pictures say where the hat goes: the pixel in one of these colours ("crowns" in the animal's json). For the others it's the top of the body.</summary>
+        public static readonly HashSet<uint> Crowns = new HashSet<uint>();
+
         private static bool witch;
         private static readonly Frame witchLeft = Pix.Mirror(Pix.Witch), smallWitch = Pix.Map("....k..", "...kvk.", "..kvvk.", "..kook.", "kvvvvvk", ".kkkkk."), smallWitchLeft = Pix.Mirror(smallWitch);
         private static readonly Dictionary<Frame, Frame> cache = new Dictionary<Frame, Frame>();
@@ -281,8 +284,9 @@ namespace ArpitaApp
         {
             var c0 = small ? smallCache : cache;
             if (c0.TryGetValue(f, out Frame done)) return done;
-            bool[] body = Body(f);
-            int top = -1;
+            int crown = person ? -1 : Array.FindIndex(f.Px, v => Crowns.Contains(v));
+            bool[] body = crown >= 0 ? null : Body(f);
+            int top = crown >= 0 ? crown / f.W : -1;
             for (int y = 0; y < f.H && top < 0; y++)
                 for (int x = 0; x < f.W; x++)
                     if (body[y * f.W + x]) { top = y; break; }
@@ -293,7 +297,8 @@ namespace ArpitaApp
             {
                 // The head: the front-most opaque pixel in the top few rows.
                 int hx = -1;
-                for (int y = top; y < Math.Min(f.H, top + 3); y++)
+                if (crown >= 0) hx = crown % f.W + (facingRight ? 2 : -2);
+                else for (int y = top; y < Math.Min(f.H, top + 3); y++)
                     for (int x = 0; x < f.W; x++)
                         if (body[y * f.W + x] && (hx < 0 || (facingRight ? x > hx : x < hx))) hx = x;
                 Frame hat = witch ? (person ? (facingRight ? personWitch : personWitchLeft) : small ? (facingRight ? smallWitch : smallWitchLeft) : facingRight ? Pix.Witch : witchLeft) : person ? (facingRight ? personHat : personHatLeft) : small ? (facingRight ? Small : smallLeft) : (facingRight ? Pix.Hat : hatLeft);
@@ -802,7 +807,8 @@ namespace ArpitaApp
 
             bool settled = w.SnowDepth > 0.01 && ctx.Shore == null;      // on the land it settles on the grass instead
             bool any = flakes.Count > 0 || motes.Count > 0 || w.Effects.Count > 0 || w.Treats.Count > 0 || settled;
-            if (ctx.Shore != null && ctx.Shore.Flood > 0.3) any = false;
+            bool submerged = ctx.Shore != null && ctx.Shore.Flood > 0.3;
+            if (submerged) any = w.Effects.Exists(e => e.Kind == "ink_splat" || e.Kind == "firefly");
             if (!any)
             {
                 if (fxShown) { fx.HideWindow(); fxShown = false; }
@@ -817,6 +823,9 @@ namespace ArpitaApp
             int H = (int)Math.Round((bandTop - ctx.FloorY) * dpi) + 4 * s;
             // Only as big as it needs to be: a heart over Zorro is a small picture, a snow shower is a wide one.
             int x0 = 0, drop = ctx.Shore == null ? 0 : (int)Math.Round((ctx.FloorY - ctx.Shore.SurfaceY + 10) * dpi);
+            if (submerged) foreach (Effect e in w.Effects)
+                if (e.Kind == "ink_splat" || e.Kind == "firefly")
+                    drop = Math.Max(drop, (int)Math.Round((ctx.FloorY - e.Y + 20) * dpi));
             int cut = 0;
             if (!w.Flakes && !w.Raining && flakes.Count == 0 && motes.Count == 0 && !settled)
             {
@@ -825,8 +834,11 @@ namespace ArpitaApp
                 foreach (Treat e in w.Treats) { l = Math.Min(l, e.X); r = Math.Max(r, e.X); t = Math.Max(t, e.Y); }
                 x0 = Math.Max(0, (int)((l - 24) * dpi));
                 W = Math.Max(1, Math.Min(primary.Width, (int)((r + 24) * dpi)) - x0);
-                int tall = (int)Math.Round((t - ctx.FloorY + 40) * dpi) + 4 * s;
-                cut = Math.Max(0, H - tall); H = Math.Min(H, tall);
+                if (!submerged)
+                {
+                    int tall = (int)Math.Round((t - ctx.FloorY + 40) * dpi) + 4 * s;
+                    cut = Math.Max(0, H - tall); H = Math.Min(H, tall);
+                }
             }
             var cv = new Canvas(W, H + drop);
             int Y(double ptY) => H - 4 * s - (int)Math.Round((ptY - ctx.FloorY) * dpi);
@@ -860,10 +872,11 @@ namespace ArpitaApp
             }
             foreach (Effect e in w.Effects)
             {
+                if (submerged && e.Kind != "ink_splat" && e.Kind != "firefly") continue;
                 byte fade = (byte)Math.Max(0, Math.Min(255, 255 * (1 - Math.Max(0, e.Age - e.Life * 0.6) / (e.Life * 0.4))));
                 if (e.Kind == "heart") cv.Blit(Pix.Heart, X(e.X) - Pix.Heart.W * s / 2, Y(e.Y), s, fade);
                 else if (e.Kind == "water_heart") cv.Blit(Pix.WaterHeart, X(e.X) - Pix.WaterHeart.W * s / 2, Y(e.Y), s, fade);
-                else if (e.Kind == "dust" || e.Kind == "z" || e.Kind == "drop" || e.Kind == "puddle" || e.Kind == "sparkle")
+                else if (e.Kind == "dust" || e.Kind == "z" || e.Kind == "drop" || e.Kind == "puddle" || e.Kind == "sparkle" || e.Kind == "ink_splat" || e.Kind == "firefly")
                 {
                     Frame f = SpriteLibrary.Prop(e.Kind);
                     if (f != null) cv.Blit(f, X(e.X) - f.W * s / 2, Y(e.Y) - f.H * s / 2, s, e.Kind == "puddle" ? (byte)(fade * 0.85) : fade);

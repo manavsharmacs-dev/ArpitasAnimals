@@ -34,7 +34,7 @@ namespace ArpitaCore
         {
             switch (id)
             {
-                case "bubbles": case "clover": case "gilly": return Habitat.Swimmer;
+                case "bubbles": case "clover": case "gilly": case "inky": return Habitat.Swimmer;
                 case "pebble": case "sprout": case "pudding": case Arpita.Id: case Manav.Id: return Habitat.Diver;
                 case "quacky": case "tater": return Habitat.Paddler;
                 default: return Habitat.Land;
@@ -142,7 +142,7 @@ namespace ArpitaCore
             foreach (DesktopPet k in new List<DesktopPet>(untilSwim.Keys)) if (k.Done) { untilSwim.Remove(k); lastActivity.Remove(k); }
             foreach (DesktopPet p in pets)
             {
-                if (p.Done) continue;
+                if (p.Done || ctx.World.Animals.Busy(p)) continue;
                 Lane(p, dt);
                 Habitat h = Of(p.Info.Id);
                 if (h == Habitat.Land || p.Errand is Swim) continue;
@@ -226,6 +226,7 @@ namespace ArpitaCore
                 case "quacky": return 0.27;
                 case "pudding": return 0.24;
                 case "tater": return 0.34;
+                case "inky": return 0.34;        // high enough to look around
                 default: return 0.45;
             }
         }
@@ -270,6 +271,14 @@ namespace ArpitaCore
         public bool Submerged => step == Step_.Water;
         /// <summary>Middle of its body relative to the surface.</summary>
         public double Depth => depth;
+
+        /// <summary>Keep the swim controller in sync when a rider or cave moves the swimmer.</summary>
+        public void PlaceAt(DesktopPet p, Shore shore)
+        {
+            depth = p.Pos.Y + Shore.Middle(p, p.CurrentClip) - shore.Waterline;
+            tx = p.Pos.X; ty = depth; vx = vy = 0; timer = 0; floating = false;
+            spot = -1; Inside = false; asked = false;         // and out of the club
+        }
 
         // ---- At Club Arpita ----
 

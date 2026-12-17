@@ -218,7 +218,7 @@ struct PickerView: View {
                     VStack(spacing: 3) {
                         // A person's picture has empty room at the sides for their arms: trim it, or the cards overlap.
                         portrait(p, Art.get(p.id, as: s), k: p.scale >= 2 ? 0.76 : 0.95).frame(width: p.isPerson ? 84 : nil).clipped()
-                        Text(s == "default" ? "Original" : Art.skinLabel(s)).font(.system(size: 10.5, weight: .bold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(s == "default" ? (p.id == "teddy" ? "Spotted" : "Original") : Art.skinLabel(s)).font(.system(size: 10.5, weight: .bold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.7)
                     }.frame(maxWidth: .infinity).padding(6)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Color.white))
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? red : muted, lineWidth: on ? 3 : 1.5))

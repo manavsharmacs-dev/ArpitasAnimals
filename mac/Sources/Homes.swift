@@ -22,6 +22,8 @@ struct HomeKind {
         HomeKind(kind: "trash_can", scale: 1.5, w: 24, h: 30, perch: 29, slots: [0], members: ["bandit"], day: ["peek", "idle"], night: ["sleep"]),
         HomeKind(kind: "hammock", scale: 1.5, w: 66, h: 36, perch: 10, slots: [0], members: ["olly"], day: ["sit", "idle"], night: ["sleep"]),
         HomeKind(kind: "nest", scale: 1.5, w: 32, h: 10, perch: 4, slots: [0], members: ["quacky"], day: ["sit", "idle"], night: ["sleep"]),
+        HomeKind(kind: "hay", scale: 1.5, w: 70, h: 22, perch: 4, slots: [0], members: ["boop"], day: ["idle", "graze"], night: ["sleep"]),
+        HomeKind(kind: "glade", scale: 1.5, w: 78, h: 24, perch: 4, slots: [-2], members: ["teddy"], day: ["idle", "graze"], night: ["sleep"]),
     ]
     static func find(_ k: String) -> HomeKind { all.first { $0.kind == k }! }
     static func of(_ pet: String) -> HomeKind? { all.first { $0.members.contains(pet) } }

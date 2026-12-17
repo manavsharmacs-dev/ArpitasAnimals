@@ -43,7 +43,7 @@ namespace ArpitaTests
                     CompanionSpec spec = Registry.Find(id);
                     DesktopPet p = id == "zorro" || id == "bruno" ? new DogPet(info, Fake(DogClips), () => 1, x, null)
                         : spec?.Graph != null ? new GraphPet(info, Fake(spec.Animations.Keys.Concat(new[] { "idle" })), () => 1, x, spec)
-                        : (DesktopPet)new StandInPet(info, id == "olly" ? Art.Olly() : id == "quacky" ? Art.Quacky() : info.IsPerson ? Fake(new[] { "idle", "walk", "run", "pet", "carry", "love", "laugh", "hug", "swim", "ride" }) : Fake(DogClips), () => 1, x);
+                        : (DesktopPet)new StandInPet(info, id == "olly" ? Art.Olly() : id == "quacky" ? Art.Quacky() : info.IsPerson ? Fake(new[] { "idle", "walk", "run", "pet", "carry", "love", "laugh", "hug", "swim", "ride", "saddle" }) : Fake(DogClips), () => 1, x);
                     Pets.Add(p);
                     x += 190;
                 }
@@ -310,6 +310,49 @@ namespace ArpitaTests
             var d = new DogPet(info, Fake(DogClips), () => 1, 300, (k, def) => k == "trait.poop" ? "0" : def);
             Assert.Near(0, d.Trait("poop"), 0.001); Assert.Near(0.92, d.Trait("energy"), 0.001, "his real personality");
             Assert.Near(0.2, new DogPet(Roster.Find("bruno"), Fake(DogClips), () => 1, 300, null).Trait("energy"), 0.001);
+        }
+
+        [Test]
+        public static void ArpitaRidesTeddyAndTheyHopAround()
+        {
+            var s = new Sim("arpita", "teddy");
+            DesktopPet her = s.Get<DesktopPet>("arpita"), deer = s.Get<DesktopPet>("teddy");
+            bool began = false;
+            for (int i = 0; i < 400 && !began; i++) { began = Arpita.Start("deer", her, s.Ctx(), s.Pets); if (!began) s.Run(0.5); }
+            Assert.True(began, "she sets off");
+            bool bowed = false, rode = false; double high = 0, lo = 1e9, hi = -1e9;
+            s.Run(32, () =>
+            {
+                if (!(her.Errand is DeerRide r)) return;
+                bowed |= r.Now == DeerRide.Part.Bowing;
+                if (r.Now != DeerRide.Part.Riding) return;
+                rode = true; lo = Math.Min(lo, deer.Pos.X); hi = Math.Max(hi, deer.Pos.X); high = Math.Max(high, deer.Pos.Y - s.Shore.LandY - deer.Lane);
+                Assert.Near(deer.Pos.X, her.Pos.X, 6, "she stays on his back"); Assert.True(her.Lane < deer.Lane && her.FacingRight == deer.FacingRight, "in front of him, looking where he's going");
+                Assert.True(her.Pos.Y > deer.Pos.Y + 8 && her.Pos.Y < deer.Pos.Y + 22, "at saddle height");
+            });
+            Assert.True(bowed && rode, "he bows and off they go"); Assert.True(hi - lo > 300, "all over the meadow: " + (hi - lo)); Assert.True(high > 40, "with big leaps: " + high);
+            Assert.True(!(her.Errand is DeerRide) && !(deer.Errand is Carrying), "and she gets off again");
+            s.Run(2); if (her.Errand == null) Assert.Near(s.Shore.LandY + her.Lane, her.Pos.Y, 1, "with her feet on the ground");
+
+            // Swept away in the middle of it: nobody's left hanging in the air.
+            began = false;
+            for (int i = 0; i < 400 && !began; i++) { began = Arpita.Start("deer", her, s.Ctx(), s.Pets); if (!began) s.Run(0.5); }
+            for (int i = 0; i < 600 && !(her.Errand is DeerRide r && r.Now == DeerRide.Part.Riding); i++) s.Run(1.0 / 30);
+            Assert.True(her.Errand is DeerRide, "riding again");
+            deer.EndErrand(); s.Run(1); Assert.True(!(her.Errand is DeerRide), "she hops off when he's called away");
+        }
+
+        [Test]
+        public static void BoopGetsATrimAndHerWoolGrowsBack()
+        {
+            var s = new Sim("arpita", "boop"); AnimalPlay play = s.World.Animals; string wool = "default"; double cut = 0; play.OnCut = t => cut = t;
+            Action<double> run = secs => { for (double e = s.T + secs; s.T < e;) { s.Run(1.0 / 30); play.Update(1.0 / 30, s.Ctx(), s.Pets, null, (p, v) => wool = v); } };
+            bool began = false;
+            for (int i = 0; i < 200 && !began; i++) { began = play.Trim(s.Ctx(), s.Pets); if (!began) run(0.5); }
+            Assert.True(began, "Arpita's up for it"); run(28);
+            Assert.True(cut > 0, "cut"); Assert.Equal("wool_1", wool);
+            play.CutAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 130; run(0.1); Assert.Equal("wool_3", wool, "two minutes on");
+            play.CutAt -= 200; run(0.1); Assert.Equal("default", wool, "all grown back");
         }
     }
 }

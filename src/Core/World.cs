@@ -150,6 +150,7 @@ namespace ArpitaCore
         public readonly ClubLights Lights = new ClubLights();
 
         public List<Effect> Effects = new List<Effect>();
+        public readonly AnimalPlay Animals = new AnimalPlay();
 
         /// <summary>A little drifting picture: "dust", "z" or "sparkle".</summary>
         public void Puff(string kind, double x, double y, double vx, double vy, double life) =>
@@ -224,7 +225,7 @@ namespace ArpitaCore
                 e.Y += e.Vy * dt;
                 if (e.Kind == "confetti") e.Vx += Math.Sin(e.Age * 5 + e.Hue) * 40 * dt;
                 if (e.Kind == "drop" && e.Y <= e.Ground) { e.Kind = "puddle"; e.Y = e.Ground + 2; e.Vy = e.Gravity = 0; e.Age = 0; e.Life = 7; }
-                if (e.Age >= e.Life || e.Y < low - 4) Effects.RemoveAt(i);
+                if (e.Age >= e.Life || e.Y < low - 4 && e.Kind != "ink_splat") Effects.RemoveAt(i);
             }
             if (Effects.Count > 400) Effects.RemoveRange(0, Effects.Count - 400);
         }
@@ -317,7 +318,7 @@ namespace ArpitaCore
                 DayClips = new[] { "lie", "sit" }, NightClips = new[] { "sleep", "lie" } },
             new HomeKind { Kind = "cat_tree", Name = "Cat tree", W = 34, H = 60, PerchY = 52, Slots = new[] { 3 }, Members = new[] { "mochi" },
                 DayClips = new[] { "loaf", "sit" }, NightClips = new[] { "sleep", "loaf" } },
-            new HomeKind { Kind = "club", Name = "Club Arpita", Scale = 2, W = 70, H = 50, PerchY = 0, Slots = new[] { -34, 34, -12, 14 }, Members = new[] { "bubbles", "clover", "gilly", "pudding" },
+            new HomeKind { Kind = "club", Name = "Club Arpita", Scale = 2, W = 70, H = 50, PerchY = 0, Slots = new[] { -34, 34, -12, 14 }, Members = new[] { "bubbles", "clover", "gilly", "pudding", "inky" },
                 DayClips = new[] { "float", "happy", "idle" }, NightClips = new[] { "sleep", "rest", "float" } },
             new HomeKind { Kind = "hot_spring", Name = "Hot spring", W = 56, H = 16, PerchY = 0, Slots = new[] { 0 }, Members = new[] { "tater" },
                 DayClips = new[] { "soak" }, NightClips = new[] { "soak" } },
@@ -333,6 +334,10 @@ namespace ArpitaCore
                 DayClips = new[] { "sit", "idle" }, NightClips = new[] { "sleep" } },
             new HomeKind { Kind = "nest", Name = "Nest", W = 32, H = 10, PerchY = 4, Slots = new[] { 0 }, Members = new[] { "quacky" },
                 DayClips = new[] { "sit", "idle" }, NightClips = new[] { "sleep" } },
+            new HomeKind { Kind = "hay", Name = "Straw bed", W = 70, H = 22, PerchY = 4, Slots = new[] { 0 }, Members = new[] { "boop" },
+                DayClips = new[] { "idle", "graze" }, NightClips = new[] { "sleep" } },
+            new HomeKind { Kind = "glade", Name = "Mossy glade", W = 78, H = 24, PerchY = 4, Slots = new[] { -2 }, Members = new[] { "teddy" },
+                DayClips = new[] { "idle", "graze" }, NightClips = new[] { "sleep" } },
             // Arpita's own house, and the birdhouse on its wall (with the land and water only).
             new HomeKind { Kind = "cottage", Name = "Arpita's cottage", Scale = 2, W = 132, H = 104, PerchY = 0, Slots = new[] { 0 }, Members = new string[0],
                 DayClips = new[] { "idle" }, NightClips = new[] { "sleep" } },
@@ -376,6 +381,7 @@ namespace ArpitaCore
             ["quacky"] = "strawberry", ["bandit"] = "strawberry",
             ["sheldon"] = "lettuce", ["tater"] = "lettuce", ["clover"] = "lettuce",
             ["atlas"] = "cookie", ["sprout"] = "cookie", ["noodle"] = "cookie", ["gilly"] = "cookie",
+            ["inky"] = "fish", ["boop"] = "lettuce", ["teddy"] = "strawberry",
         };
 
         public static bool Loves(string petId, string food) => Favorite.TryGetValue(petId, out string f) && f == food;

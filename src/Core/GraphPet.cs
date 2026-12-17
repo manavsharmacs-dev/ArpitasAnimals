@@ -125,6 +125,9 @@ namespace ArpitaCore
             Play(Sprites.Has("walk") ? "walk" : Sprites.Has("swim") ? "swim" : "idle");
         }
 
+        /// <summary>How high a leap is: they crouch, push off, and land before the clip is over (see "hop" in tools/new_animals.py).</summary>
+        public static double Bound(double k, double peak) { double u = MathUtil.Clamp((k - 0.15) / 0.68, 0, 1); return 4 * u * (1 - u) * peak; }
+
         // ================= States =================
 
         private void Enter(string name, bool keepTarget = false, double secs = -1)
@@ -345,10 +348,15 @@ namespace ArpitaCore
             }
             else if (!aquatic && node.Move == "hop")
             {
-                if (double.IsNaN(targetX)) targetX = MathUtil.Clamp(Pos.X + Rng.Range(-120, 120), minX, maxX);
+                bool bounder = Info.Id == "boop" || Info.Id == "teddy";
+                if (double.IsNaN(targetX))
+                {
+                    double way = Pos.X < minX + 60 ? 1 : Pos.X > maxX - 60 ? -1 : (FacingRight ? 1 : -1) * (Rng.Chance(0.9) ? 1 : -1);      // they keep going the way they were
+                    targetX = MathUtil.Clamp(Pos.X + (bounder ? way * 120 : Rng.Range(-120, 120)), minX, maxX);
+                }
                 motionT += dt;
                 double k = Math.Min(1, motionT / Math.Max(0.35, clipLen));
-                motionLift = 4 * k * (1 - k) * 22;
+                motionLift = bounder ? Bound(k, Info.Id == "teddy" ? 24 : 15) : 4 * k * (1 - k) * 22;
                 Step(targetX, Info.RunSpeed * 0.55, dt);
                 if (k >= 1 || left <= 0) { targetX = double.NaN; Advance(); }
             }

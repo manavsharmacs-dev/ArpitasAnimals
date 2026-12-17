@@ -1,6 +1,123 @@
 {
  "about": "What the animals say. Edit any line, or add more; keep them under about 70 letters. 'chatty' is how often each one talks (0 to 1), 'friend' is who they like to visit. 'talks' are little conversations that happen when everyone in them is out. 'tricks' are the extra buttons: 'lines' says one, 'steps' says them in order ([text, seconds]), 'minutes' is a timer with 'start', 'end' and 'stop' lines. {christmas} becomes the days left. 'manny' is Manav: 'sweet' is what he tells Arpita, and 'sweet_reply' is what she says back.",
  "animals": {
+  "inky": {
+   "friend": "bubbles",
+   "chatty": 0.65,
+   "hello": [
+    "Oh! A new friend!",
+    "Psst. Want to see my cave?",
+    "Eight hugs for you!"
+   ],
+   "idle": [
+    "You saw nothing.",
+    "I wonder what that is...",
+    "Eight arms, endless ideas.",
+    "Ink first, questions later.",
+    "I have three hearts. All busy.",
+    "Is that a shell? Mine.",
+    "If I hold still, I'm a rock."
+   ],
+   "click": [
+    "Hehe!",
+    "Peekaboo!",
+    "Careful, I'm loaded.",
+    "Was that arm three or arm five?"
+   ],
+   "night": [
+    "Time to blend in.",
+    "The sea glows at night."
+   ],
+   "treat": [
+    "Nom! Thanks!",
+    "One for each arm?"
+   ],
+   "morning": [
+    "Morning! I rearranged the seabed."
+   ],
+   "snow": [
+    "Frozen water? On top of my water?"
+   ]
+  },
+  "boop": {
+   "friend": "arpita",
+   "chatty": 0.55,
+   "hello": [
+    "Boop!",
+    "Hi Arpita!",
+    "Baaa! You're here!"
+   ],
+   "idle": [
+    "Boing!",
+    "My wool is so fluffy.",
+    "Grass: 10 out of 10.",
+    "I'm mostly wool, really.",
+    "Is it haircut day?",
+    "Boing. Boing. Nap."
+   ],
+   "click": [
+    "Baaa!",
+    "Boop!",
+    "Squish the fluff!",
+    "Watch the hairdo!"
+   ],
+   "night": [
+    "Counting clouds...",
+    "One me. Two me. Zzz..."
+   ],
+   "treat": [
+    "Munch munch!",
+    "Better than grass!"
+   ],
+   "morning": [
+    "Good baaa-rning!"
+   ],
+   "snow": [
+    "Is that my wool falling?!"
+   ]
+  },
+  "teddy": {
+   "friend": "arpita",
+   "chatty": 0.45,
+   "hello": [
+    "Hello, friend.",
+    "Look at the fireflies!",
+    "*bows politely*"
+   ],
+   "idle": [
+    "A peaceful little island.",
+    "My antlers tickle.",
+    "Lovely clover today.",
+    "Hop on, if you like.",
+    "I could leap that river.",
+    "Shh. Listen to the grass."
+   ],
+   "click": [
+    "Oh, hello!",
+    "*gentle nuzzle*",
+    "Need a ride?",
+    "Mind the antlers."
+   ],
+   "night": [
+    "The fireflies are out.",
+    "They only land on kind heads."
+   ],
+   "treat": [
+    "Thank you!",
+    "You are very kind."
+   ],
+   "gallop": [
+    "Hold on tight!",
+    "Up we go!",
+    "Ready when you are."
+   ],
+   "morning": [
+    "Dew on the clover. Perfect."
+   ],
+   "snow": [
+    "Quiet, isn't it? My favorite kind of day."
+   ]
+  },
   "olly": {
    "ufo": [
     "I did NOT eat too many bananas. Right?",
@@ -58,7 +175,16 @@
     "Have you had water today? I'm standing in some.",
     "Proud of you. Quack.",
     "One thing at a time, Arpita.",
-    "You've got this. I've got bread.", "You're doing better than you think.", "Quack! Just a reminder that you're amazing.", "Drink some water and take a breath. You've got this.", "Someone is very proud of you today.", "You're doing so much better than you think.", "Hey you. Drink some water.", "I'm so proud of you. Always.", "Remember to take a little break today.", "You make everything brighter.\n— Manav"
+    "You've got this. I've got bread.",
+    "You're doing better than you think.",
+    "Quack! Just a reminder that you're amazing.",
+    "Drink some water and take a breath. You've got this.",
+    "Someone is very proud of you today.",
+    "You're doing so much better than you think.",
+    "Hey you. Drink some water.",
+    "I'm so proud of you. Always.",
+    "Remember to take a little break today.",
+    "You make everything brighter.\n— Manav"
    ],
    "click": [
     "Quack!",
@@ -684,6 +810,21 @@
    "ride": [
     "WOOOO! Faster, Manny!!",
     "Hahaha, best dolphin ever! ♥"
+   ],
+   "saddle": [
+    "GO TEDDY GO!!",
+    "WHEEEEE!! Higher!!",
+    "I'm riding a DEER!! Hahaha!",
+    "Best day EVER! ♥",
+    "Boing! Boing! BOING!"
+   ],
+   "love_teddy": [
+    "Look at those EYELASHES!!",
+    "My sweet forest PRINCE!!"
+   ],
+   "love_boop": [
+    "SO FLUFFY I COULD CRY!!",
+    "You're a CLOUD with a FACE!!"
    ]
   }
  },
@@ -781,6 +922,26 @@
    "tater: Nice evening.",
    "sheldon: Very... nice.",
    "tater: Mm."
+  ],
+  [
+   "teddy: Why do you bounce everywhere, Boop?",
+   "boop: Why DON'T you?",
+   "teddy: ...Fair point.",
+   "teddy: Boing."
+  ],
+  [
+   "inky: Bubbles. Don't look now. I'm a rock.",
+   "bubbles: You're purple!",
+   "inky: A purple rock."
+  ],
+  [
+   "arpita: Boop, haircut time!",
+   "boop: Just a little off the sides!",
+   "boop: And keep the fluff!"
+  ],
+  [
+   "arpita: Teddy, can I ride you again?",
+   "teddy: I was hoping you'd ask."
   ]
  ],
  "tricks": {
@@ -1026,6 +1187,95 @@
      "Nobody told me cows can't swim. So I swim. Your turn.",
      "Milk every moment. Hehe. Moo.",
      "The herd is proud of you."
+    ]
+   }
+  ],
+  "inky": [
+   {
+    "key": "riddle",
+    "title": "Tell me a riddle",
+    "hint": "He knows eight",
+    "lines": [
+     "I have eight arms and no elbows. Who am I? ...It's me.",
+     "What gets wetter the more it dries? A towel. Ha!",
+     "What has hands but can't hold yours? A clock. I checked.",
+     "What has a bed but never sleeps? A river. Rude of it.",
+     "The more you take, the more you leave behind. Footsteps!",
+     "What can you catch but never throw? A cold. I have tissues."
+    ]
+   }
+  ],
+  "boop": [
+   {
+    "key": "count",
+    "title": "Count sheep with me",
+    "hint": "For when you can't sleep",
+    "steps": [
+     [
+      "Okay. Lie down. I'll do the jumping.",
+      4
+     ],
+     [
+      "One sheep...",
+      4
+     ],
+     [
+      "Two sheep...",
+      4
+     ],
+     [
+      "Three sheep... breathe in...",
+      5
+     ],
+     [
+      "Four sheep... and out...",
+      5
+     ],
+     [
+      "Five... it's just me, going round again...",
+      5
+     ],
+     [
+      "Six... zzz... night night, Arpita.",
+      5
+     ]
+    ]
+   }
+  ],
+  "teddy": [
+   {
+    "key": "walk",
+    "title": "A walk in the woods",
+    "hint": "One quiet minute",
+    "steps": [
+     [
+      "Walk with me a minute. Slowly.",
+      5
+     ],
+     [
+      "Feel your feet on the ground. One, then the other.",
+      8
+     ],
+     [
+      "Breathe in. Pine, and a little rain.",
+      8
+     ],
+     [
+      "Breathe out. Let your shoulders drop.",
+      8
+     ],
+     [
+      "What's the quietest sound you can hear?",
+      9
+     ],
+     [
+      "Nothing to fix right now. Just this.",
+      9
+     ],
+     [
+      "There. I'll walk you home.",
+      5
+     ]
     ]
    }
   ]

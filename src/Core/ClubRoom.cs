@@ -24,6 +24,10 @@ namespace ArpitaCore
 
         public static double CenterX(double width) => Math.Max(W * Scale / 2 + 16, width * 0.37);
 
+        /// <summary>Inky's cave: past the end of the club, or as near to it as the screen allows. And how far up it stands.</summary>
+        public static double CaveX(double width) => Math.Min(width - 100, CenterX(width) + W * Scale / 2 + 110);
+        public const double CaveUp = Shore.Seabed - 26;
+
         /// <summary>Is this pixel of the picture inside the room?</summary>
         public static bool Open(double x, double y)
         {

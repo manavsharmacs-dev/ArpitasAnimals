@@ -102,6 +102,34 @@ enum WorldTest {
             if w.party != nil || w.actors.contains(where: { $0.task != nil }) { note("the party went on underwater") }
             w.toggleDive(); play(w, 20)
         }
+        // Arpita rides Teddy, and hops off again; Boop gets her trim; Inky visits his cave.
+        do {
+            Season.pretendSnow = false; Season.pretendNow = nil; Season.pretendNow = at(600)
+            let cutBefore = UserDefaults.standard.double(forKey: "boopCutAt"); defer { UserDefaults.standard.set(cutBefore, forKey: "boopCutAt") }
+            let w = OceanWorldModel(); w.layout(size: screen, dock: 0); w.sync(ids: ["arpita", "teddy", "boop", "inky", "bubbles"], size: { _ in 1 }); play(w, 6)
+            func a(_ id: String) -> OceanActor { w.actors.first { $0.pet.info.id == id }! }
+            if !a("arpita").pet.sprites.has("saddle") { note("no picture of her riding") }
+            func away() -> Double { Double(abs(a("arpita").pet.x - a("teddy").pet.x)) }
+            for _ in 0..<60 where w.love?.kind != .deer { w.startLove(.deer); play(w, 1) }
+            if w.love?.kind != .deer { note("she never got on the deer") }
+            var high: CGFloat = 0, lo = CGFloat.infinity, hi: CGFloat = 0, shots = 0
+            for _ in 0..<1200 where w.love?.kind == .deer {
+                play(w, 1.0 / 30)
+                guard let l = w.love, l.kind == .deer, l.stage == 2, l.part == 2 else { continue }
+                high = max(high, l.them.pet.y); lo = min(lo, l.them.pet.x); hi = max(hi, l.them.pet.x); shots += 1
+                if away() > 4 || l.me.lane >= l.them.lane { note("she slid off the deer") }
+                if let folder = folder, [30, 45, 52, 59].contains(shots) { save(w, "\(folder)/deer-\(shots).png") }
+            }
+            if high < 40 || hi - lo < 250 { note("the deer ride was dull (\(high) up, \(hi - lo) along)") }
+            if a("arpita").pet.y != 0 || a("teddy").pet.y != 0 { note("left in the air after the ride") }
+            play(w, 2); w.act("boop", "trim"); play(w, 4); if let folder = folder { save(w, "\(folder)/deer-trim.png") }
+            play(w, 22); if w.animalPlay.wool != "wool_1" { note("Boop didn't get her trim (\(w.animalPlay.wool))") }
+            if let folder = folder { save(w, "\(folder)/deer-shorn.png") }
+            if !w.underwater { w.toggleDive() }; play(w, 6); w.act("inky", "cave"); play(w, 8)
+            if abs(a("inky").pet.x - ClubRoom.caveX(screen.width)) > 8 { note("Inky didn't get to his cave") }
+            if let folder = folder { save(w, "\(folder)/deer-cave.png") }
+            play(w, 8); w.act("inky", "latch"); play(w, 5); if let folder = folder { save(w, "\(folder)/deer-latch.png") }
+        }
         // Club Arpita: everyone who can goes in and dances, in their own spot, and comes out again.
         Season.pretendSnow = false; Season.pretendNow = nil
         for (n, cast) in [["arpita", "bubbles", "clover", "pebble", "gilly"], ["sprout", "pudding", "arpita", "clover", "quacky"]].enumerated() {
@@ -166,6 +194,8 @@ enum WorldTest {
         c.setFillColor(CGColor(srgbRed: 0.55, green: 0.5, blue: 0.68, alpha: 1)); c.fill(CGRect(origin: .zero, size: s))
         c.setFillColor(CGColor(srgbRed: 0.95, green: 0.95, blue: 0.96, alpha: 1)); c.fill(CGRect(x: 380, y: 330, width: 700, height: 500))
         c.interpolationQuality = .none
+        // The screen goes by zPosition; a picture goes by the order things were added.
+        for l in [w.landPets, w.swimLayer] { l.sublayers = l.sublayers?.enumerated().sorted { ($0.element.zPosition, $0.offset) < ($1.element.zPosition, $1.offset) }.map(\.element) }
         w.root.render(in: c)
         if let img = c.makeImage(), let d = NSBitmapImageRep(cgImage: img).representation(using: .png, properties: [:]) { try? d.write(to: URL(fileURLWithPath: path)) }
     }

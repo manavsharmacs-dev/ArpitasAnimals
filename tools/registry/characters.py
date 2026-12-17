@@ -453,6 +453,9 @@ EXTENSIONS = {
 }
 
 
+from new_animals import add_animals
+add_animals(CHARACTERS, EXTENSIONS, character, animation)
+
 def build():
     out = {}
     for key, spec in CHARACTERS.items():

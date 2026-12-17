@@ -318,6 +318,7 @@ extension OceanWorldModel {
     }
 
     func act(_ id: String, _ key: String) {
+        if animalCommand(id, key) { return }
         guard let a = actors.first(where: { $0.pet.info.id == id }) else { return }
         if a.task?.inParade == true { return }          // not in the middle of the party
         if a.task != nil, key != "found", !key.hasPrefix("trick:") { endTask(a) }

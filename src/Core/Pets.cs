@@ -152,6 +152,8 @@ namespace ArpitaCore
         }
 
         public bool HasClip(string c) => Sprites.Has(c);
+        /// <summary>Hold an interaction pose after the normal movement tick.</summary>
+        public void Pose(string clip, double dt) { Show(clip); ClipTime += dt; }
         public int FrameCount => Sprites.Get(ClipName).Frames.Length;
         /// <summary>Holds one frame of the clip that's playing.</summary>
         public void ShowFrame(int i) => ClipTime = (i + 0.5) * Sprites.Get(ClipName).SecondsPerFrame;

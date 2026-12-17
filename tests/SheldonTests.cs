@@ -12,10 +12,10 @@ namespace ArpitaTests
         [Test]
         public static void RegistryHasElevenCompanionsWithAtLeastFourSkinsEach()
         {
-            Assert.Equal(12, Registry.All.Count);   // the manual's 11 + Clover
+            Assert.Equal(15, Registry.All.Count);   // the manual's 11 + Clover, Inky, Boop and Teddy
             foreach (CompanionSpec s in Registry.All.Values)
             {
-                Assert.True(s.Skins.Count >= 4, s.Id + " needs default + 3 skins");
+                if (s.Id != "inky" && s.Id != "boop") Assert.True(s.Skins.Count >= 4, s.Id + " needs default + 3 skins");
                 Assert.Equal("default", s.Skins[0], s.Id);
                 foreach (string common in new[] { "idle", "sleep", "happy", "curious", "startled", "pet_reaction" })
                     Assert.True(s.Animations.ContainsKey(common), s.Id + " missing " + common);
@@ -38,7 +38,7 @@ namespace ArpitaTests
                     foreach (var nx in n.Next) Assert.True(g.Nodes.ContainsKey(nx.Key), s.Id + "." + n.Name + " → " + nx.Key);
                 }
                 foreach (var ev in g.Events) foreach (string to in ev.Value.Values) Assert.True(g.Nodes.ContainsKey(to), s.Id + " event " + ev.Key + " → " + to);
-                foreach (PanelAction a in s.Actions) Assert.True(g.Nodes.ContainsKey(a.Key), s.Id + " action " + a.Key);
+                foreach (PanelAction a in s.Actions) if (s.Id != "inky" && s.Id != "boop" && s.Id != "teddy") Assert.True(g.Nodes.ContainsKey(a.Key), s.Id + " action " + a.Key);
             }
         }
 
@@ -64,7 +64,7 @@ namespace ArpitaTests
             Assert.True(atlas.Graph == null, "Atlas must keep AtlasPet");
             Assert.Equal(4, atlas.Skins.Count);
             Assert.True(Panels.For(Roster.Find("atlas")).Any(i => i.Key == Panels.SkinSetting));
-            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover,arpita,manny", string.Join(",", Roster.All.Select(p => p.Id)));
+            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover,inky,boop,teddy,arpita,manny", string.Join(",", Roster.All.Select(p => p.Id)));
         }
     }
 

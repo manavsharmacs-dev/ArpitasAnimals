@@ -97,12 +97,28 @@ namespace ArpitaApp
             try { DrawPortrait(g, id, box, time, maxScale); } finally { SkinOf = now; }
         }
 
+        // These variants have their own drawings, including the heart antlers and wool stages.
+        public SpriteSet Variant(string id, string variant)
+        {
+            if (string.IsNullOrEmpty(variant) || variant == "default") return Get(id);
+            string skin = id == "boop" ? SkinOf(id) ?? "default" : "default";       // shorn or not, her wool keeps its colour; Inky hides in the colours of what's behind him
+            string key = id + "|art|" + variant + "|" + skin;
+            if (!skinned.TryGetValue(key, out SpriteSet set))
+            {
+                set = LoadDog(id, null, variant + "-");
+                if (skin != "default" && palettes.TryGetValue(id, out var all) && all.TryGetValue(skin, out var map)) set = set.Recolored(map);
+                skinned[key] = set;
+            }
+            return set;
+        }
+
         public SpriteSet Get(string id)
         {
             if (!sets.TryGetValue(id, out SpriteSet s)) return sets["olly"];
             if (!palettes.TryGetValue(id, out var skins)) return s;
             string skin = SkinOf(id) ?? "default";
             if (!skins.ContainsKey(skin)) skin = "default";
+            if (id == "teddy" && skin != "default") return Variant(id, skin);
             string key = id + "|" + skin;
             if (!skinned.TryGetValue(key, out SpriteSet set))
             {
@@ -134,6 +150,7 @@ namespace ArpitaApp
                 GroundRow = (int)(Json.Num(Json.Get(meta, "groundY")) ?? ch - 2),
                 AnchorX = Json.Num(Json.Get(meta, "anchorX")) ?? cw / 2.0,
             };
+            if (Json.Get(meta, "crowns") is System.Collections.IEnumerable crowns) foreach (object c in crowns) Hats.Crowns.Add(HexColor(Json.Str(c)));
             var anims = Json.Obj(Json.Get(meta, "anims"));
             foreach (string clip in anims.Keys)
             {

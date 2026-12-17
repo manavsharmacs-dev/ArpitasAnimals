@@ -312,3 +312,11 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 
 ## 2026-12-16 (Claude, Quacky's first lines)
 - The lines that shipped in the first Quacky app are in `personality.json`. The ones Manny wrote himself (from his secret gist) are private: they're in the locked `cottage.bin` (`CottagePack.Lines`, `Personality.SetOwn`), edited in Cottage Maker, and kept in `~/Documents/Arpita Cottage/quacky.txt`. Never copy them into the repo. Once the cottage is unlocked he says them for most idle remarks and for "Say something nice", every one before any repeats.
+
+## 2026-12-16 (Claude, Inky, Boop and Teddy: new drawings, and Arpita rides Teddy)
+- Started from the other session's uncommitted work (behaviour in `src/Core/AnimalPlay.cs` / `mac/Sources/AnimalPlay.swift`) and redrew all three at the right size next to Arpita, with real movement. Everything comes from `tools/new_animals.py` (animals, looks, Boop's and Teddy's beds, Inky's cave, the firefly); it replaces `tools/new_animals_art/`. Then `tools/skins.py` and `tools/registry/characters.py`.
+- Arpita rides Teddy: "Ride Teddy" on her, "Give Arpita a ride" on him, and now and then by herself. He bows, she gets on, they bound about for 20 seconds (every fourth leap is a big one), she hops off. Windows: `DeerRide` and `Carrying` in `src/Core/Arpita.cs`; Mac: `rideDeer` in `ArpitaLife.swift`. Her picture is the `saddle` clip (`sit()` in `tools/arpita_art.py`), in all seven outfits.
+- Looks: Teddy has five (spotted, Rudolph, heart, white tail, snowy). Boop and Inky have their own plus four colours each; Boop keeps her colour while her wool grows back.
+- Fixed: Inky's cave was never drawn in the Windows app and sat behind the club; fireflies and ink showed up underwater; Inky sank while hiding; a Windows trim was refused while Arpita was busy cuddling; hats went on Boop's back and Teddy's antlers (a picture can now say where its hat goes: "crowns" in its json).
+- Added for the three: homes, favourite treats, chat, a trick each, morning and snow lines, four conversations.
+- Checks: 121 tests, the real exe under Wine (ride, trim, regrowth, ink, cave, latch, hiding, looks, Christmas hats, picker); Mac `--selftest` and `--worldtest`. Not tried on a real Windows PC.

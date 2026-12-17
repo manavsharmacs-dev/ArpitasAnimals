@@ -111,7 +111,7 @@ namespace ArpitaCore
                 foreach (Personality.Trick t in tricks) items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = Personality.TrickPrefix + t.Key, Label = t.Title, Hint = t.Hint, NeedsOut = true });
             List<string> looks = Looks.Of(pet.Id);
             if (looks.Count > 1)
-                items.Add(new PanelItem { Kind = PanelItemKind.Choice, Key = SkinSetting, Label = "Look", Options = looks.Select(Registry.SkinLabel).ToArray(), Default = Registry.SkinLabel("default") });
+                items.Add(new PanelItem { Kind = PanelItemKind.Choice, Key = SkinSetting, Label = "Look", Options = looks.Select(s => pet.Id == "teddy" && s == "default" ? "Spotted" : Registry.SkinLabel(s)).ToArray(), Default = pet.Id == "teddy" ? "Spotted" : Registry.SkinLabel("default") });
             // The dogs have a whole page of sliders, and Atlas has his facts.
             if (!dog && pet.Id != "atlas")
                 items.Add(new PanelItem { Kind = PanelItemKind.Choice, Key = Personality.ChattySetting, Label = "Talks", Options = Personality.ChattyOptions, Default = "Sometimes" });
@@ -127,6 +127,7 @@ namespace ArpitaCore
             var d = state.SettingsFor(id);
             string label = d.TryGetValue(SkinSetting, out object v) ? v as string : null;
             string skin = Registry.SkinId(label ?? "default");
+            if (id == "teddy" && skin == "spotted") return "default";
             return Looks.Of(id).Contains(skin) ? skin : "default";
         }
 

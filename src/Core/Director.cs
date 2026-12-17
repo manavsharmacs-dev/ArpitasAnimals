@@ -50,7 +50,7 @@ namespace ArpitaCore
         /// and for Atlas only when he's down on the taskbar).</summary>
         public static bool Free(DesktopPet p, PetContext ctx, int priority = 1)
         {
-            if (p.Done) return false;
+            if (p.Done || ctx.World.Animals.Busy(p)) return false;
             PetActivity own = p.Errand == null ? p.Activity : PetActivity.Idle;
             if (own == PetActivity.Leaving || own == PetActivity.Arriving || p.Busy) return false;
             if (p.Errand != null && p.Errand.Priority >= priority) return false;

@@ -1,0 +1,49 @@
+{
+ "cellW": 68,
+ "cellH": 52,
+ "groundY": 47,
+ "anchorX": 30,
+ "anims": {
+  "idle": {
+   "frames": 8,
+   "seconds": 0.3,
+   "loop": true
+  },
+  "walk": {
+   "frames": 8,
+   "seconds": 0.11,
+   "loop": true
+  },
+  "hop": {
+   "frames": 6,
+   "seconds": 0.1,
+   "loop": true
+  },
+  "graze": {
+   "frames": 6,
+   "seconds": 0.28,
+   "loop": true
+  },
+  "trim": {
+   "frames": 6,
+   "seconds": 0.16,
+   "loop": true
+  },
+  "happy": {
+   "frames": 6,
+   "seconds": 0.11,
+   "loop": true
+  },
+  "sleep": {
+   "frames": 6,
+   "seconds": 0.45,
+   "loop": true
+  }
+ },
+ "palettes": {
+  "default": {}
+ },
+ "crowns": [
+  "4A3C39"
+ ]
+}

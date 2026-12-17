@@ -33,6 +33,7 @@ namespace ArpitaCore
             new[] { "carry", "Pick someone up", "The little ones" }, new[] { "dance", "Dance party", "Everybody move" },
             new[] { "treat", "Give a treat", "Snack time" }, new[] { "race", "Catch me if you can", "Run, baby, run" },
             new[] { "fetch", "Play fetch", "For the dogs" }, new[] { "ride", "Ride Manny", "Fastest dolphin around" },
+            new[] { "deer", "Ride Teddy", "Over the meadow, hop hop hop" },
             new[] { "home", "Go inside", "Cozy time in her cottage" },
         };
 
@@ -44,6 +45,7 @@ namespace ArpitaCore
             if (her == null || them == null || them == her || them.Done || them.Info.IsPerson) return false;      // what she does with Manav is in Manav.cs
             string id = them.Info.Id;
             if (what == "ride") return id == "bubbles" && them.Errand == null && !(ctx.Shore != null && ctx.Shore.Flood > 0);
+            if (what == "deer" && id != "teddy") return false;
             if (them.Swims || Shore.InWater(them) || them is AtlasPet && what != "pet" && what != "squish" || !Director.Free(them, ctx, 4)) return false;
             switch (what)
             {
@@ -67,7 +69,7 @@ namespace ArpitaCore
         /// <summary>Starts something with whoever she likes best that's around (the dogs first). False if nobody is.</summary>
         public static bool Start(string what, DesktopPet her, PetContext ctx, IList<DesktopPet> pets, DesktopPet them = null)
         {
-            if (her == null || Shore.InWater(her) || her.Errand is Adore a && a.Together && them == null) return false;
+            if (her == null || Shore.InWater(her) || (her.Errand is Adore a && a.Together || her.Errand is DeerRide) && them == null) return false;
             if (what == "home")
             {
                 if (her.Errand is Visit v && v.Indoors) { her.EndErrand(); return true; }      // and out again
@@ -83,6 +85,12 @@ namespace ArpitaCore
             {
                 ctx.World.Voice.Speak(her, "ride");
                 return her.Give(new Ride(them, 16, new[] { "ride" }, false, () => them.Errand == null));
+            }
+            if (what == "deer")
+            {
+                them.EndErrand();
+                var ride = new DeerRide(them);
+                return her.Give(ride) && them.Give(new Carrying(ride, her));
             }
             return her.Give(new Adore(what, them));
         }
@@ -105,7 +113,7 @@ namespace ArpitaCore
             rest = 5;
             DesktopPet them = Favorite(pets.Where(p => Can("pet", her, p, ctx)).ToList());
             if (them == null) { if (Rng.Chance(0.1)) Start("ride", her, ctx, pets); return; }
-            var want = new[] { "squish", "squish", "squish", "pet", "pet", "carry", "carry", "dance", "treat", "race", "fetch", "fetch" }.Where(w => Can(w, her, them, ctx)).ToArray();
+            var want = new[] { "squish", "squish", "squish", "pet", "pet", "carry", "carry", "dance", "treat", "race", "fetch", "fetch", "deer", "deer", "deer" }.Where(w => Can(w, her, them, ctx)).ToArray();
             if (Start(want[Rng.Source.Next(want.Length)], her, ctx, pets, them)) rest = Rng.Range(16, 32);
         }
     }
@@ -190,6 +198,129 @@ namespace ArpitaCore
             Them.EndErrand();
             with = new Adored(this, p);
             if (!Them.Give(with)) t = 99;
+        }
+    }
+
+    /// <summary>Arpita on Teddy: over she goes, he bows so she can get on, and then they bound across the meadow. He does the steering (Carrying).</summary>
+    public sealed class DeerRide : Errand
+    {
+        public enum Part { Coming, Bowing, GettingOn, Riding, GettingOff }
+        public const double Seconds = 20;
+        // Where she sits, in points from the spot he stands on ("saddle" in teddy.json), and how far her seat is above her feet.
+        private const double SeatX = -1.5, SeatY = 51, Hips = 33.5;
+        public readonly DesktopPet Deer;
+        public Part Now { get; private set; }
+        public bool WantsOff;
+        private double t;
+        private Vec from;
+        public DeerRide(DesktopPet deer) { Deer = deer; Kind = "deer"; Priority = 4; }
+        public override PetActivity Activity => Now == Part.Coming ? PetActivity.Walking : PetActivity.Coming;
+        private void Go(Part p) { Now = p; t = 0; }
+
+        private Vec Seat() { double dip = (Deer.Errand as Carrying)?.Dip ?? 0; return new Vec(Deer.Pos.X + (Deer.FacingRight ? 1 : -1) * SeatX, Deer.Pos.Y + SeatY - Hips - dip); }
+
+        /// <summary>Right on his back. He calls this too as he moves, so the two never come apart.</summary>
+        internal void Sit(DesktopPet p)
+        {
+            if (p.HasLane) p.Lane = p.LaneTarget = Math.Max(0, Deer.Lane - 1);
+            p.Show("saddle"); p.FacingRight = Deer.FacingRight; p.Pos = Seat();
+        }
+
+        public override bool Step(DesktopPet p, double dt, PetContext ctx)
+        {
+            T += dt; t += dt;
+            bool gone = Deer.Done || Deer.Activity == PetActivity.Leaving || Shore.InWater(Deer) || ctx.Shore != null && ctx.Shore.Flood > 0.02 || !(Deer.Errand is Carrying c && c.Ride == this);
+            if (gone && Now != Part.GettingOff)
+            {
+                if (Now < Part.GettingOn) return false;
+                from = p.Pos; Go(Part.GettingOff);
+            }
+            switch (Now)
+            {
+                case Part.Coming:
+                    if (t > 16) return false;
+                    bool right = Deer.Pos.X > p.Pos.X;
+                    if (p.HasLane) { p.LaneTarget = Math.Max(0, Deer.Lane - 1); p.Lane += MathUtil.Clamp(p.LaneTarget - p.Lane, -80 * dt, 80 * dt); }
+                    p.Show("run");
+                    bool there = p.MoveTo(Deer.Pos.X + (right ? -1 : 1) * 40, 130, dt, ctx, 4);
+                    Stand(p, ctx);
+                    if (there) { p.FacingRight = right; Go(Part.Bowing); }
+                    return true;
+                case Part.Bowing:
+                    p.Show("laugh"); Stand(p, ctx); p.FacingRight = Deer.Pos.X > p.Pos.X;
+                    if (t > 0.9) { from = p.Pos; Go(Part.GettingOn); }
+                    return true;
+                case Part.GettingOn:
+                    double k = Math.Min(1, t / 0.55); Vec seat = Seat();
+                    if (p.HasLane) p.Lane = p.LaneTarget = Math.Max(0, Deer.Lane - 1);
+                    p.Show(k < 0.45 ? "laugh" : "saddle"); p.FacingRight = k < 0.45 ? Deer.Pos.X > from.X : Deer.FacingRight;
+                    p.Pos = new Vec(from.X + (seat.X - from.X) * k, from.Y + (seat.Y - from.Y) * k + Arc(k, 26));
+                    if (k >= 1) { Go(Part.Riding); ctx.World.Voice.Speak(p, "saddle"); ctx.World.Hearts(p.Pos.X, p.Pos.Y + 80, 5); }
+                    return true;
+                case Part.Riding:
+                    Sit(p);
+                    if (t > Seconds * 0.55 && t - dt <= Seconds * 0.55) ctx.World.Voice.Speak(p, "saddle");
+                    if (t > Seconds) WantsOff = true;                       // he stops when his hooves are on the ground
+                    if (WantsOff && Deer.Errand is Carrying his && his.Landed) { from = p.Pos; Go(Part.GettingOff); }
+                    return true;
+                default:
+                    double q = Math.Min(1, t / 0.5), ground = p.RestY(ctx), side = from.X + (p.FacingRight ? -1 : 1) * 44;
+                    p.Show(q < 0.5 ? "saddle" : "laugh");
+                    p.Pos = new Vec(MathUtil.Clamp(from.X + (side - from.X) * q, ctx.Screen.MinX + 30, ctx.Screen.MaxX - 30), from.Y + (ground - from.Y) * q + Arc(q, 20));
+                    if (q >= 1) ctx.World.Hearts(Deer.Pos.X, Deer.Pos.Y + 60, 3);
+                    return q < 1;
+            }
+        }
+    }
+
+    /// <summary>Teddy's side: waits, bows, and then leaps about with her on his back. Every few leaps there's a big one.</summary>
+    public sealed class Carrying : Errand
+    {
+        public readonly DeerRide Ride;
+        private readonly DesktopPet her;
+        private double air, rest, goal = double.NaN;
+        private int leaps;
+        public bool Landed { get; private set; } = true;
+        /// <summary>How far his back goes down when he crouches.</summary>
+        public double Dip { get; private set; }
+        public Carrying(DeerRide ride, DesktopPet her) { Ride = ride; this.her = her; Kind = "carrying"; Priority = 4; }
+        public override PetActivity Activity => PetActivity.Sitting;
+
+        public override bool Step(DesktopPet p, double dt, PetContext ctx)
+        {
+            T += dt;
+            if (her.Errand != Ride || her.Done || Shore.InWater(p)) return false;
+            Dip = 0;
+            switch (Ride.Now)
+            {
+                case DeerRide.Part.Coming: p.FacingRight = her.Pos.X > p.Pos.X; p.Show("idle"); Stand(p, ctx); return true;
+                case DeerRide.Part.Bowing: p.Show("greet"); Stand(p, ctx); return true;
+                case DeerRide.Part.GettingOn: p.Show("idle"); Stand(p, ctx); rest = 0.4; return true;
+                case DeerRide.Part.GettingOff: p.Show("happy"); Stand(p, ctx); return true;
+            }
+            if (p.HasLane && p.Lane < 1.5) p.Lane = p.LaneTarget = 1.5;       // room for her in front
+            if (rest > 0)
+            {
+                rest -= dt; Landed = true; air = 0; p.Show("happy"); Stand(p, ctx); Ride.Sit(her); return true;
+            }
+            double lo = ctx.Screen.MinX + 90, hi = ctx.Screen.MaxX - 90;
+            if (double.IsNaN(goal) || Math.Abs(goal - p.Pos.X) < 8) goal = p.Pos.X < (lo + hi) / 2 ? Rng.Range(Math.Max(lo, (lo + hi) / 2), hi) : Rng.Range(lo, Math.Min(hi, (lo + hi) / 2));
+            bool big = leaps % 4 == 3; double len = 0.6, k = air / len;
+            Landed = false; p.Show("hop"); p.FacingRight = goal > p.Pos.X;
+            if (k > 0.12 && k < 0.86) p.Pos = new Vec(p.Pos.X + MathUtil.Clamp(goal - p.Pos.X, -(big ? 190 : 150) * dt, (big ? 190 : 150) * dt), p.Pos.Y);
+            Stand(p, ctx, GraphPet.Bound(k, big ? 46 : 24));
+            Dip = k < 1 / 6.0 ? 4.5 : k > 5 / 6.0 ? 3 : 0;
+            air += dt;
+            if (air >= len)
+            {
+                air -= len; leaps++; Landed = true;
+                for (int i = 0; i < (big ? 4 : 2); i++)
+                    ctx.World.Puff(ctx.World.IsNight ? "firefly" : big ? "heart" : "dust", p.Pos.X + Rng.Range(-30, 30), p.Pos.Y + Rng.Range(0, 6), Rng.Range(-26, 26), Rng.Range(14, 34), 0.9);
+                if (Ride.WantsOff) { rest = 9; Dip = 0; Stand(p, ctx); }
+                else if (leaps % 9 == 0) rest = 0.9;
+            }
+            Ride.Sit(her);
+            return true;
         }
     }
 

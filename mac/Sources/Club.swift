@@ -11,6 +11,10 @@ enum ClubRoom {
     static let spots: [CGPoint] = [CGPoint(x: 0, y: 0), CGPoint(x: -112, y: 0), CGPoint(x: 112, y: 0), CGPoint(x: -64, y: 66), CGPoint(x: 66, y: 72)]
     static func x(_ width: CGFloat) -> CGFloat { max(CGFloat(w) * scale / 2 + 16, width * 0.37) }
 
+    /// Inky's cave: past the end of the club, or as near to it as the screen allows. And how far up it stands.
+    static func caveX(_ width: CGFloat) -> CGFloat { min(width - 100, x(width) + CGFloat(w) * scale / 2 + 110) }
+    static let caveUp = Scenery.seabed - 26
+
     /// Is this pixel of the picture inside the room?
     static func open(_ x: Double, _ y: Double) -> Bool {
         if x < Double(left) || x > Double(right) || y > Double(floor) { return false }

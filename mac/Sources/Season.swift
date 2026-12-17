@@ -66,7 +66,7 @@ enum Season {
 enum TreatBook {
     static let foods = ["bone", "fish", "banana", "strawberry", "lettuce", "cookie"]
     static let favorite = ["zorro": "bone", "bruno": "bone", "mochi": "fish", "pudding": "fish", "pebble": "fish", "bubbles": "fish", "olly": "banana", "quacky": "strawberry", "bandit": "strawberry",
-                           "sheldon": "lettuce", "tater": "lettuce", "clover": "lettuce", "atlas": "cookie", "sprout": "cookie", "noodle": "cookie", "gilly": "cookie", "arpita": "cookie"]
+                           "sheldon": "lettuce", "tater": "lettuce", "clover": "lettuce", "atlas": "cookie", "sprout": "cookie", "noodle": "cookie", "gilly": "cookie", "arpita": "cookie", "inky": "fish", "boop": "lettuce", "teddy": "strawberry"]
     static func loves(_ id: String, _ food: String) -> Bool { favorite[id] == food }
 }
 
@@ -344,6 +344,14 @@ struct Pixels {
         px = data
     }
     func solid(_ x: Int, _ y: Int) -> Bool { px[(y * w + x) * 4 + 3] > 200 }
+    /// Where this picture says the top of the head is, if it does.
+    func crown() -> Int? {
+        for i in 0..<(w * h) where px[i * 4 + 3] == 255 {
+            let r = UInt32(px[i * 4]), g = UInt32(px[i * 4 + 1]), b = UInt32(px[i * 4 + 2])
+            if Art.crowns.contains(r * 65536 + g * 256 + b) { return i }
+        }
+        return nil
+    }
 }
 
 enum HatArt {
@@ -354,7 +362,9 @@ enum HatArt {
         let key = ObjectIdentifier(img)
         if let s = spots[key] { return s.1 }
         var found: (x: Double, y: Double)?
-        if let p = Pixels(img) {
+        if let p = Pixels(img), let c = p.crown() {
+            found = (Double(c % p.w), Double(c / p.w))        // this picture says where
+        } else if let p = Pixels(img) {
             var seen = [Bool](repeating: false, count: p.w * p.h), best: [Int] = []
             for i in 0..<(p.w * p.h) where !seen[i] && p.solid(i % p.w, i / p.w) {
                 var group = [i], k = 0; seen[i] = true

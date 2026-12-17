@@ -234,11 +234,12 @@ namespace ArpitaTests
             sim.Run(0.3);
             Assert.True(!fish.Landed, "still falling");
             bool hearts = false;
-            sim.Run(12, () => { if (sim.World.Effects.Any(e => e.Kind == "heart")) hearts = true; });
+            double there = double.NaN;         // where she is as she eats it (she may wander off afterwards)
+            sim.Run(12, () => { if (sim.World.Effects.Any(e => e.Kind == "heart")) hearts = true; if (fish.Eaten && double.IsNaN(there)) there = sim["mochi"].Pos.X; });
             Assert.True(fish.Eaten, "eaten");
             Assert.Equal(0, sim.World.Treats.Count, "gone");
             Assert.True(hearts, "hearts for a favourite treat");
-            Assert.Near(fish.X, sim["mochi"].Pos.X, sim["mochi"].WidthPt, "Twix came for her fish, even though Olly was closer");
+            Assert.Near(fish.X, there, sim["mochi"].WidthPt, "Twix came for her fish, even though Olly was closer");
         }
 
         [Test]

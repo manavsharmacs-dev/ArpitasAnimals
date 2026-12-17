@@ -7,7 +7,7 @@ import AppKit
 /// Something she's doing with one of them.
 final class Love {
     enum Kind: String, CaseIterable {
-        case squish, pet, carry, dance, treat, race, fetch, ride
+        case squish, pet, carry, dance, treat, race, fetch, ride, deer
         var title: String {
             switch self {
             case .squish: return "Cuteness attack!"
@@ -18,24 +18,28 @@ final class Love {
             case .race: return "Catch me if you can"
             case .fetch: return "Play fetch"
             case .ride: return "Ride Manny"
+            case .deer: return "Ride Teddy"
             }
         }
-        var seconds: Double { [.squish: 5.5, .pet: 4.5, .carry: 10, .dance: 7, .treat: 4, .race: 8, .fetch: 3, .ride: 11][self]! }
+        var seconds: Double { [.squish: 5.5, .pet: 4.5, .carry: 10, .dance: 7, .treat: 4, .race: 8, .fetch: 3, .ride: 11, .deer: 40][self]! }
     }
     let kind: Kind, me: OceanActor, them: OceanActor
     /// 0: overcome by cuteness, 1: on her way over, 2: together.
     var stage: Int, t = 0.0, goal: CGFloat = 0, laps = 0
+    /// On Teddy. 0: he bows, 1: she gets on, 2: off they go, 3: she gets off.
+    var part = 0, partT = 0.0, from = CGPoint.zero, air = 0.0, rest = 0.0, leaps = 0, dip: CGFloat = 0
     init(_ kind: Kind, _ me: OceanActor, _ them: OceanActor) { self.kind = kind; self.me = me; self.them = them; stage = kind == .squish ? 0 : 1 }
 }
 
 extension OceanWorldModel {
     private static let small: Set<String> = ["zorro", "mochi", "quacky", "sprout", "pebble", "sheldon", "noodle", "bandit", "atlas"]
     private var arpita: OceanActor? { actors.first { $0.pet.info.id == "arpita" } }
-    func inSocial(_ a: OceanActor) -> Bool { inCouple(a) || (love.map { $0.me === a || $0.them === a } ?? false) }
+    func inSocial(_ a: OceanActor) -> Bool { animalBusy(a) || inCouple(a) || (love.map { $0.me === a || $0.them === a } ?? false) }
 
     func canLove(_ k: Love.Kind, _ f: OceanActor) -> Bool {
-        guard let p = arpita, p !== f, f.pet.info.id != "manny", !inCouple(p) else { return false }
+        guard let p = arpita, p !== f, f.pet.info.id != "manny", !inCouple(p), !animalBusy(p), !animalBusy(f) else { return false }
         let id = f.pet.info.id
+        if k == .deer && id != "teddy" { return false }
         if k == .ride { return id == "bubbles" && p.place == .water && f.place == .water }
         guard p.task == nil, f.task == nil, party == nil, !Season.snowing || p.visit == nil,
               p.place == .land, f.place == .land, flood < 0.05, f.visit == nil, !p.headingIn, !f.headingIn, f.pet.activityNow != .leaving, f.pet.activityNow != .arriving else { return false }
@@ -53,7 +57,7 @@ extension OceanWorldModel {
         guard let p = arpita else { return false }
         if k != .ride, p.place != .land, flood == 0, !underwater { loveWish = k; p.untilHome = 0; p.waterSeconds = 99; p.timer = 0; p.floating = false; p.pet.say("Coming!!", 1.5); return true }
         let can = actors.filter { (id == nil || $0.pet.info.id == id) && canLove(k, $0) }
-        guard let f = pick(can) else { if id == nil { p.pet.say(k == .ride ? "Manny! Come get me! (We both have to be in the water.)" : "Where is everybody?!", 2.5) }; return false }
+        guard let f = pick(can) else { if id == nil { p.pet.say(k == .ride ? "Manny! Come get me! (We both have to be in the water.)" : k == .deer ? "Where's my Teddy?!" : "Where is everybody?!", 2.5) }; return false }
         endLove(); endVisit(p); endVisit(f)
         love = Love(k, p, f)
         if k == .squish { line("love_" + f.pet.info.id, or: "love") }
@@ -92,12 +96,12 @@ extension OceanWorldModel {
         if let w = loveWish, p.place == .land, p.pet.activityNow != .arriving { loveWish = nil; startLove(w) }
         guard let l = love else {
             loveRest -= dt
-            guard loveRest <= 0, !inCouple(p), p.visit == nil, p.task == nil, party == nil, !(p.place == .land && [.sleeping, .arriving].contains(p.pet.activityNow)) else { return }
+            guard loveRest <= 0, !inCouple(p), !animalBusy(p), p.visit == nil, p.task == nil, party == nil, !(p.place == .land && [.sleeping, .arriving].contains(p.pet.activityNow)) else { return }
             loveRest = 5
             if p.place == .water { if chance(0.3) { for a in actors where canLove(.ride, a) && abs(a.pet.x - p.pet.x) < 400 { startLove(.ride, with: a.pet.info.id); return } }; return }
             guard let f = pick(actors.filter { canLove(.pet, $0) }) else { return }
             let dog = f.pet is DogPet
-            let want: [(Love.Kind, Double)] = [(.squish, 3), (.pet, 2), (.carry, 2), (.dance, 1), (.treat, 1.5), (.race, dog ? 1.5 : 0.6), (.fetch, 2)]
+            let want: [(Love.Kind, Double)] = [(.squish, 3), (.pet, 2), (.carry, 2), (.dance, 1), (.treat, 1.5), (.race, dog ? 1.5 : 0.6), (.fetch, 2), (.deer, 5)]
             let can = want.filter { canLove($0.0, f) }
             var r = rnd(0, can.reduce(0) { $0 + $1.1 })
             for (k, w) in can { r -= w; if r <= 0 { startLove(k, with: f.pet.info.id); return } }
@@ -118,9 +122,9 @@ extension OceanWorldModel {
         case 1:             // off she goes
             let side: CGFloat = p.pet.x <= f.pet.x ? -1 : 1, gap = f.body("idle").width * f.pet.scale / 2 + (l.kind == .squish ? 12 : 24)
             let tx = l.kind == .fetch ? p.pet.x : clamp(f.pet.x + side * gap, 40, size.width - 40), dx = tx - p.pet.x
-            let v = (l.kind == .squish || l.kind == .race ? 150 : 80) * d
+            let v = ([.squish, .race, .deer].contains(l.kind) ? 150 : 80) * d
             p.pet.facingRight = f.pet.x > p.pet.x; p.pet.y = 0
-            p.pet.play(l.kind == .squish || l.kind == .race ? "run" : "walk")
+            p.pet.play([.squish, .race, .deer].contains(l.kind) ? "run" : "walk")
             p.pet.x += clamp(dx, -v, v); p.lane += clamp(clamp(f.lane - 1, 0, OceanActor.maxLane) - p.lane, -v, v); p.laneTarget = p.lane
             if abs(dx) < 4 && (l.kind == .fetch || abs(f.lane - 1 - p.lane) < 3 || f.lane < 1) { together(l) }
         default:
@@ -157,6 +161,7 @@ extension OceanWorldModel {
                 }
             case .fetch: p.pet.play(l.t < 0.8 ? "pet" : "laugh")
             case .ride: break
+            case .deer: rideDeer(l, dt)
             }
         }
     }
@@ -175,6 +180,7 @@ extension OceanWorldModel {
         case .race: line("race"); l.goal = l.me.pet.x < size.width / 2 ? min(size.width - 60, l.me.pet.x + 420) : max(60, l.me.pet.x - 420)
         case .fetch: line("fetch"); pack.throwNew("ball", at: l.me.pet.x)
         case .ride: line("ride")
+        case .deer: l.part = 0; l.partT = 0
         }
     }
     /// The animal's side of it: the dogs lean in and wag, the others look pleased.
@@ -183,6 +189,58 @@ extension OceanWorldModel {
         f.pet.clipTime += dt; f.pet.facingRight = love!.me.pet.x > f.pet.x
         f.pet.play((eating ? ["nibble", "snack", "tongue_catch"] : []) .first { f.pet.sprites.has($0) } ?? ["happy", "pet_reaction", "curious", "sit", "idle"].first { f.pet.sprites.has($0) } ?? "idle")
         f.pet.y = wiggle ? abs(CGFloat(sin(love!.t * 17))) * 2 : 0
+    }
+
+    /// On Teddy's back: he bows so she can get on, and then they bound across the meadow, every fourth leap a big one.
+    /// The same as DeerRide and Carrying in src/Core/Arpita.cs.
+    private func rideDeer(_ l: Love, _ dt: Double) {
+        let p = l.me, f = l.them, d = CGFloat(dt)
+        f.pet.clipTime += dt; l.partT += dt; l.dip = 0
+        func part(_ n: Int) { l.part = n; l.partT = 0; l.from = CGPoint(x: p.pet.x, y: p.pet.y) }
+        if f.lane < 1.5 { f.lane = 1.5 }; f.laneTarget = f.lane           // room for her in front
+        func sit() {                 // "saddle" in teddy.json: 51 up from his feet, and her seat is 33.5 up from hers
+            p.pet.x = f.pet.x + (f.pet.facingRight ? -1.5 : 1.5); p.pet.y = f.pet.y + 17.5 - l.dip
+            p.pet.facingRight = f.pet.facingRight; p.pet.play("saddle")
+        }
+        if l.part > 0 { p.lane = f.lane - 1; p.laneTarget = p.lane }
+        switch l.part {
+        case 0:
+            f.pet.play("greet"); f.pet.y = 0; f.pet.facingRight = p.pet.x > f.pet.x
+            p.pet.play("laugh"); p.pet.y = 0; p.pet.facingRight = !f.pet.facingRight
+            if l.partT > 0.9 { part(1) }
+        case 1:
+            let k = min(1, l.partT / 0.55), c = CGFloat(k)
+            f.pet.play("idle"); f.pet.y = 0
+            p.pet.play(k < 0.45 ? "laugh" : "saddle"); if k >= 0.45 { p.pet.facingRight = f.pet.facingRight }
+            p.pet.x = l.from.x + (f.pet.x - l.from.x) * c; p.pet.y = 17.5 * c + CGFloat(4 * k * (1 - k)) * 26
+            if k >= 1 { part(2); l.rest = 0.4; l.air = 0; l.leaps = 0; l.goal = f.pet.x; line("saddle"); heartsOver(p, 5) }
+        case 2:
+            let off = l.partT > 20
+            if l.partT > 11 && l.partT - dt <= 11 { line("saddle") }
+            if l.rest > 0 {
+                l.rest -= dt; f.pet.play("happy"); f.pet.y = 0; sit(); return
+            }
+            let lo: CGFloat = 90, hi = size.width - 90, mid = (lo + hi) / 2
+            if abs(l.goal - f.pet.x) < 8 { l.goal = f.pet.x < mid ? CGFloat(rnd(Double(mid), Double(hi))) : CGFloat(rnd(Double(lo), Double(mid))) }
+            let big = l.leaps % 4 == 3, k = l.air / 0.6, v: CGFloat = (big ? 190 : 150) * d
+            f.pet.facingRight = l.goal > f.pet.x; f.pet.play("hop")
+            if k > 0.12 && k < 0.86 { f.pet.x += clamp(l.goal - f.pet.x, -v, v) }
+            f.pet.y = CGFloat(Pet.bound(k, big ? 46 : 24)); l.dip = k < 1 / 6.0 ? 4.5 : k > 5 / 6.0 ? 3 : 0
+            l.air += dt
+            if l.air >= 0.6 {
+                l.air -= 0.6; l.leaps += 1
+                for _ in 0..<(big ? 4 : 2) { addFx(Personality.isNight ? "firefly" : big ? "heart" : "dust", f.pet.x + CGFloat(rnd(-30, 30)), CGFloat(rnd(0, 6)), f.lane, CGFloat(rnd(-26, 26)), CGFloat(rnd(14, 34)), 0.9) }
+                if off { f.pet.y = 0; l.dip = 0; sit(); part(3); return }
+                if l.leaps % 9 == 0 { l.rest = 0.9 }
+            }
+            sit()
+        default:
+            let k = min(1, l.partT / 0.5), c = CGFloat(k), side: CGFloat = p.pet.facingRight ? -44 : 44
+            f.pet.play("happy"); f.pet.y = 0
+            p.pet.play(k < 0.5 ? "saddle" : "laugh")
+            p.pet.x = clamp(l.from.x + side * c, 30, size.width - 30); p.pet.y = l.from.y * (1 - c) + CGFloat(4 * k * (1 - k)) * 20
+            if k >= 1 { heartsOver(f, 3); endLove() }
+        }
     }
 
     private func ride(_ l: Love) {

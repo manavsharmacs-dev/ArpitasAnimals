@@ -28,7 +28,7 @@ enum Habitat {
 
     static func of(_ id: String) -> Habitat {
         switch id {
-        case "bubbles", "clover", "gilly": return .swimmer
+        case "bubbles", "clover", "gilly", "inky": return .swimmer
         case "pebble", "sprout", "pudding", "arpita", "manny": return .diver
         case "quacky", "tater": return .paddler
         default: return .land
@@ -114,6 +114,7 @@ final class OceanActor {
         let sunk: CGFloat
         switch pet.info.id {
         case "clover": sunk = 0.14
+        case "inky": sunk = 0.34
         case "quacky": sunk = 0.27
         case "pudding": sunk = 0.24
         case "tater": sunk = 0.34
@@ -136,7 +137,7 @@ final class OceanWorldModel: ObservableObject {
     private(set) var actors: [OceanActor] = []
 
     // Life on the land (WorldLife.swift)
-    let pack = Pack(), voice = Personality(), club = ClubLights()
+    let pack = Pack(), voice = Personality(), club = ClubLights(), animalPlay = AnimalPlay()
     var homes: [Home] = [], fx: [LandFx] = [], leashes: [String: CAShapeLayer] = [:]
     let overlay = CALayer(), cloud = CALayer()
     // Sky and seasons (Season.swift)
@@ -197,7 +198,7 @@ final class OceanWorldModel: ObservableObject {
     private var target: CGFloat { underwater ? 1 : 0 }
     /// Smooth movement needs 30 fps; a quiet beach doesn't.
     var wantsFast: Bool {
-        flood != target || flood > 0 || ufo != nil || ufoWanted || !bits.isEmpty || !fx.isEmpty || pack.busy || party != nil || !treats.isEmpty || actors.contains { $0.task != nil } || pressed != nil || actors.contains { $0.visit != nil && !($0.visit!.there && $0.visit!.hop < 0) } || actors.contains { $0.place == .land ? $0.pet.wantsFast || abs($0.lane - $0.laneTarget) > 1 : !$0.floating || $0.place != .water }
+        flood != target || flood > 0 || ufo != nil || ufoWanted || !animalPlay.shots.isEmpty || animalPlay.trimmer != nil || !bits.isEmpty || !fx.isEmpty || pack.busy || party != nil || !treats.isEmpty || actors.contains { $0.task != nil } || pressed != nil || actors.contains { $0.visit != nil && !($0.visit!.there && $0.visit!.hop < 0) } || actors.contains { $0.place == .land ? $0.pet.wantsFast || abs($0.lane - $0.laneTarget) > 1 : !$0.floating || $0.place != .water }
     }
 
     // MARK: who's here
@@ -278,6 +279,8 @@ final class OceanWorldModel: ObservableObject {
 
     func click(_ a: OceanActor) {
         voice.clicked(a.pet)
+        if a.pet.info.id == "boop", requestTrim() { return }
+        if animalClick(a) { return }
         switch a.place {
         case .land: if a.task != nil { break } else if a.visit != nil { endVisit(a) } else { a.pet.hop() }
         case .water:
@@ -389,7 +392,8 @@ final class OceanWorldModel: ObservableObject {
         updateCouple(dt)
         updateSweet(dt)
         updateLove(dt)
-        for a in actors where !loveMoves(a) && !inCouple(a) { update(a, dt, land) }
+        for a in actors where !loveMoves(a) && !inCouple(a) && !animalBusy(a) && !(a.pet.info.id == "inky" && a.place == .water && controlsInky) { update(a, dt, land) }
+        updateAnimalPlay(dt)
         updateUfo(dt)
         updateSeason(dt)
         updateLife(dt, land)

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -19,6 +20,7 @@ namespace ArpitaApp
         private readonly Dictionary<string, Canvas> made = new Dictionary<string, Canvas>();
         private double width, depth;
         public List<Dictionary<string, object>> Decorations = new List<Dictionary<string, object>>();
+        private static Frame caveArt;
         /// <summary>Goes up whenever a piece has to be painted again.</summary>
         public int Version { get; private set; }
 
@@ -141,6 +143,11 @@ namespace ArpitaApp
             {
                 for (int i = 0; i < 3; i++) Draw(School(s, i));
                 Draw(Bed(s));
+                if (pets.Any(p => p.Info.Id == "inky" && !p.Done))
+                {
+                    if (caveArt == null) caveArt = SpriteLibrary.LoadHome("inky_cave");
+                    Pic(caveArt, ClubRoom.CaveX(s.Width), s.Waterline - s.SeaDepth + ClubRoom.CaveUp, 2);
+                }
                 Home club = w.Homes.Find(h => h.Underwater);
                 if (club != null)
                 {
@@ -196,6 +203,9 @@ namespace ArpitaApp
         private int version = -1;
         private double scale;
         private Frame clubArt;
+        private Canvas cave;
+        /// <summary>Inky's cave is on the seabed while he's out.</summary>
+        public bool InkyOut;
         private double lastClub, lastSplash;
         /// <summary>She clicked the water while decorating (screen pixels).</summary>
         public event Action<Point> SeaClicked;
@@ -261,9 +271,16 @@ namespace ArpitaApp
             {
                 Show("bed", Art.Bed(s), s, screen, dpi);
                 for (int i = 0; i < 3; i++) Show("fish" + i, Art.School(s, i), s, screen, dpi, false);
+                if (cave == null && SpriteLibrary.LoadHome("inky_cave") is Frame f)
+                {
+                    cave = new Canvas(f.W, f.H);
+                    Array.Copy(f.Px, cave.Px, f.Px.Length);
+                }
+                if (cave != null && InkyOut) Show("cave", new ShoreArt.Piece { Name = "cave", Art = cave, X = ClubRoom.CaveX(s.Width) - cave.W * Scenery.Px / 2, Top = s.Waterline - s.SeaDepth + ClubRoom.CaveUp + cave.H * Scenery.Px }, s, screen, dpi, false);
+                else Hide("cave");
                 Club(s, w, screen, dpi);
             }
-            else foreach (string n in new[] { "bed", "fish0", "fish1", "fish2", "club", "clubfront" }) Hide(n);
+            else foreach (string n in new[] { "bed", "fish0", "fish1", "fish2", "club", "clubfront", "cave" }) Hide(n);
             Bits(s, screen, dpi);
         }
 
@@ -337,7 +354,7 @@ namespace ArpitaApp
         /// <summary>Adds the water in front of the swimmers (front first).</summary>
         public void AddFront(List<LayeredWindow> order) { order.AddRange(bubbles); order.Add(Win("splash")); order.Add(Win("front")); }
         /// <summary>Adds the water behind the swimmers.</summary>
-        public void AddBack(List<LayeredWindow> order) { foreach (string n in new[] { "club", "bed", "fish0", "fish1", "fish2", "sea", "back" }) order.Add(Win(n)); }
+        public void AddBack(List<LayeredWindow> order) { foreach (string n in new[] { "cave", "club", "bed", "fish0", "fish1", "fish2", "sea", "back" }) order.Add(Win(n)); }
 
         public void Dispose()
         {

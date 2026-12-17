@@ -174,6 +174,23 @@ def step(im, name, left, right, up_l=0, up_r=0):
     if base == "traditional": out[cut - 30:cut][a[cut - 30:cut, :, 3] > 0] = a[cut - 30:cut][a[cut - 30:cut, :, 3] > 0]
     return Image.fromarray(out, "RGBA")
 
+def sit(im, name):
+    """On Teddy's back: her legs hang down in front of him, the thigh forward and the knee bent. Her middle stays where it was."""
+    base = RECOLORED.get(name, name); cut, _, mids = LEGS[base]; pts = [warp(base, *p) for p in mids]; dress = base == "traditional"
+    cut = round(warp(base, 0, 880 if dress else cut)[1]); knee = cut + round((N - cut) * 0.50); a = np.array(im); body = a.copy(); body[cut:] = 0; leg = a.copy(); leg[:cut - 20] = 0
+    if not dress:          # only the leg that's nearer to us
+        mid = np.interp(np.arange(N), [p[1] for p in pts], [p[0] for p in pts]).round().astype(int)
+        for y in range(N): leg[y, mid[y] + 3:] = 0
+    hipx = np.where(a[cut + 10, :, 3] > 0)[0]; hx = (hipx.min() + hipx.max()) / 2 + (0 if dress else -8)
+    legx = np.where(leg[knee, :, 3] > 0)[0]; kx = (legx.min() + legx.max()) / 2; turn = np.radians(58 if dress else 62); size = im.size
+    thigh = leg.copy(); thigh[knee + 26:] = 0; shin = leg.copy(); shin[:knee - 26] = 0; long = (knee - cut) * 0.86; seat = (hx, cut + 18)
+    kn = (seat[0] + long * np.sin(turn), seat[1] + long * np.cos(turn)); top = np.where(leg[cut + 4, :, 3] > 0)[0]; tx = (top.min() + top.max()) / 2
+    th = Image.fromarray(thigh, "RGBA").rotate(np.degrees(turn), Image.NEAREST, center=(tx, cut), translate=(round(seat[0] - tx), round(seat[1] - cut)))
+    sh = Image.fromarray(shin, "RGBA").rotate(-9, Image.NEAREST, center=(kx, knee), translate=(round(kn[0] - kx), round(kn[1] - knee)))
+    out = Image.new("RGBA", size)
+    for piece in (sh, th): out.alpha_composite(outlined(piece, 5))
+    out.alpha_composite(Image.fromarray(body, "RGBA")); return out
+
 # ---------------------------------------------------------------- her face (in the finished cell)
 
 EX, EY, CHIN_ROW = 125, 38, 52       # between her eyes; last row of her head
@@ -218,7 +235,7 @@ def main():
                 for x in range(110, 136):
                     if gold(master.getpixel((x, y))): c.putpixel((x, y), master.getpixel((x, y)))
         return face(c, mood)
-    secs = {"idle": 0.35, "walk": 0.15, "pet": 0.3, "carry": 0.15, "love": 0.07, "laugh": 0.14, "swim": 0.17, "ride": 0.3}; counts = {}
+    secs = {"idle": 0.35, "walk": 0.15, "pet": 0.3, "carry": 0.15, "love": 0.07, "laugh": 0.14, "swim": 0.17, "ride": 0.3, "saddle": 0.3}; counts = {}
     for i, n in enumerate(LOOKS):
         im = standing(n); still = done(im); s = 52
         strides = [im, step(im, n, s, -s, 0, 12), step(im, n, 6, 0, 0, 26), step(im, n, -s, s, 12, 0)]
@@ -228,7 +245,8 @@ def main():
             diff = (q != bare).any(-1) & (q[..., 3] > 0); diff[:CHIN_ROW] &= True; g[diff] = q[diff]; fists.append(Image.fromarray(g, "RGBA"))
         clips = {"idle": [still] * 9 + [face(still, "blink")], "walk": [done(w) for w in strides], "pet": [done(reach(im, n)), done(reach(im, n, 66), "laugh")],
                  "carry": [done(reach(w, n), "laugh") for w in strides], "love": [moved(fists[k % 2], dx, 0) for k, dx in enumerate((0, 2, 0, -2))],
-                 "laugh": [moved(laugh, 0, d) for d in (0, -2, 0, -2)], "swim": [scuba(done(w)) for w in (im, step(im, n, 26, -26), im, step(im, n, -26, 26))], "ride": [scuba(done(reach(im, n)))]}
+                 "laugh": [moved(laugh, 0, d) for d in (0, -2, 0, -2)], "swim": [scuba(done(w)) for w in (im, step(im, n, 26, -26), im, step(im, n, -26, 26))], "ride": [scuba(done(reach(im, n)))],
+                 "saddle": [done(sit(reach(im, n, 62), n), "laugh"), done(sit(reach(im, n, 70), n), "laugh")]}
         for c, frames in clips.items():
             strip = Image.new("RGBA", (W * len(frames), H)); counts[c] = len(frames)
             for k, f in enumerate(frames): strip.paste(f, (k * W, 0))

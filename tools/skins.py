@@ -29,6 +29,8 @@ B_COAT = ["1C1C22", "2E2E36", "464652", "5A5A68", "585A68", "6E6E7C"]; B_LINE = 
 O_COAT = ["3B1A0A", "803010", "B04C1A", "D66C2C", "DE8C50"]; O_FACE = ["60341E", "8C5030", "96603E", "C48254", "E2A670", "F0BE8A"]
 Q_HEAD, Q_SHINE, Q_BREAST, Q_BODY, Q_WING = ["1C703E"], ["46AA69"], ["602816", "804226"], ["B2B0A8"], ["68543E"]
 Q_LINE, Q_BILL, Q_FEET, Q_PATCH = ["26221C"], ["ECC430"], ["F28422"], ["345CCD"]
+WOOL = ["C2B49E", "D8CCB8", "F3EBDA", "FFFDF4"]; BOOP_FACE = ["382C29", "4C3D37", "665249", "86726A"]
+INK = ["351848", "48245E", "5C2C78", "5E3078", "733C90", "7A3F98", "8A48A4", "8A4AA6", "A860C0", "D79BE6", "F2C8F0"]
 def one(c): return [c, c]
 
 LOOKS = {
@@ -58,6 +60,18 @@ LOOKS = {
         "mandarin":     [(Q_HEAD, one("6A3A9A")), (Q_SHINE, one("A070D0")), (Q_BREAST, ["B44A14", "E87828"]), (Q_BODY, one("F4D8A8")), (Q_WING, one("2C7A78")), (Q_BILL, one("E84838"))],
         "blueberry":    [(Q_HEAD, one("2C4AA0")), (Q_SHINE, one("6488DC")), (Q_BREAST, ["3C3470", "5C50A0"]), (Q_BODY, one("B4CCF0")), (Q_WING, one("5A78B8")),
                          (Q_LINE, one("1A2040")), (Q_PATCH, one("F4D24C"))],
+    },
+    "boop": {       # her fleece, and for the black sheep her face too
+        "strawberry":  [(WOOL, ["D888A4", "F4AFC4", "FFD0DC", "FFEAF0"])],
+        "lavender":    [(WOOL, ["9C86CC", "C0AEE8", "DDD0FA", "F4EEFF"])],
+        "mint":        [(WOOL, ["6CB49C", "98D8C0", "C2F0DE", "ECFFF8"])],
+        "black_sheep": [(WOOL, ["2A2730", "3C3944", "524E5C", "747080"]), (BOOP_FACE, ["6A4E40", "8E6C58", "B8937A", "DCBC9E"])],
+    },
+    "inky": {
+        "lagoon":    [(INK, ["0C3A44", "13606A", "1E9098", "4CC4C0", "A4F0E0"])],
+        "sunset":    [(INK, ["5A1E20", "A03A2C", "E06A34", "FBA04C", "FFDC94"])],
+        "midnight":  [(INK, ["0C1030", "1E2660", "34429A", "5C74D0", "B4C8FF"])],
+        "bubblegum": [(INK, ["6A2450", "B04480", "E870AC", "FFA4CC", "FFE0EE"])],
     },
 }
 # ---- One more for everyone who had three (Sheldon already has four) ----

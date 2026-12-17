@@ -1,0 +1,66 @@
+{
+ "cellW": 98,
+ "cellH": 88,
+ "groundY": 83,
+ "anchorX": 42,
+ "anims": {
+  "idle": {
+   "frames": 8,
+   "seconds": 0.3,
+   "loop": true
+  },
+  "walk": {
+   "frames": 8,
+   "seconds": 0.11,
+   "loop": true
+  },
+  "hop": {
+   "frames": 6,
+   "seconds": 0.1,
+   "loop": true
+  },
+  "run": {
+   "frames": 6,
+   "seconds": 0.08,
+   "loop": true
+  },
+  "graze": {
+   "frames": 8,
+   "seconds": 0.28,
+   "loop": true
+  },
+  "happy": {
+   "frames": 6,
+   "seconds": 0.14,
+   "loop": true
+  },
+  "sleep": {
+   "frames": 6,
+   "seconds": 0.45,
+   "loop": true
+  },
+  "greet": {
+   "frames": 6,
+   "seconds": 0.2,
+   "loop": false
+  }
+ },
+ "palettes": {
+  "default": {},
+  "rudolph": {},
+  "heart": {},
+  "white_tail": {},
+  "snowy": {}
+ },
+ "crowns": [
+  "2E2421",
+  "33201B",
+  "3A2419",
+  "46506B",
+  "5A2441"
+ ],
+ "saddle": [
+  -1,
+  34
+ ]
+}

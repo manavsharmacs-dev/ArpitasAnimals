@@ -122,7 +122,7 @@ extension AppModel {
         menu.addItem(come)
         if ocean.isActive {
             if let f = ocean.actors.first(where: { $0.pet === pet }) {
-                let kinds = Love.Kind.allCases.filter { ocean.canLove($0, f) }, names: [Love.Kind: String] = [.squish: "Cuteness attack!", .pet: "Pet " + pet.info.name, .carry: "Pick " + pet.info.name + " up", .dance: "Dance together", .treat: "Give a treat", .race: "Catch me if you can", .fetch: "Play fetch", .ride: "Ride Manny"]
+                let kinds = Love.Kind.allCases.filter { ocean.canLove($0, f) }, names: [Love.Kind: String] = [.squish: "Cuteness attack!", .pet: "Pet " + pet.info.name, .carry: "Pick " + pet.info.name + " up", .dance: "Dance together", .treat: "Give a treat", .race: "Catch me if you can", .fetch: "Play fetch", .ride: "Ride Manny", .deer: "Ride Teddy"]
                 if ["arpita", "manny"].contains(pet.info.id), ocean.canCouple {
                     let item = NSMenuItem(title: "Time together…", action: nil, keyEquivalent: ""), sub = NSMenu()
                     for k in CoupleScene.Kind.allCases {
@@ -141,7 +141,7 @@ extension AppModel {
         if ocean.isActive {
             let dog = pet as? DogPet, all = OceanWorldModel.actions(pet.info.id).filter { $0.key != "call" }
             // The dogs' full list; just the highlights for everyone else.
-            for a in dog != nil ? all : all.filter({ pet.info.id == "arpita" || ["found", "home", "sweet"].contains($0.key) || $0.key.hasPrefix("trick:") }) {
+            for a in dog != nil ? all : all.filter({ pet.info.id == "arpita" || ["inky", "boop", "teddy"].contains(pet.info.id) || ["found", "home", "sweet"].contains($0.key) || $0.key.hasPrefix("trick:") }) {
                 let it = NSMenuItem(title: a.title, action: #selector(AppModel.menuAct(_:)), keyEquivalent: "")
                 it.target = self; it.representedObject = [pet.info.id, a.key]
                 if a.key == "leash" { it.state = dog!.leashed ? .on : .off }
@@ -155,7 +155,7 @@ extension AppModel {
             let look = NSMenuItem(title: "Look", action: nil, keyEquivalent: "")
             let sub = NSMenu()
             for s in skins {
-                let it = NSMenuItem(title: Art.skinLabel(s), action: #selector(AppModel.menuSkin(_:)), keyEquivalent: "")
+                let it = NSMenuItem(title: pet.info.id == "teddy" && s == "default" ? "Spotted" : Art.skinLabel(s), action: #selector(AppModel.menuSkin(_:)), keyEquivalent: "")
                 it.target = self; it.representedObject = [pet.info.id, s]
                 it.state = skin(pet.info.id) == s ? .on : .off
                 sub.addItem(it)

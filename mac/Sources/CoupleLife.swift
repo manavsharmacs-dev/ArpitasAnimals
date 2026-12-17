@@ -30,7 +30,7 @@ extension OceanWorldModel {
     var canCouple: Bool {
         guard let (a, m) = couplePair, flood < 0.05, party == nil else { return false }
         return [a, m].allSatisfy {
-            $0.place == .land && !$0.headingIn && $0.task == nil && $0.visit?.inside != true &&
+            $0.place == .land && !animalBusy($0) && !$0.headingIn && $0.task == nil && $0.visit?.inside != true &&
             ![.leaving, .arriving, .sleeping].contains($0.pet.activityNow)
         }
     }

@@ -229,6 +229,9 @@ namespace ArpitaApp
             ["pudding"] = Color.FromArgb(230, 211, 188),
             ["tater"] = Color.FromArgb(213, 160, 105),
             ["clover"] = Color.FromArgb(70, 140, 170),
+            ["inky"] = Color.FromArgb(150, 96, 178),
+            ["boop"] = Color.FromArgb(196, 176, 148),
+            ["teddy"] = Color.FromArgb(176, 108, 54),
         };
 
         private static Color ChipColor(string id) => ChipColors.TryGetValue(id, out Color c) ? c : Theme.CrimsonLight;
@@ -717,7 +720,7 @@ namespace ArpitaApp
                 Theme.FillRound(g, r, 12, ui.IsHover(id) ? Color.FromArgb(255, 226, 226) : Color.FromArgb(255, 238, 236));
                 Theme.StrokeRound(g, r, 12, on ? Theme.Red : Theme.LockedLine, on ? 4 : 2);
                 art.DrawPortraitAs(g, p.Id, look, new RectangleF(r.X + 12, r.Y + 10, r.Width - 24, r.Height - 46), time, 3);
-                Theme.TextCentered(g, look == "default" ? p.Id == Arpita.Id ? "Red Heart" : p.Id == Manav.Id ? "Kurta" : "The real " + p.Name : Registry.SkinLabel(look), Theme.F(14), Theme.Ink, new RectangleF(r.X, r.Bottom - 32, r.Width, 24));
+                Theme.TextCentered(g, look == "default" ? p.Id == "teddy" ? "Spotted" : p.Id == Arpita.Id ? "Red Heart" : p.Id == Manav.Id ? "Kurta" : "The real " + p.Name : Registry.SkinLabel(look), Theme.F(14), Theme.Ink, new RectangleF(r.X, r.Bottom - 32, r.Width, 24));
                 ui.Add(id, r, () => { model.SetPetSetting(p.Id, Panels.SkinSetting, Registry.SkinLabel(look)); SettingsChanged?.Invoke(); });
             }
             if (!standalone) PrimaryButton(g, "panel.done", new RectangleF(area.Right - 146, area.Bottom - 48, 146, 40), "Done", true, () => overlay = Overlay.None, 18);

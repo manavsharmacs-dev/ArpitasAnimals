@@ -104,6 +104,9 @@ class Pet {
 
     func play(_ c: String) { if clip != c { clip = c; clipTime = 0 } }
 
+    /// How high a leap is: they crouch, push off, and land before the clip is over (see "hop" in tools/new_animals.py).
+    static func bound(_ k: Double, _ peak: Double) -> Double { let u = min(1, max(0, (k - 0.15) / 0.68)); return 4 * u * (1 - u) * peak }
+
     // MARK: commands
 
     func hop() {
@@ -275,10 +278,14 @@ class Pet {
             if step(targetX, info.run, dt) { y = min(targetY, y + max(24, info.walk * 1.2) * CGFloat(dt)) }
             if left <= 0 { advance() }
         } else if !aquatic && move == "hop" {
-            if targetX.isNaN { targetX = clamp(x + CGFloat(rnd(-120, 120)), minX, maxX) }
+            let bounder = info.id == "boop" || info.id == "teddy"
+            if targetX.isNaN {
+                let way: CGFloat = x < minX + 60 ? 1 : x > maxX - 60 ? -1 : (facingRight ? 1 : -1) * (chance(0.9) ? 1 : -1)       // they keep going the way they were
+                targetX = clamp(x + (bounder ? way * 120 : CGFloat(rnd(-120, 120))), minX, maxX)
+            }
             motionT += dt
             let k = min(1, motionT / max(0.35, clipLen))
-            motionLift = CGFloat(4 * k * (1 - k) * 22)
+            motionLift = CGFloat(bounder ? Pet.bound(k, info.id == "teddy" ? 24 : 15) : 4 * k * (1 - k) * 22)
             _ = step(targetX, info.run * 0.55, dt)
             if k >= 1 || left <= 0 { targetX = .nan; advance() }
         } else if !aquatic && move == "slide" {

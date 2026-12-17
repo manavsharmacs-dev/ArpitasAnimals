@@ -7,7 +7,7 @@ enum ArpitaArt {
     /// Look name -> file name in art/arpita-fine/.
     static let files = ["default": "red-heart", "denim_tank": "denim-tank", "slate_hoodie": "slate-hoodie", "charcoal_hoodie": "charcoal-hoodie", "gray_sweats": "gray-sweats", "lavender_hoodie": "lavender-hoodie", "traditional": "traditional"]
     static let looks = ["default", "denim_tank", "slate_hoodie", "charcoal_hoodie", "gray_sweats", "lavender_hoodie", "traditional"]
-    private static let clips: [(name: String, frames: Int, seconds: Double)] = [("idle", 10, 0.35), ("walk", 4, 0.15), ("pet", 2, 0.3), ("carry", 4, 0.15), ("love", 4, 0.07), ("laugh", 4, 0.14), ("swim", 4, 0.17), ("ride", 1, 0.3)]
+    private static let clips: [(name: String, frames: Int, seconds: Double)] = [("idle", 10, 0.35), ("walk", 4, 0.15), ("pet", 2, 0.3), ("carry", 4, 0.15), ("love", 4, 0.07), ("laugh", 4, 0.14), ("swim", 4, 0.17), ("ride", 1, 0.3), ("saddle", 2, 0.3)]
 
     /// The pictures are 240×200 on a 60×50 canvas: as fine as Manav's, at the same size as always.
     static func make(_ skin: String) -> SpriteSet {

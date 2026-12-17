@@ -86,6 +86,10 @@ namespace ArpitaApp
         {
             this.state = state;
             this.art = art;
+            var boopSettings = state.SettingsFor("boop");
+            if (boopSettings.TryGetValue("wool_cut_at", out object cut) && double.TryParse(Convert.ToString(cut, System.Globalization.CultureInfo.InvariantCulture), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double timestamp))
+                world.Animals.CutAt = timestamp;
+            world.Animals.OnCut = t => { boopSettings["wool_cut_at"] = t; StateDirty?.Invoke(); };
             facts = new FunFacts(state.SettingsFor("atlas"));
             world.Voice.Feeds = feeds = new Feeds(state.SettingsFor("feeds"));
             world.Voice.Setting = id => state.SettingsFor(id).TryGetValue(Personality.ChattySetting, out object v) && v is string sv ? sv : "Sometimes";
@@ -312,6 +316,8 @@ namespace ArpitaApp
             DesktopPet pet = pets.Find(p => p.Info.Id == id && p.Activity != PetActivity.Leaving);
             if (pet == null) return;
             var ctx = Context(Cursor.Position);
+            if (id == "inky" && action == "cave" && !Underwater) ToggleUnderwater();
+            if (world.Animals.Command(id, action, ctx, pets, state.OceanDecorations)) { WakeUp(); return; }
             if (pet is DogPet dog && DogAction(dog, action, ctx)) { WakeUp(); return; }
             if (island && action != Panels.Hop && action != Panels.CallOver && pet is GraphPet g && Shore.Of(id) == Habitat.Diver && action == "float") { pet.EndErrand(); pet.Give(new Swim()); WakeUp(); return; }
             if (action == Panels.Club)
@@ -330,7 +336,7 @@ namespace ArpitaApp
             if (id == Arpita.Id && action != Panels.CallOver)
             {
                 if (Shore.InWater(pet)) pet.Say("Let me swim for a sec! Hehe.", 2.5);
-                else if (!Arpita.Start(action, pet, ctx, pets)) pet.Say(action == "home" ? "My cottage isn't out right now!" : action == "ride" ? "Where's Manny?!" : "Where is everybody?!", 2.5);
+                else if (!Arpita.Start(action, pet, ctx, pets)) pet.Say(action == "home" ? "My cottage isn't out right now!" : action == "ride" ? "Where's Manny?!" : action == "deer" ? "Where's my Teddy?!" : "Where is everybody?!", 2.5);
                 WakeUp(); return;
             }
             if (id == "clover" && action == "ufo")
@@ -393,7 +399,8 @@ namespace ArpitaApp
             // Skins: swap the artwork in place (same frames geometry, so position and animation carry on).
             foreach (DesktopPet p in pets)
             {
-                SpriteSet set = art.Get(p.Info.Id);
+                string now = world.Animals.VariantOf(p);
+                SpriteSet set = now == "default" ? art.Get(p.Info.Id) : art.Variant(p.Info.Id, now);
                 if (!ReferenceEquals(p.Sprites, set)) { p.Sprites = set; views[p].Invalidate(); }
             }
             ApplyWorldSettings();
@@ -466,6 +473,8 @@ namespace ArpitaApp
                     {
                         double step = Math.Min(remaining, 1.0 / 30);
                         foreach (DesktopPet p in pets.ToArray()) p.Tick(step, ctx);
+                        world.Animals.Update(step, ctx, pets, state.OceanDecorations,
+                            (p, v) => p.Sprites = v == "default" ? art.Get(p.Info.Id) : art.Variant(p.Info.Id, v));
                         remaining -= step;
                         steps++;
                     }
@@ -482,7 +491,7 @@ namespace ArpitaApp
                     }
                     worldView.Render(world, ctx, primary, dpi, now, dt);
                     packView.Render(world, ctx.FloorY, island, island && shore.Flood > 0.3);
-                    if (island) { shoreView.Render(shore, world, primary, dpi, decorating != null); Arrange(); }
+                    if (island) { shoreView.InkyOut = pets.Exists(p => p.Info.Id == "inky" && !p.Done); shoreView.Render(shore, world, primary, dpi, decorating != null); Arrange(); }
                     if (world.Pack.Tug.HasValue) { Vec t = world.Pack.Tug.Value; Native.SetCursorPos(primary.X + (int)Math.Round(t.X * dpi), primary.Bottom - (int)Math.Round(t.Y * dpi)); }
                 }
 
@@ -683,6 +692,8 @@ namespace ArpitaApp
                 {
                     if (e.Button == MouseButtons.Left)
                     {
+                        if (engine.world.Animals.Click(pet, engine.Context(Cursor.Position), engine.pets))
+                        { engine.WakeUp(); return; }
                         // A click wakes them from a nap, gets them off a perch, ends a ride...
                         if (pet.Errand != null) { if (!pet.Errand.EndsOnClick) { pet.Errand.Clicked(pet, engine.Context(Cursor.Position)); return; } pet.EndErrand(); }
                         pet.Hop();
@@ -696,7 +707,7 @@ namespace ArpitaApp
                 if (pet is AtlasPet)
                     menu.Items.Add("Tell me a fun fact", null, (s, e) => engine.PetAction(pet.Info.Id, Panels.Fact));
                 if (pet is DogPet dg) DogMenu(dg);
-                foreach (PanelItem it in Panels.For(pet.Info)) if (it.Kind == PanelItemKind.Action && (it.Key == Panels.Found || it.Key.StartsWith(Personality.TrickPrefix) || pet.Info.IsPerson && it.Key != Panels.CallOver && it.Key != Panels.Chat)) { string k = it.Key; menu.Items.Add(it.Label, null, (s, e) => engine.PetAction(pet.Info.Id, k)); }
+                foreach (PanelItem it in Panels.For(pet.Info)) if (it.Kind == PanelItemKind.Action && (it.Key == Panels.Found || new[] { "inky", "boop", "teddy" }.Contains(pet.Info.Id) && Registry.Find(pet.Info.Id)?.Actions.Exists(a => a.Key == it.Key) == true || it.Key.StartsWith(Personality.TrickPrefix) || pet.Info.IsPerson && it.Key != Panels.CallOver && it.Key != Panels.Chat)) { string k = it.Key; menu.Items.Add(it.Label, null, (s, e) => engine.PetAction(pet.Info.Id, k)); }
                 if (pet.Info.Id == Arpita.Id)
                 {
                     var us = new ToolStripMenuItem("With Manav");
@@ -711,7 +722,7 @@ namespace ArpitaApp
                     foreach (string l in looks)
                     {
                         string mine = l;
-                        look.DropDownItems.Add(new ToolStripMenuItem(Registry.SkinLabel(l), null, (s, e) => { engine.state.SettingsFor(pet.Info.Id)[Panels.SkinSetting] = Registry.SkinLabel(mine); engine.ApplySettings(); engine.StateDirty?.Invoke(); }) { Tag = l });
+                        look.DropDownItems.Add(new ToolStripMenuItem(pet.Info.Id == "teddy" && l == "default" ? "Spotted" : Registry.SkinLabel(l), null, (s, e) => { engine.state.SettingsFor(pet.Info.Id)[Panels.SkinSetting] = Registry.SkinLabel(mine); engine.ApplySettings(); engine.StateDirty?.Invoke(); }) { Tag = l });
                     }
                     look.DropDownOpening += (s, e) => { foreach (ToolStripMenuItem i in look.DropDownItems) i.Checked = (string)i.Tag == Panels.SkinOf(engine.state, pet.Info.Id); };
                     menu.Items.Add(look);

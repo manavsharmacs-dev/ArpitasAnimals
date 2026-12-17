@@ -45,6 +45,10 @@
   "ride": {
    "frames": 1,
    "seconds": 0.3
+  },
+  "saddle": {
+   "frames": 2,
+   "seconds": 0.3
   }
  }
 }

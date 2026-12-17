@@ -2734,5 +2734,576 @@
     }
    }
   }
+ },
+ "inky": {
+  "name": "Inky",
+  "appearance": "Curious purple octopus with eight curled arms.",
+  "personality_provisional": "Curious and mischievous",
+  "controllers": [
+   "aquatic"
+  ],
+  "skins": {
+   "default": {
+    "description": "Curious purple octopus with eight curled arms."
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 6,
+    "frame_ms": 450,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "curious": {
+    "frames": 6,
+    "frame_ms": 180,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "swim": {
+    "frames": 8,
+    "frame_ms": 110,
+    "loop": true
+   },
+   "ink": {
+    "frames": 6,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "latch": {
+    "frames": 4,
+    "frame_ms": 220,
+    "loop": false
+   },
+   "camouflage": {
+    "frames": 4,
+    "frame_ms": 400,
+    "loop": false
+   }
+  },
+  "implementation_notes": "Uses shared movement and animal interactions.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": true,
+  "app": {
+   "species": "Mischievous Octopus",
+   "bio": "Inky explores the water, blends in and sprays nearby friends.",
+   "accent": "FFB988D5",
+   "stats": [
+    4,
+    3,
+    5,
+    3,
+    3
+   ],
+   "tags": [
+    "inky",
+    "aquatic"
+   ],
+   "scale": 1.5,
+   "walk_speed": 30,
+   "run_speed": 90
+  },
+  "actions": [
+   {
+    "key": "ink",
+    "label": "Spray nearby",
+    "hint": "Aim at a nearby land friend"
+   },
+   {
+    "key": "camouflage",
+    "label": "Camouflage",
+    "hint": "Blend into the surroundings"
+   },
+   {
+    "key": "latch",
+    "label": "Catch a ride",
+    "hint": "Latch onto a nearby swimmer"
+   },
+   {
+    "key": "cave",
+    "label": "Visit the cave",
+    "hint": "Rest in his underwater cave"
+   }
+  ],
+  "graph": {
+   "start": "idle",
+   "nodes": {
+    "idle": {
+     "clip": "idle",
+     "secs": [
+      3,
+      7
+     ],
+     "next": {
+      "move": 5,
+      "sleep": 1,
+      "curious": 2
+     }
+    },
+    "move": {
+     "clip": "swim",
+     "move": "swim",
+     "secs": [
+      4,
+      10
+     ],
+     "next": {
+      "idle": 1
+     }
+    },
+    "sleep": {
+     "clip": "sleep",
+     "secs": [
+      12,
+      28
+     ],
+     "next": {
+      "idle": 1
+     }
+    },
+    "curious": {
+     "clip": "curious",
+     "secs": [
+      2,
+      4
+     ],
+     "next": {
+      "idle": 1,
+      "move": 2
+     }
+    }
+   },
+   "events": {
+    "click": {
+     "*": "move"
+    }
+   }
+  }
+ },
+ "boop": {
+  "name": "Boop",
+  "appearance": "Fluffy cream sheep with a dark face and springy legs.",
+  "personality_provisional": "Bouncy and affectionate",
+  "controllers": [
+   "ground",
+   "hop"
+  ],
+  "skins": {
+   "default": {
+    "description": "Fluffy cream sheep with a dark face and springy legs."
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 6,
+    "frame_ms": 450,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 110,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "walk": {
+    "frames": 8,
+    "frame_ms": 110,
+    "loop": true
+   },
+   "hop": {
+    "frames": 6,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "graze": {
+    "frames": 6,
+    "frame_ms": 280,
+    "loop": false
+   },
+   "trim": {
+    "frames": 6,
+    "frame_ms": 160,
+    "loop": false
+   }
+  },
+  "implementation_notes": "Uses shared movement and animal interactions.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": true,
+  "app": {
+   "species": "Bouncy Sheep",
+   "bio": "Boop bounces across the grass and loves a trim from Arpita.",
+   "accent": "FFE8D9C3",
+   "stats": [
+    5,
+    5,
+    2,
+    2,
+    3
+   ],
+   "tags": [
+    "boop",
+    "land"
+   ],
+   "scale": 1.5,
+   "walk_speed": 30,
+   "run_speed": 110
+  },
+  "actions": [
+   {
+    "key": "trim",
+    "label": "Ask Arpita to trim wool",
+    "hint": "Arpita gives Boop a haircut"
+   }
+  ],
+  "graph": {
+   "start": "idle",
+   "nodes": {
+    "idle": {
+     "clip": "idle",
+     "secs": [
+      3,
+      7
+     ],
+     "next": {
+      "move": 5,
+      "sleep": 1,
+      "graze": 3,
+      "hop": 5
+     }
+    },
+    "move": {
+     "clip": "walk",
+     "move": "wander",
+     "secs": [
+      4,
+      10
+     ],
+     "next": {
+      "idle": 1
+     }
+    },
+    "sleep": {
+     "clip": "sleep",
+     "secs": [
+      12,
+      28
+     ],
+     "next": {
+      "idle": 1
+     }
+    },
+    "hop": {
+     "clip": "hop",
+     "move": "hop",
+     "secs": [
+      2,
+      2
+     ],
+     "next": {
+      "hop": 5,
+      "idle": 1,
+      "move": 1
+     }
+    },
+    "graze": {
+     "clip": "graze",
+     "secs": [
+      5,
+      11
+     ],
+     "next": {
+      "idle": 2,
+      "move": 1
+     }
+    }
+   },
+   "events": {
+    "click": {
+     "*": "hop"
+    }
+   }
+  }
+ },
+ "teddy": {
+  "name": "Teddy",
+  "appearance": "A spotted male white-tailed deer with branching antlers.",
+  "personality_provisional": "Gentle, curious and fond of fireflies",
+  "controllers": [
+   "ground",
+   "deer"
+  ],
+  "skins": {
+   "default": {
+    "description": "A spotted male white-tailed deer with branching antlers."
+   },
+   "rudolph": {
+    "description": "Red nose and warm coat"
+   },
+   "heart": {
+    "description": "Pink coat and heart-shaped antlers"
+   },
+   "white_tail": {
+    "description": "Grey-brown coat and a bright white tail"
+   },
+   "snowy": {
+    "description": "White coat and icy antlers"
+   }
+  },
+  "animations": {
+   "idle": {
+    "frames": 4,
+    "frame_ms": 180,
+    "loop": true
+   },
+   "sleep": {
+    "frames": 6,
+    "frame_ms": 450,
+    "loop": true
+   },
+   "happy": {
+    "frames": 6,
+    "frame_ms": 140,
+    "loop": false
+   },
+   "curious": {
+    "frames": 4,
+    "frame_ms": 150,
+    "loop": false
+   },
+   "startled": {
+    "frames": 4,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "pet_reaction": {
+    "frames": 4,
+    "frame_ms": 120,
+    "loop": false
+   },
+   "blink": {
+    "frames": 3,
+    "frame_ms": 90,
+    "loop": false
+   },
+   "walk": {
+    "frames": 8,
+    "frame_ms": 110,
+    "loop": true
+   },
+   "run": {
+    "frames": 6,
+    "frame_ms": 80,
+    "loop": true
+   },
+   "hop": {
+    "frames": 6,
+    "frame_ms": 100,
+    "loop": false
+   },
+   "graze": {
+    "frames": 8,
+    "frame_ms": 280,
+    "loop": false
+   },
+   "greet": {
+    "frames": 6,
+    "frame_ms": 200,
+    "loop": false
+   }
+  },
+  "implementation_notes": "Uses shared movement and animal interactions.",
+  "autonomous_actions": [
+   "idle",
+   "sleep"
+  ],
+  "directions": [
+   "front",
+   "back",
+   "left",
+   "right",
+   "three_quarter_front",
+   "three_quarter_back"
+  ],
+  "implemented": true,
+  "app": {
+   "species": "Male Deer",
+   "bio": "Teddy gathers fireflies around his antlers and enjoys gentle walks.",
+   "accent": "FFC89165",
+   "stats": [
+    3,
+    4,
+    2,
+    2,
+    3
+   ],
+   "tags": [
+    "teddy",
+    "land"
+   ],
+   "scale": 1.5,
+   "walk_speed": 32,
+   "run_speed": 150
+  },
+  "actions": [
+   {
+    "key": "fireflies",
+    "label": "Release fireflies",
+    "hint": "Let the fireflies fly from his antlers"
+   },
+   {
+    "key": "greet",
+    "label": "Greet Teddy",
+    "hint": "A gentle bow"
+   },
+   {
+    "key": "ride",
+    "label": "Give Arpita a ride",
+    "hint": "She hops on and off they go"
+   }
+  ],
+  "graph": {
+   "start": "idle",
+   "nodes": {
+    "idle": {
+     "clip": "idle",
+     "secs": [
+      3,
+      7
+     ],
+     "next": {
+      "move": 5,
+      "sleep": 1,
+      "graze": 3,
+      "hop": 2
+     }
+    },
+    "move": {
+     "clip": "walk",
+     "move": "wander",
+     "secs": [
+      4,
+      10
+     ],
+     "next": {
+      "idle": 1
+     }
+    },
+    "sleep": {
+     "clip": "sleep",
+     "secs": [
+      12,
+      28
+     ],
+     "next": {
+      "idle": 1
+     }
+    },
+    "hop": {
+     "clip": "hop",
+     "move": "hop",
+     "secs": [
+      2,
+      2
+     ],
+     "next": {
+      "hop": 5,
+      "idle": 1,
+      "move": 1
+     }
+    },
+    "graze": {
+     "clip": "graze",
+     "secs": [
+      5,
+      11
+     ],
+     "next": {
+      "idle": 2,
+      "move": 1
+     }
+    },
+    "greet": {
+     "clip": "greet",
+     "once": true,
+     "next": {
+      "idle": 1
+     }
+    }
+   },
+   "events": {
+    "click": {
+     "*": "hop"
+    }
+   }
+  }
  }
 }

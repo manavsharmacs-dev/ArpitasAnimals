@@ -1,0 +1,53 @@
+{
+ "cellW": 64,
+ "cellH": 50,
+ "groundY": 43,
+ "anchorX": 32,
+ "anims": {
+  "idle": {
+   "frames": 8,
+   "seconds": 0.2,
+   "loop": true
+  },
+  "swim": {
+   "frames": 8,
+   "seconds": 0.11,
+   "loop": true
+  },
+  "curious": {
+   "frames": 6,
+   "seconds": 0.18,
+   "loop": true
+  },
+  "ink": {
+   "frames": 6,
+   "seconds": 0.15,
+   "loop": true
+  },
+  "latch": {
+   "frames": 4,
+   "seconds": 0.22,
+   "loop": true
+  },
+  "camouflage": {
+   "frames": 4,
+   "seconds": 0.4,
+   "loop": true
+  },
+  "sleep": {
+   "frames": 6,
+   "seconds": 0.45,
+   "loop": true
+  }
+ },
+ "palettes": {
+  "default": {}
+ },
+ "crowns": [
+  "1C341D",
+  "262E3D",
+  "351849",
+  "564020",
+  "5A1E29"
+ ]
+}
