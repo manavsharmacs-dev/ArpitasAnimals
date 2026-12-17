@@ -19,3 +19,4 @@ Everything Claude pushed to `main` by itself, newest first. Each push republishe
 | 2026-12-16 17:26 | d49e9fb | On the branch cottage-memories (not live yet): the People page now has 12 places, ten of them open |
 | 2026-12-16 17:36 | c83537b | LIVE: the cottage (photos, letter and special days, all locked with your phrase) and the 12 places on the People page |
 | 2026-12-16 18:23 | 0c6f211 | LIVE: 4 seasons and 17 holidays on the island and in the cottage, following her computer's date |
+| 2026-12-16 18:34 | e172c53 | LIVE: Quacky's original built-in lines, and room in the locked cottage file for the private ones (they start working after the next lock) |
