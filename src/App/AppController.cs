@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Linq;
 using System.Windows.Forms;
 using ArpitaCore;
 using Json = OllyCore.Json;
@@ -152,23 +153,28 @@ namespace ArpitaApp
         {
             if (engine.Underwater) engine.ToggleUnderwater();
             treats.Hide(); panelWin.Hide();
-            if (cottage == null) cottage = new CottageWindow(art, icon, () => engine.MoonUp, () => engine.World.Christmas);
+            if (cottage == null) cottage = new CottageWindow(art, icon, () => engine.MoonUp, () => engine.World.Look);
             cottage.Open();
         }
 
-        /// <summary>On an anniversary or a birthday (once she has unlocked the cottage): a party, once that day.</summary>
+        /// <summary>On an anniversary or a birthday (once she has unlocked the cottage), or a holiday: a party, once that day.</summary>
         private void CheckSpecialDay()
         {
             CottagePack pack = CottageVault.Opened;
-            if (pack == null || paused) return;
+            if (paused) return;
             DateTime today = DateTime.Today;
             var world = state.SettingsFor("world");
             string key = today.ToString("yyyy-MM-dd");
-            if (world.TryGetValue("partied", out object last) && (last as string) == key) return;
-            var now = pack.On(today);
-            if (now.Count == 0 || !engine.Celebrate(now[0].Greeting(today))) return;
-            world["partied"] = key;
-            SaveSoon();
+            bool Done(string what) => world.TryGetValue(what, out object last) && (last as string) == key;
+            SpecialDay day = pack?.On(today).FirstOrDefault();
+            if (day != null && !Done("partied"))
+            {
+                if (engine.Celebrate(day.Greeting(today))) { world["partied"] = key; SaveSoon(); }
+                return;
+            }
+            // A holiday: somebody says so, in their turn.
+            Holiday h = engine.World.SeasonMode == "off" ? null : Seasons.Today(today);
+            if (h != null && !Done("greeted") && engine.Celebrate(h.Say, h.Party)) { world["greeted"] = key; SaveSoon(); }
         }
 
         private void ShowPanel(string id, Point near)

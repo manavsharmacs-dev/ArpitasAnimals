@@ -54,6 +54,7 @@ namespace ArpitaApp
             Registry.Load(ReadText("characters.json"));
             Registry.AddToRoster();
             Personality.Load(ReadText("Art.personality.json"));
+            Seasons.Load(ReadText("Art.seasons.json"));
             Feeds.Load(ReadText("Art.feeds.json"));
             PetChat.Load(ReadText("Art.chat.json"));
             Weather.Load(ReadText("Art.weather.json"));
@@ -209,7 +210,7 @@ namespace ArpitaApp
 
         /// <summary>An animal's picture right now: dry and tilted if it's in the water, turned the way it faces, hat on at
         /// Christmas. ax and ground: where its feet are in the picture (pixels from the left and from the top).</summary>
-        public Frame Pose(DesktopPet p, bool hats, out double ax, out double ground)
+        public Frame Pose(DesktopPet p, string hat, out double ax, out double ground)
         {
             Frame f = p.CurrentFrame;
             SpriteSet set = p.Sprites;
@@ -223,7 +224,7 @@ namespace ArpitaApp
                 if (!ReferenceEquals(t, f)) { f = t; ax += TurnPad; ground += TurnPad; }
             }
             f = Oriented(f, p.FacingRight);
-            if (hats) { f = Hats.Wear(f, p, out int pad); ground += pad; }
+            if (hat != "") { f = Hats.Wear(f, p, hat, out int pad); ground += pad; }
             return f;
         }
 

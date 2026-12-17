@@ -140,14 +140,14 @@ final class OceanWorldModel: ObservableObject {
     var homes: [Home] = [], fx: [LandFx] = [], leashes: [String: CAShapeLayer] = [:]
     let overlay = CALayer(), cloud = CALayer()
     // Sky and seasons (Season.swift)
-    let sky = CALayer(), snowfall = Snowfall(), rainfall = Snowfall()
+    let sky = CALayer(), snowfall = Snowfall(), rainfall = Snowfall(), driftfall = Snowfall()
     /// She clicked the signpost.
     var onSign: (() -> Void)?
     /// She clicked her cottage (nil: there's nothing in it yet).
     var onCottage: (() -> Void)?
     /// The chat button.
     var onChat: (() -> Void)?
-    var landPicture = CALayer(), skyKey = "", snowLevel = 0, snowDepth = 0.0, treats: [Treat] = [], party: Party?
+    var landPicture = CALayer(), skyKey = "", landLook = "", snowLevel = 0, snowDepth = 0.0, treats: [Treat] = [], party: Party?
     var cursorNow = CGPoint.zero
     var pressed: Target?, pressPoint = CGPoint.zero, grabOffset = CGPoint.zero, dragging = false
     var samples: [(CGPoint, Double)] = []
@@ -304,9 +304,9 @@ final class OceanWorldModel: ObservableObject {
 
         landGroup.sublayers = nil; waterGroup.sublayers = nil; weeds = []; fish = []
         let landH = Scenery.treeRoom + Scenery.landAbove + Scenery.landBelow
-        let land = picture(Scenery.land(width: s.width, snow: snowLevel))
+        let land = picture(Scenery.land(width: s.width, snow: snowLevel, look: Season.look))
         landPicture = land
-        snowfall.removeFromSuperlayer(); rainfall.removeFromSuperlayer()
+        snowfall.removeFromSuperlayer(); rainfall.removeFromSuperlayer(); driftfall.removeFromSuperlayer(); driftfall.kind = ""; landLook = Season.look.key
         land.frame = CGRect(x: 0, y: -Scenery.landBelow, width: land.bounds.width, height: landH)
         landGroup.addSublayer(land); landGroup.addSublayer(landPets)
 

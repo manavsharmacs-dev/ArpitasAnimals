@@ -154,12 +154,14 @@ namespace ArpitaApp
                 foreach (DesktopPet p in pets) p.EndErrand();
                 ViewChanged?.Invoke();
             }
-            world.ChristmasMode = WorldSetting("christmas", "auto");
+            world.SeasonMode = WorldSetting("christmas", "auto");
             world.SignOn = WorldSetting("sign", "on") != "off";
             if (world.Outside != null && (DateTime.UtcNow - world.Outside.AtUtc > TimeSpan.FromHours(3) || WorldSetting("town", "") == "")) world.Outside = null;      // too old to trust
             world.SetTime(t, WorldSetting("daynight", "real"));
             world.Shower = t.Minute % 8 < 4;
-            world.Christmas = World.IsChristmas(world.ChristmasMode, t);
+            world.Look = Seasons.At(world.SeasonMode, t);
+            world.SnowFloor = island ? world.Look.Snow : 0;
+            world.Drifting = !world.Raining && !world.Flakes && World.DriftingAt(t, world.Look, world.MoonUp);
             world.Snowing = World.SnowingAt(t, world.Christmas);
         }
 
@@ -230,11 +232,11 @@ namespace ArpitaApp
         }
 
         /// <summary>A special day: one of them says so, and everyone parades. False if nobody's out to do it.</summary>
-        public bool Celebrate(string greeting)
+        public bool Celebrate(string greeting, bool party = true)
         {
             if (hidden || pausedForFullscreen || Underwater || pets.Count == 0) return false;
             DesktopPet who = pets.Find(p => p.Info.Id == "manny") ?? pets.Find(p => p.Info.Id == "arpita") ?? pets[0];
-            StartParty();
+            if (party) StartParty();
             who.Say(greeting, 8);
             return true;
         }
@@ -874,7 +876,7 @@ namespace ArpitaApp
                     else if (bubbleKey != null) { bubbleWin?.HideWindow(); bubbleKey = null; }
                     return;
                 }
-                Frame f = engine.art.Pose(pet, engine.world.Christmas, out double ax, out double ground);      // Santa hats in December
+                Frame f = engine.art.Pose(pet, engine.world.Look.Hat, out double ax, out double ground);      // Santa hats at Christmas, witch hats at Halloween
                 int left = (int)Math.Round(primary.X + pet.Pos.X * dpi - ax * scale);
                 int top = (int)Math.Round(primary.Bottom - pet.Pos.Y * dpi - ground * scale);
                 if (!ReferenceEquals(f, lastFrame) || pet.FacingRight != lastFacing || scale != lastScale)

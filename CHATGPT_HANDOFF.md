@@ -37,3 +37,5 @@ State on 2026-12-15. Newer than `HANDOFF.md`, `mac/MAC_HANDOFF.md` and `mac/ARPI
 6. (Done 2026-12-16) Manav is on Windows too: `Manav.cs`.
 
 **Chat (2026-12-15):** see the last WORKLOG entry. To change how someone talks, edit `src/App/Art/chat.json`. Arpita types in her own DeepSeek key; never put one in the code.
+
+**Seasons and holidays (2026-12-16):** everything is in `tools/seasons.py`; see the last WORKLOG entry. Don't add date checks in the code.

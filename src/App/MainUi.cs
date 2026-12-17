@@ -516,8 +516,8 @@ namespace ArpitaApp
             Toggle(g, "set.sign", card.X + 36, y, card.Width - 72, "Time and weather sign",
                 town == "" ? "Choose your town to see its weather, on the sign and on the island" : "The weather in " + town + ", on the sign and on the island", W("sign", "on") != "off", v => world["sign"] = v ? "on" : "off");
             SecondaryButton(g, "set.town", new RectangleF(card.Right - 36 - 64 - 12 - 122, y + 8, 122, 36), town == "" ? "Choose town" : "Change town", true, () => TownClicked?.Invoke(), false, 14); y += Row;
-            Toggle(g, "set.christmas", card.X + 36, y, card.Width - 72, "Christmas snow and Santa hats",
-                "Every December: snow showers, hats, and everyone hides from the snow", W("christmas", "auto") != "off",
+            Toggle(g, "set.christmas", card.X + 36, y, card.Width - 72, "Seasons and holidays",
+                "Your island and cottage change with the year: snow, blossoms, Holi, Halloween, Diwali and more", W("christmas", "auto") != "off",
                 v => world["christmas"] = v ? "auto" : "off"); y += Row;
             Toggle(g, "set.homes", card.X + 36, y, card.Width - 72, "Homes for everyone",
                 "Your house, doggie bed, cat tree, Club Arpita on the seabed and more", W("homes", "on") != "off",

@@ -79,6 +79,7 @@ namespace ArpitaApp
             public uint Argb(double a = 1) => ((uint)(a * 255 + 0.5) << 24) | ((uint)R << 16) | ((uint)G << 8) | (uint)B;
         }
         private static Rgb C(double r, double g, double b) => new Rgb(r, g, b);
+        private static Rgb C(uint argb) => new Rgb(argb >> 16 & 255, argb >> 8 & 255, argb & 255);
         private static void Set(Canvas c, int x, int y, Rgb k, double a = 1) => c.Blend(x, y, 1, 1, k.Argb(a));
 
         /// <summary>Repeatable "random" in 0..1, so the scenery looks the same every time.</summary>
@@ -119,12 +120,15 @@ namespace ArpitaApp
         // ================= the land =================
 
         /// <summary>snow: 0 (none) to 3 (deep), settling on the grass, bushes and palms.</summary>
-        public static Canvas Land(double width, int snow = 0)
+        public static Canvas Land(double width, int snow = 0, SeasonLook look = null)
         {
+            look = look ?? SeasonLook.Plain;
             int w = (int)(width / Px) + 1, sky = (int)(TreeRoom / Px), shore = sky + (int)(LandAbove / Px);
             var c = new Canvas(w, shore + (int)(LandBelow / Px));
             Rgb edge = C(38, 84, 44), g1 = C(138, 190, 84), g2 = C(108, 168, 72), g3 = C(86, 146, 62), s1 = C(244, 220, 160), s2 = C(230, 200, 138), wet = C(196, 160, 104);
             Rgb b1 = C(126, 184, 86), b2 = C(86, 146, 66), b3 = C(58, 112, 54), white = C(255, 255, 255), cold = C(220, 235, 250);
+            if (look.Grass != null) { edge = C(look.Grass[0]); g1 = C(look.Grass[1]); g2 = C(look.Grass[2]); g3 = C(look.Grass[3]); }
+            if (look.Bush != null) { b1 = C(look.Bush[0]); b2 = C(look.Bush[1]); b3 = C(look.Bush[2]); }
             int Top(int x) => sky + 2 + (int)(Noise(x / 46.0, 1) * 6 + Noise(x / 11.0, 2) * 2);
             int Beach(int x) => shore - 17 + (int)(Noise(x / 38.0, 3) * 7 + Noise(x / 9.0, 4) * 2);
 
@@ -164,14 +168,16 @@ namespace ArpitaApp
                 if (Hash(x, 13) > 0.7) Set(c, x, b + 1, g3);
             }
             Rgb[] petals = { C(255, 255, 255), C(255, 160, 188), C(255, 214, 92), C(190, 150, 236) };
+            if (look.Flowers != null) petals = Array.ConvertAll(look.Flowers, C);
+            double blooms = look.Base == "spring" ? 0.65 : look.Base == "autumn" || look.Id == "holi" ? 0.5 : 0.3;
             for (int i = 0; i < w / 9; i++)
             {
                 int x = (int)(Hash(i, 40) * w), t = Top(x) + 6, b = Beach(x) - 3;
                 if (b <= t) continue;
                 int y = t + (int)(Hash(i, 41) * (b - t));
-                if (Hash(i, 42) < 0.3 && snow < 2)
+                if (Hash(i, 42) < blooms && snow < 2)
                 {
-                    Rgb p = petals[(int)(Hash(i, 43) * 4) % 4];
+                    Rgb p = petals[(int)(Hash(i, 43) * petals.Length) % petals.Length];
                     Set(c, x, y + 1, p); Set(c, x - 1, y, p); Set(c, x + 1, y, p); Set(c, x, y - 1, p); Set(c, x, y, C(250, 190, 60)); Set(c, x, y + 2, edge);
                 }
                 else { Set(c, x, y, edge); Set(c, x, y - 1, g3); Set(c, x - 1, y - 1, edge); Set(c, x + 1, y - 2, edge); Set(c, x + 1, y - 1, g3); }
@@ -191,7 +197,27 @@ namespace ArpitaApp
                             for (int k = 0; k < snow && y + k < c.H; k++) if ((c.Px[(y + k) * w + x] >> 24) > 200) Set(c, x, y + k, k == snow - 1 && snow > 1 ? cold : white);
                             y += 4;
                         }
+            Things(c, w, look, Top, Beach);
             return c;
+        }
+
+        /// <summary>What's lying about at this time of year: pumpkins, diyas, snowmen (homes/out_&lt;id&gt;.png, 30 x 30 each).</summary>
+        private static void Things(Canvas c, int w, SeasonLook look, Func<int, int> top, Func<int, int> beach)
+        {
+            Frame f = look.Id == "" ? null : SpriteLibrary.LoadHome("out_" + look.Id);
+            if (f == null) return;
+            int kinds = f.W / 30, n = Math.Max(3, w / 64);
+            for (int i = 0; i < n; i++)
+            {
+                int x = (int)((i + 0.2 + Hash(i, 70) * 0.6) / n * w), foot = top(x) + 10 + (int)(Hash(i, 71) * Math.Max(1, beach(x) - top(x) - 12)), k = i % kinds * 30;
+                if (Math.Abs(x - 0.2 * w) < 78) continue;      // her cottage stands here
+                for (int yy = 0; yy < 30; yy++)
+                    for (int xx = 0; xx < 30; xx++)
+                    {
+                        uint p = f.Px[yy * f.W + k + xx];
+                        if (p >> 24 != 0) Set(c, x - 15 + xx, foot - 29 + yy, C(p), (p >> 24) / 255.0);
+                    }
+            }
         }
 
         private static void Palm(Canvas c, int x, int foot, int lean)

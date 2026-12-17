@@ -93,7 +93,7 @@ namespace ArpitaApp
                 CottagePack memories = SampleMemories();
                 void CottageShot(string name, CottagePack pack, CottageUi.Page page, DateTime day, bool night, int turn = 0)
                 {
-                    var c = new CottageUi(art) { Pack = pack, Showing = page, Today = () => day, Night = () => night, Christmas = () => day.Month == 12 };
+                    var c = new CottageUi(art) { Pack = pack, Showing = page, Today = () => day, Night = () => night, Look = () => Seasons.At("auto", day) };
                     c.Tick(3.3); c.Turn(turn);
                     using (var bmp = new Bitmap((int)CottageUi.W, (int)CottageUi.H, PixelFormat.Format32bppArgb))
                     {
@@ -108,6 +108,11 @@ namespace ArpitaApp
                 CottageShot("63-cottage-photo.png", memories, CottageUi.Page.Photo, plain, false, 1);
                 CottageShot("64-cottage-letter.png", memories, CottageUi.Page.Letter, plain, false);
                 CottageShot("65-cottage-days.png", memories, CottageUi.Page.Days, plain, false);
+
+                CottageShot("66-cottage-holi.png", memories, CottageUi.Page.Room, new DateTime(2027, 3, 22), false);
+                CottageShot("67-cottage-diwali.png", memories, CottageUi.Page.Room, new DateTime(2027, 10, 29), true);
+                CottageShot("68-cottage-summer.png", memories, CottageUi.Page.Room, new DateTime(2027, 7, 20), true);
+                CottageShot("69-cottage-halloween.png", memories, CottageUi.Page.Room, new DateTime(2027, 10, 25), true);
 
                 // The desktop: animals on the taskbar plus the dock
                 DesktopPreview(art, Path.Combine(dir, "08-desktop.png"));
@@ -285,6 +290,17 @@ namespace ArpitaApp
                 Run(n == 0 ? 22 : 34);
                 if (n == 0) { world.Pack.Throw("ball", new Vec(1000, 420)); Run(1.2); }
                 Snap((37 + n * 3) + "-island-" + n + ".png");
+                if (n == 4)
+                {
+                    // the island through the year
+                    foreach (string id in Seasons.Ids.ToArray())
+                    {
+                        world.Look = Seasons.Of(id, id == "holi" || id == "easter" || id == "stpatrick" ? "spring" : id == "july4" || id == "rakhi" || id == "janmashtami" || id == "ganesh" ? "summer" : id == "diwali" || id == "dussehra" || id == "karva" || id == "halloween" || id == "thanksgiving" ? "autumn" : "winter");
+                        world.SnowDepth = id == "christmas" ? 0.9 : world.Look.Snow;
+                        Snap("70-season-" + id + ".png");
+                    }
+                    world.Look = SeasonLook.Plain; world.SnowDepth = 0;
+                }
                 if (n == 4)
                     foreach (string[] t in Manav.Together)
                     {

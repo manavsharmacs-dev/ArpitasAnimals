@@ -17,7 +17,7 @@ enum Season {
         set { d.set(newValue, forKey: "skyMode") }
     }
     static var dayNightOn: Bool { skyMode != "off" }
-    /// "auto" (December), "on" or "off".
+    /// "auto" (the seasons follow the date), "off", "on" (always Christmas), or the name of one look.
     static var christmasMode: String { get { d.string(forKey: "christmas") ?? "auto" } set { d.set(newValue, forKey: "christmas") } }
 
     /// 20 minutes of day, then 20 of night. It follows the real clock, so it carries on after a restart.
@@ -40,7 +40,20 @@ enum Season {
     static var isNight: Bool { dayNightOn && (skyMode == "fast" ? clock >= half : hour >= 22 || hour < 6) }
     /// 0 to 1 across the current day or night.
     static var progress: Double { clock.truncatingRemainder(dividingBy: half) / half }
-    static var christmas: Bool { christmasMode == "on" || christmasMode != "off" && Calendar.current.component(.month, from: now) == 12 }
+    /// How the island looks now: the season, or the holiday that's up (Seasons.swift).
+    static var look: SeasonLook {
+        let mode = pretendLook ?? christmasMode, day = Calendar.current.startOfDay(for: now)
+        if let l = lately, l.mode == mode, l.day == day { return l.look }
+        let l = Seasons.at(mode, day); lately = (mode, day, l); return l
+    }
+    static var pretendLook: String?
+    private static var lately: (mode: String, day: Date, look: SeasonLook)?
+    static var christmas: Bool { look.id == "christmas" }
+    /// Petals, leaves, fireflies or fireworks: three minutes in every ten.
+    static var drifting: Bool {
+        let l = look, night = moonUp
+        return !l.fall.isEmpty && Calendar.current.component(.minute, from: now) % 10 < 3 && (night || !["firefly", "firework", "spark"].contains(l.fall))
+    }
     /// Snow showers: five minutes out of every nine, at Christmas time.
     static var snowing: Bool {
         if let p = pretendSnow { return p }
@@ -258,7 +271,8 @@ extension OceanWorldModel {
     func updateSeason(_ dt: Double) {
         let snow = Season.snowing
         Outside.shared.update()
-        snowDepth = clamp(snowDepth + (snow || Outside.shared.now?.kind == "snow" ? dt / 180 : -dt / 120), 0, 1)
+        let rest = Season.look.snow      // snow that stays all winter
+        snowDepth = snowDepth < rest ? min(rest, snowDepth + dt / 20) : clamp(snowDepth + (snow || Outside.shared.now?.kind == "snow" ? dt / 180 : -dt / 120), rest, 1)
         updateTreats(dt)
         updateParty(dt)
         for a in actors where a.place == .land {
@@ -283,14 +297,20 @@ extension OceanWorldModel {
         }
         // Snow settles on the land in steps, and on the roofs.
         let level = snowDepth > 0.66 ? 3 : snowDepth > 0.33 ? 2 : snowDepth > 0.06 ? 1 : 0
-        if level != snowLevel { snowLevel = level; landPicture.contents = Scenery.land(width: size.width, snow: level) }
-        let cap = snowDepth > 0.6 ? 3 : snowDepth > 0.25 ? 2 : snowDepth > 0.05 ? 1 : 0, bulbs = Season.christmas ? Int(elapsed * 2) % 4 : -1
-        for h in homes { h.dress(cap: cap, bulbs: bulbs) }
+        let look = Season.look
+        if level != snowLevel || look.key != landLook { snowLevel = level; landLook = look.key; landPicture.contents = Scenery.land(width: size.width, snow: level, look: look) }
+        let cap = snowDepth > 0.6 ? 3 : snowDepth > 0.25 ? 2 : snowDepth > 0.05 ? 1 : 0, bulbs = look.twinkle ? Int(elapsed * 2) % max(1, look.string.count) : 0
+        for h in homes { h.dress(cap: cap, bulbs: bulbs, look: look) }
         let kind = Outside.shared.now?.kind, wet = (kind == "rain" || kind == "storm") && flood < 0.97
         if wet != (rainfall.superlayer != nil) { if wet { rainfall.start(size, ground: landBase + 30, rain: true); root.insertSublayer(rainfall, above: landGroup) } else { rainfall.removeFromSuperlayer() } }
         let falling = (Season.snowing || kind == "snow") && flood < 0.97
         if falling != (snowfall.superlayer != nil) {
             if falling { snowfall.start(size, ground: landBase + 30); root.insertSublayer(snowfall, above: landGroup) } else { snowfall.removeFromSuperlayer() }
+        }
+        let drift = Season.drifting && !wet && !falling && flood < 0.3 ? look.key : ""
+        if drift != driftfall.kind {
+            driftfall.removeFromSuperlayer(); driftfall.kind = drift
+            if !drift.isEmpty { driftfall.drift(size, ground: landBase + 30, look: look); root.insertSublayer(driftfall, above: landGroup) }
         }
         for t in treats {
             t.layer.position = CGPoint(x: t.x.rounded(), y: (t.wet ? t.y - 8 : 16 + t.lane + t.y).rounded())
@@ -298,12 +318,13 @@ extension OceanWorldModel {
         }
     }
 
-    /// Santa hats, on everyone's head, at Christmas (not over a scuba mask).
+    /// Santa hats at Christmas, witch hats at Halloween (not over a scuba mask).
     func hat(_ a: OceanActor, _ img: CGImage) {
         let person = a.pet.info.isPerson
-        guard Season.christmas, !(person && a.place != .land), let at = HatArt.spot(img, center: person), let pic = HatArt.image else { a.hat.isHidden = true; return }
-        if a.hat.superlayer == nil { a.hat.contents = pic; a.hat.magnificationFilter = .nearest; a.hat.anchorPoint = CGPoint(x: 0.5, y: 0); a.layer.addSublayer(a.hat) }
-        a.hat.isHidden = false
+        let kind = Season.look.hat
+        guard !kind.isEmpty, !(person && a.place != .land), let at = HatArt.spot(img, center: person), let pic = kind == "witch" ? HatArt.witch : HatArt.image else { a.hat.isHidden = true; return }
+        if a.hat.superlayer == nil { a.hat.magnificationFilter = .nearest; a.hat.anchorPoint = CGPoint(x: 0.5, y: 0); a.layer.addSublayer(a.hat) }
+        a.hat.isHidden = false; a.hat.contents = pic
         let px = a.layer.bounds.width / CGFloat(img.width), s = person ? 3 * a.pet.scale / a.pet.info.scale : min(a.pet.scale, 1.6 * a.pet.scale / a.pet.info.scale)
         a.hat.bounds = CGRect(x: 0, y: 0, width: CGFloat(pic.width) * s, height: CGFloat(pic.height) * s)
         a.hat.position = CGPoint(x: CGFloat(at.x) * px, y: a.layer.bounds.height - CGFloat(at.y) * px - 2.2 * s)
@@ -326,7 +347,7 @@ struct Pixels {
 }
 
 enum HatArt {
-    static let image = Art.png("art/things/hat.png")
+    static let image = Art.png("art/things/hat.png"), witch = Art.png("art/homes/hat_witch.png")
     private static var spots: [ObjectIdentifier: (CGImage, (x: Double, y: Double)?)] = [:]
     /// The top of its head in this picture (the animals all face right): the front-most pixel of the biggest shape's top rows.
     static func spot(_ img: CGImage, center: Bool) -> (x: Double, y: Double)? {
@@ -401,6 +422,39 @@ enum SkyArt {
 
 /// Falling snow. The graphics system moves the flakes by itself, so it costs the app next to nothing.
 final class Snowfall: CAEmitterLayer {
+    var kind = ""
+    /// Petals, leaves, hearts, colours, sparks, fireflies or fireworks.
+    func drift(_ size: CGSize, ground: CGFloat, look: SeasonLook) {
+        frame = CGRect(origin: .zero, size: size); emitterShape = .line; beginTime = CACurrentMediaTime()
+        let fall = look.fall, up = fall == "firefly" || fall == "spark", drop = size.height - ground, wide = Float(size.width / 1470) / Float(max(1, look.fallColors.count))
+        emitterPosition = CGPoint(x: size.width / 2, y: up ? ground + 20 : size.height + 6); emitterSize = CGSize(width: size.width, height: 1)
+        if fall == "firework" {
+            emitterPosition = CGPoint(x: size.width / 2, y: ground + drop * 0.45); emitterSize = CGSize(width: size.width * 0.85, height: size.height * 0.2); emitterShape = .rectangle
+        }
+        let shapes: [String: [String]] = ["petal": ["##", "#."], "leaf": [".#.", "###", "##.", "#.."], "heart": ["##.##", "#####", ".###.", "..#.."], "powder": [".##.", "####", ".##."], "firefly": ["##", "##"], "spark": ["#"], "firework": ["##", "##"]]
+        emitterCells = look.fallColors.map { color in
+            let c = CAEmitterCell(), rows = shapes[fall] ?? ["#"], pic = PixelCanvas(rows[0].count, rows.count)
+            for (y, r) in rows.enumerated() { for (x, ch) in r.enumerated() where ch == "#" { pic.set(x, y, color, fall == "powder" ? 0.6 : 1) } }
+            c.contents = pic.image(); c.magnificationFilter = "nearest"; c.scale = 2
+            switch fall {
+            case "firefly":
+                c.birthRate = 3 * wide; c.lifetime = 7; c.lifetimeRange = 3; c.velocity = 12; c.velocityRange = 10; c.emissionRange = .pi; c.yAcceleration = 1.5; c.alphaSpeed = -0.13
+            case "spark":
+                c.birthRate = 16 * wide; c.lifetime = 5; c.lifetimeRange = 2; c.velocity = 34; c.velocityRange = 14; c.emissionLongitude = .pi / 2; c.emissionRange = 0.5; c.alphaSpeed = -0.2
+            case "firework":
+                // An unseen seed that goes off where it's born.
+                let seed = CAEmitterCell()
+                seed.birthRate = 0.55 * wide; seed.lifetime = 0.12; seed.contents = PixelCanvas(1, 1).image()
+                c.birthRate = 420; c.duration = 0.1; c.lifetime = 1.4; c.lifetimeRange = 0.4; c.velocity = 105; c.velocityRange = 50; c.emissionRange = .pi * 2; c.yAcceleration = -34; c.alphaSpeed = -0.65; c.scale = 1.4
+                seed.emitterCells = [c]; return seed
+            default:
+                let speed = fall == "powder" ? 30.0 : 44.0
+                c.birthRate = 5 * wide; c.velocity = CGFloat(speed); c.velocityRange = 14; c.emissionLongitude = -.pi / 2; c.emissionRange = 0.5; c.xAcceleration = 0.6; c.lifetime = Float(drop / CGFloat(speed)); c.lifetimeRange = 1.5
+                if fall == "petal" || fall == "leaf" { c.spin = 0.8; c.spinRange = 2 }
+            }
+            return c
+        }
+    }
     func start(_ size: CGSize, ground: CGFloat, rain: Bool = false) {
         frame = CGRect(origin: .zero, size: size)
         emitterShape = .line; emitterPosition = CGPoint(x: size.width / 2, y: size.height + 6); emitterSize = CGSize(width: size.width, height: 1)
@@ -426,19 +480,19 @@ final class Snowfall: CAEmitterLayer {
 }
 
 extension Home {
-    /// Snow on the roof and a string of Christmas lights.
-    func dress(cap: Int, bulbs: Int) {
-        let sign = kind.kind == "sign", key = "\(cap)|\(bulbs)" + (sign ? SignArt.key(Date()) : "")
+    /// Snow on the roof, and the season's lights or flowers along the top.
+    func dress(cap: Int, bulbs: Int, look: SeasonLook) {
+        let sign = kind.kind == "sign", key = "\(cap)|\(look.key)\(bulbs)" + (sign ? SignArt.key(Date()) : "")
         guard key != dressed else { return }
         dressed = key
         if let i = looks[key] { layer.contents = i; return }
         guard let img = Art.png("art/homes/\(kind.kind).png"), let p = Pixels(img) else { return }
         // Three rows are added on top for the snow; the layer is that much taller.
-        let c = PixelCanvas(p.w, p.h + 3), colors = [RGB(255, 95, 110), RGB(255, 211, 74), RGB(95, 200, 255), RGB(124, 220, 106)]
+        let c = PixelCanvas(p.w, p.h + 3), colors = look.string
         for y in 0..<p.h { for x in 0..<p.w { let i = (y * p.w + x) * 4; if p.px[i + 3] > 0 { let a = Double(p.px[i + 3]) / 255; c.set(x, y + 3, RGB(Double(p.px[i]) / a, Double(p.px[i + 1]) / a, Double(p.px[i + 2]) / a), a) } } }
         for x in 0..<p.w {
             guard let top = (0..<p.h).first(where: { p.solid(x, $0) }) else { continue }
-            if bulbs >= 0, x >= 2, x < p.w - 2, (x - 2) % 5 == 0 { c.set(x, top + 4, colors[(x / 5 + bulbs) % 4]) }
+            if !colors.isEmpty, x >= 2, x < p.w - 2, (x - 2) % 5 == 0 { for k in 0..<4 where top + 1 + k / 2 < p.h && p.solid(x + k % 2, top + 1 + k / 2) { c.set(x + k % 2, top + 4 + k / 2, colors[(x / 5 + bulbs) % colors.count]) } }
             let n = cap == 0 ? 0 : cap + ((x * 7) % 5 == 0 ? 1 : 0)
             if n > 0 { for k in 1...n { c.set(x, top + 3 - k, k == n ? RGB(220, 235, 250) : RGB(255, 255, 255)) } }
         }

@@ -42,7 +42,8 @@ namespace ArpitaApp
         public Piece Land(Shore s, World w)
         {
             int snow = SnowLevel(w);
-            return new Piece { Name = "land" + snow, Art = Get("land" + snow, () => Scenery.Land(width, snow)), Top = s.SurfaceY + Shore.WaterTop + s.LandRise + Scenery.LandAbove + Scenery.TreeRoom };
+            SeasonLook look = w?.Look ?? SeasonLook.Plain;
+            return new Piece { Name = "land" + snow + look.Key, Art = Get("land" + snow + look.Key, () => Scenery.Land(width, snow, look)), Top = s.SurfaceY + Shore.WaterTop + s.LandRise + Scenery.LandAbove + Scenery.TreeRoom };
         }
         public Piece Back(Shore s) => new Piece { Name = "back", Art = Get("back", () => Scenery.BackStrip(width)), Top = s.Waterline + Scenery.BackUp, Slide = Slide(s.Time, 11) };
         public Piece Sea(Shore s) => new Piece { Name = "sea", Art = Get("sea", () => Scenery.Sea(width, depth)), Top = s.Waterline };
@@ -119,7 +120,7 @@ namespace ArpitaApp
             void Animal(DesktopPet p)
             {
                 if (p.Done || (p as DogPet)?.Hidden == true) return;
-                Frame f = art.Pose(p, w.Christmas, out double ax, out double ground);
+                Frame f = art.Pose(p, w.Look.Hat, out double ax, out double ground);
                 double k = p.Scale;
                 using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, 1)) g.DrawImage(b, (float)(p.Pos.X - ax * k), Y(p.Pos.Y) - (float)(ground * k), (float)(f.W * k), (float)(f.H * k));
             }
@@ -128,7 +129,7 @@ namespace ArpitaApp
             {
                 Draw(Land(s, w));
                 foreach (Thing t in Things(s, w, pets))
-                    if (t.Home != null) Pic(WorldView.Decorated(WorldView.Picture(t.Home.Kind.Kind, w, DateTime.Now), w.SnowDepth, w.Christmas, w.Now), t.Home.X, t.Y, t.Home.Kind.Scale, t.Home.Flip);
+                    if (t.Home != null) Pic(WorldView.Decorated(WorldView.Picture(t.Home.Kind.Kind, w, DateTime.Now), w.SnowDepth, w.Look, w.Now), t.Home.X, t.Y, t.Home.Kind.Scale, t.Home.Flip);
                     else if (t.Pet != null) Animal(t.Pet);
                     else if (t.Toy != null) Pic(SpriteLibrary.Prop(t.Toy.Kind), t.Toy.X, t.Y, Toy.Scale);
                     else if (t.Poop != null) Pic(SpriteLibrary.Prop(t.Poop.Big ? "poop_big" : "poop_small"), t.Poop.X, t.Y, Toy.Scale);

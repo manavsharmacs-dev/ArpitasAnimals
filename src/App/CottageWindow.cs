@@ -16,9 +16,9 @@ namespace ArpitaApp
         private double last;
         private float k = 1;
 
-        public CottageWindow(SpriteLibrary art, Icon icon, Func<bool> night, Func<bool> christmas)
+        public CottageWindow(SpriteLibrary art, Icon icon, Func<bool> night, Func<SeasonLook> look)
         {
-            ui = new CottageUi(art) { Night = night, Christmas = christmas, Pack = CottageVault.Opened, Close = Hide };
+            ui = new CottageUi(art) { Night = night, Look = look, Pack = CottageVault.Opened, Close = Hide };
             ui.TryPhrase = TryPhrase;
             Text = "Arpita's cottage"; Icon = icon;
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; KeyPreview = true;

@@ -211,8 +211,9 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
         sun.submenu = suns; m.addItem(sun)
         let sign = NSMenuItem(title: "Time and weather sign", action: #selector(menuSign(_:)), keyEquivalent: ""); sign.target = self; sign.state = SignArt.on ? .on : .off; m.addItem(sign)
         let town = NSMenuItem(title: Outside.shared.town.map { "Weather for \($0)…" } ?? "Choose a town for the weather…", action: #selector(menuTown(_:)), keyEquivalent: ""); town.target = self; m.addItem(town)
-        let xmas = NSMenuItem(title: "Christmas snow and Santa hats", action: nil, keyEquivalent: ""), when = NSMenu()
-        for (v, t) in [("auto", "In December"), ("on", "Always"), ("off", "Never")] {
+        let xmas = NSMenuItem(title: "Seasons and holidays", action: nil, keyEquivalent: ""), when = NSMenu()
+        for (v, t) in [("auto", "Follow the calendar"), ("off", "Off")] + Seasons.names.map({ ($0.0, "Keep it " + $0.1) }) {
+            if v == Seasons.names.first?.0 { when.addItem(.separator()) }
             let i = NSMenuItem(title: t, action: #selector(menuChristmas(_:)), keyEquivalent: ""); i.target = self; i.representedObject = v; i.state = Season.christmasMode == v ? .on : .off; when.addItem(i)
         }
         xmas.submenu = when; m.addItem(xmas)

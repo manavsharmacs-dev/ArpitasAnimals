@@ -70,14 +70,20 @@ namespace ArpitaCore
 
         // ================= Christmas and snow =================
 
-        /// <summary>"auto" (December), "on" or "off".</summary>
-        public string ChristmasMode = "auto";
-        public bool Christmas;
+        /// <summary>"auto" (the seasons follow the date), "off", "on" (always Christmas), or the name of one look (Seasons.cs).</summary>
+        public string SeasonMode = "auto";
+        /// <summary>How the island looks now: the season, or the holiday that's up.</summary>
+        public SeasonLook Look = SeasonLook.Plain;
+        public bool Christmas { get => Look.Id == "christmas"; set => Look = value ? Seasons.Of("christmas") : SeasonLook.Plain; }
+        /// <summary>Petals, leaves, fireflies or fireworks are about. Like the rain, only for a few minutes at a time.</summary>
+        public bool Drifting;
+        public static bool DriftingAt(DateTime t, SeasonLook look, bool night) =>
+            look.Fall != "" && t.Minute % 10 < 3 && (night || look.Fall != "firefly" && look.Fall != "firework" && look.Fall != "spark");
+        /// <summary>Snow that stays all winter, on the island.</summary>
+        public double SnowFloor;
         public bool Snowing;
         /// <summary>0..1: how much snow has settled on the taskbar (grows while it snows, melts after).</summary>
         public double SnowDepth;
-
-        public static bool IsChristmas(string mode, DateTime t) => mode == "on" || (mode != "off" && t.Month == 12);
 
         /// <summary>Snow showers: about 5 minutes of snow out of every 9 (when it's Christmas time).</summary>
         public static bool SnowingAt(DateTime t, bool christmas)
@@ -196,7 +202,7 @@ namespace ArpitaCore
         public void Update(double dt, PetContext ctx)
         {
             Now += dt;
-            SnowDepth = MathUtil.Clamp(SnowDepth + (Flakes ? dt / 180 : -dt / 120), 0, 1);
+            SnowDepth = SnowDepth < SnowFloor ? Math.Min(SnowFloor, SnowDepth + dt / 20) : MathUtil.Clamp(SnowDepth + (Flakes ? dt / 180 : -dt / 120), SnowFloor, 1);
 
             foreach (Treat t in Treats)
             {

@@ -31,12 +31,13 @@ final class CottageVault: ObservableObject {
 }
 
 private func hex(_ v: Int, _ a: Double = 1) -> Color { Color(.sRGB, red: Double(v >> 16 & 255) / 255, green: Double(v >> 8 & 255) / 255, blue: Double(v & 255) / 255, opacity: a) }
+private func color(_ c: RGB) -> Color { Color(.sRGB, red: c.r / 255, green: c.g / 255, blue: c.b / 255) }
 private let line = hex(0x3a2630), crimson = hex(0x961828), red = hex(0xc81e32), gold = hex(0xe0a93c), goldL = hex(0xfbd876), goldD = hex(0xa06a1e), paper = hex(0xfff8ea), soft = hex(0x8c645a), ink = hex(0x46322d)
 
 struct CottageView: View {
     enum Page { case room, photo, letter, days }
     @ObservedObject var vault: CottageVault
-    private let fixedDay: Date?, night: () -> Bool, christmas: () -> Bool
+    private let fixedDay: Date?, night: () -> Bool, look: () -> SeasonLook
     private var today: Date { fixedDay ?? Date() }
     @State private var page: Page
     @State private var photo: Int
@@ -44,13 +45,15 @@ struct CottageView: View {
     @State private var message: String?
     @State private var opening = false
     @FocusState private var typing: Bool
-    init(vault: CottageVault, today: Date? = nil, night: @escaping () -> Bool = { Season.moonUp }, christmas: @escaping () -> Bool = { Season.christmas }, page: Page = .room, photo: Int = 0) {
-        self.vault = vault; fixedDay = today; self.night = night; self.christmas = christmas; _page = State(initialValue: page); _photo = State(initialValue: photo)
+    init(vault: CottageVault, today: Date? = nil, night: @escaping () -> Bool = { Season.moonUp }, look: @escaping () -> SeasonLook = { Season.look }, page: Page = .room, photo: Int = 0) {
+        self.vault = vault; fixedDay = today; self.night = night; self.look = look; _page = State(initialValue: page); _photo = State(initialValue: photo)
     }
 
     private static func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x * 4, y: y * 4, width: w * 4, height: h * 4) }
     private let frameBox = box(80, 13, 76, 57), plaque = box(92, 79, 52, 8), calendar = box(181, 9, 38, 33), envelope = box(24, 73, 24, 15), glass = box(15, 18, 38, 40)
-    private static let room = Art.png("art/homes/cottage_room.png"), xmas = Art.png("art/homes/cottage_xmas.png")
+    private static let room = Art.png("art/homes/cottage_room.png")
+    private static var rooms: [String: CGImage] = [:]
+    private static func dressed(_ id: String) -> CGImage? { if let i = rooms[id] { return i }; let i = Art.png("art/homes/cottage_\(id).png"); rooms[id] = i; return i }
     private static var pictures: [Int: NSImage] = [:]
     private func picture(_ i: Int) -> NSImage? {
         guard let p = vault.opened, p.photos.indices.contains(i) else { return nil }
@@ -104,9 +107,10 @@ struct CottageView: View {
             }
             spot(calendar, "All our special days") { page = .days }
         }
-        if let d = p.on(today).first {
+        let holiday = look().id.isEmpty ? nil : Seasons.today(today)
+        if let cheer = p.on(today).first?.greeting(today) ?? holiday?.say {
             at(CGRect(x: 250, y: 556, width: 460, height: 36)) {
-                Text(d.greeting(today)).font(.system(size: 19, weight: .bold)).foregroundColor(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(cheer).font(.system(size: 19, weight: .bold)).foregroundColor(.white).frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(RoundedRectangle(cornerRadius: 12).fill(crimson)).overlay(RoundedRectangle(cornerRadius: 12).stroke(goldL, lineWidth: 3))
             }
         }
@@ -192,24 +196,33 @@ struct CottageView: View {
     // MARK: the room
 
     private func draw(_ c: GraphicsContext, _ time: Double) {
-        let dark = night(), snow = christmas()
+        let dark = night(), look = self.look(), snow = look.id == "christmas" || look.snow > 0
         func noise(_ a: Int, _ b: Int) -> Double { let v = sin(Double(a) * 127.1 + Double(b) * 311.7) * 43758.5453; return v - v.rounded(.down) }
         func dot(_ k: Color, _ x: Double, _ y: Double, _ w: Double = 1, _ h: Double = 1) { c.fill(Path(CGRect(x: x.rounded(.down) * 4, y: y.rounded(.down) * 4, width: w * 4, height: h * 4)), with: .color(k)) }
         c.fill(Path(glass), with: .linearGradient(Gradient(colors: dark ? [hex(0x201c4c), hex(0x6e4e8c)] : [hex(0x7ec8f0), hex(0xffe2ce)]), startPoint: glass.origin, endPoint: CGPoint(x: glass.minX, y: glass.maxY)))
         if dark { for i in 0..<12 where (Int(time) + i) % 7 != 0 { dot(hex(0xfff4c8), 15 + noise(i, 1) * 37, 18 + noise(i, 2) * 26) } }
-        for x in 0..<38 { let up = (7 + sin(Double(x) * 0.2) * 2).rounded(.down); dot(snow ? hex(0xeef4ff) : dark ? hex(0x2f5a50) : hex(0x7cbe5c), Double(15 + x), 58 - up, 1, up) }
-        if snow { for i in 0..<26 { dot(.white, 15 + (noise(i, 3) * 38 + sin(time + Double(i)) * 2 + 38).truncatingRemainder(dividingBy: 37), 18 + (noise(i, 4) * 40 + time * Double(5 + i % 4)).truncatingRemainder(dividingBy: 39)) } }
+        for x in 0..<38 { let up = (7 + sin(Double(x) * 0.2) * 2).rounded(.down); dot(snow ? hex(0xeef4ff) : dark ? hex(0x2f5a50) : color(look.hill), Double(15 + x), 58 - up, 1, up) }
+        if snow { for i in 0..<26 { dot(.white, 15 + (noise(i, 3) * 38 + sin(time + Double(i)) * 2 + 38).truncatingRemainder(dividingBy: 37), 18 + (noise(i, 4) * 40 + time * Double(5 + i % 4)).truncatingRemainder(dividingBy: 39)) } } else if !look.fallColors.isEmpty {
+            let lights = ["firefly", "firework", "spark"].contains(look.fall)
+            for i in 0..<14 {
+                let k = color(look.fallColors[i % look.fallColors.count]), n = Double(i)
+                if !lights {
+                    let x = (noise(i, 3) * 38 + sin(time + n) * 3 + 38).truncatingRemainder(dividingBy: 37), y = (noise(i, 4) * 40 + time * Double(3 + i % 3)).truncatingRemainder(dividingBy: 39)
+                    dot(k, 15 + x, 18 + y)
+                } else if dark && sin(time * 2 + n * 1.7) > 0.2 { dot(k, 15 + noise(i, 3) * 37, (look.fall == "firework" ? 19 : 36) + noise(i, 4) * 18) }
+            }
+        }
         let whole = CGRect(x: 0, y: 0, width: 960, height: 600)
         func layer(_ i: CGImage?, _ r: CGRect) { if let i { c.draw(Image(decorative: i, scale: 1).interpolation(.none), in: r) } }
         layer(CottageView.room, whole)
         let beat = Int(time * 7)
-        for i in 0..<18 {
+        if look.id != "summer" { for i in 0..<18 {      // flowers in the hearth in summer
             let mid = 1 - abs(Double(i) - 8.5) / 9, tall = 4 + mid * 12 + noise(i, beat) * 5
             func flame(_ k: Color, _ part: Double) { let h = (tall * part).rounded(); dot(k, Double(191 + i), 104 - h, 1, h) }
             flame(hex(0xe8552c), 1); if mid > 0.15 { flame(hex(0xffa23a), 0.68) }; if mid > 0.4 { flame(hex(0xffe27a), 0.36) }
-        }
-        c.fill(Path(ellipseIn: CGRect(x: 600, y: 225, width: 400, height: 400)), with: .radialGradient(Gradient(colors: [hex(0xffa850, (dark ? 0.29 : 0.16) + Double(beat % 3) * 0.02), hex(0xffa850, 0)]), center: CGPoint(x: 800, y: 425), startRadius: 0, endRadius: 200))
-        if snow { layer(CottageView.xmas, whole) }
+        } }
+        if look.id != "summer" { c.fill(Path(ellipseIn: CGRect(x: 600, y: 225, width: 400, height: 400)), with: .radialGradient(Gradient(colors: [hex(0xffa850, (dark ? 0.29 : 0.16) + Double(beat % 3) * 0.02), hex(0xffa850, 0)]), center: CGPoint(x: 800, y: 425), startRadius: 0, endRadius: 200)) }
+        if !look.id.isEmpty { layer(CottageView.dressed(look.id), whole) }
         // the two of them on the rug
         for (id, x, tall, flip) in [("arpita", 422.0, 190.0, false), ("manny", 533, 200, true)] {
             let clip = Art.get(id).get("idle")
@@ -221,7 +234,7 @@ struct CottageView: View {
         }
         let bob = sin(time * 2) * 4
         for (x, y, w) in [(0, 0, 2), (3, 0, 2), (0, 1, 5), (1, 2, 3), (2, 3, 1)] { c.fill(Path(CGRect(x: 466 + Double(x) * 4, y: 372 + bob + Double(y) * 4, width: Double(w) * 4, height: 4)), with: .color(hex(0xe23a52))) }
-        if vault.opened?.on(today).isEmpty == false {
+        if vault.opened?.on(today).isEmpty == false || vault.opened != nil && !look.id.isEmpty && Seasons.today(today)?.party == true {
             let k = [hex(0xff5fa2), hex(0xffd34a), hex(0x5fc8ff), hex(0x7cdc6a), .white]
             for i in 0..<70 { c.fill(Path(CGRect(x: noise(i, 5) * 960 + sin(time + Double(i)) * 14, y: (noise(i, 6) * 600 + time * Double(40 + i % 5 * 14)).truncatingRemainder(dividingBy: 600), width: 8, height: 8)), with: .color(k[i % 5])) }
         }
@@ -241,14 +254,19 @@ extension AppModel {
     }
     @objc func menuCottage(_ s: Any?) { showCottage() }
 
-    /// On an anniversary or a birthday (once the cottage has been unlocked): a party, once that day.
+    /// On an anniversary or a birthday (once the cottage has been unlocked), or a holiday: a party, once that day.
     func checkSpecialDay() {
-        guard let pack = CottageVault.shared.opened, ocean.isActive else { return }
+        guard ocean.isActive else { return }
         let today = Date(), c = Calendar.current.dateComponents([.year, .month, .day], from: today), key = CottagePack.text(c)
-        guard UserDefaults.standard.string(forKey: "partied") != key, let d = pack.on(today).first, ocean.startParty() else { return }
-        UserDefaults.standard.set(key, forKey: "partied")
+        func done(_ k: String) -> Bool { UserDefaults.standard.string(forKey: k) == key }
         let who = ocean.actors.first { $0.pet.info.id == "manny" } ?? ocean.actors.first { $0.pet.info.id == "arpita" } ?? ocean.actors.first
-        who?.pet.say(d.greeting(today), 8)
+        guard let who else { return }
+        if let d = CottageVault.shared.opened?.on(today).first, !done("partied") {
+            if ocean.startParty() { UserDefaults.standard.set(key, forKey: "partied"); who.pet.say(d.greeting(today), 8) }
+        } else if Season.christmasMode != "off", let h = Seasons.today(today), !done("greeted") {      // a holiday, in its turn
+            if h.party && !ocean.startParty() { return }
+            UserDefaults.standard.set(key, forKey: "greeted"); who.pet.say(h.say, 8)
+        }
     }
 
     /// --cottageshots <folder>: the cottage with made-up memories.
@@ -256,7 +274,7 @@ extension AppModel {
         let v = CottageVault()
         func shot(_ n: String, _ page: CottageView.Page, _ day: String, _ dark: Bool, _ i: Int = 0) {
             let d = Calendar.current.date(from: CottagePack.day(day)!)!
-            let view = NSHostingView(rootView: CottageView(vault: v, today: d, night: { dark }, christmas: { Calendar.current.component(.month, from: d) == 12 }, page: page, photo: i))
+            let view = NSHostingView(rootView: CottageView(vault: v, today: d, night: { dark }, look: { Seasons.at("auto", d) }, page: page, photo: i))
             view.frame = NSRect(x: 0, y: 0, width: 960, height: 600)
             let w = NSWindow(contentRect: view.frame, styleMask: [.borderless], backing: .buffered, defer: false); w.appearance = NSAppearance(named: .aqua); w.contentView = view
             RunLoop.main.run(until: Date().addingTimeInterval(0.5))
@@ -273,6 +291,6 @@ extension AppModel {
         p.days = [("anniversary", "Our anniversary", "2025-02-02"), ("met", "The day we met", "2024-10-05"), ("birthday-her", "Your birthday", "2000-05-06"), ("birthday-him", "Manav's birthday", "2000-07-08")].map { SpecialDay(kind: $0.0, name: $0.1, date: CottagePack.day($0.2)!) }
         v.opened = p
         shot("cottage2-room", .room, "2026-12-16", true); shot("cottage3-party", .room, "2027-02-02", false, 1); shot("cottage4-photo", .photo, "2026-09-03", false, 1)
-        shot("cottage5-letter", .letter, "2026-09-03", false); shot("cottage6-days", .days, "2026-09-03", false)
+        shot("cottage5-letter", .letter, "2026-09-03", false); shot("cottage6-days", .days, "2026-09-03", false); shot("cottage7-diwali", .room, "2027-10-29", true); shot("cottage8-summer", .room, "2027-07-20", true)
     }
 }

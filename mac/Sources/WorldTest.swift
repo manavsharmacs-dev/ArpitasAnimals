@@ -137,6 +137,22 @@ enum WorldTest {
             play(w, 3)
         } }
         if Weather.parse(Data("{\"current\":{\"temperature_2m\":30.5,\"weather_code\":73},\"daily\":{\"sunrise\":[\"2026-12-15T07:15\"],\"sunset\":[\"2026-12-15T16:24\"]}}".utf8), town: "x")?.sunrise != 7.25 { note("can't read the weather") }
+        // Every season and holiday has its pictures, and the year follows the calendar.
+        Season.pretendSnow = false; Season.pretendNow = nil
+        for (id, name) in Seasons.names {
+            let l = Seasons.at(id, Date()), n = l.id
+            if Art.png("art/homes/cottage_\(n).png") == nil || Art.png("art/homes/out_\(n).png") == nil || l.grass?.count != 4 || l.string.isEmpty { note("\(name) has something missing") }
+            guard ["diwali", "holi", "halloween", "july4", "spring"].contains(n) else { continue }
+            Season.pretendLook = id; Season.pretendNow = Calendar.current.date(bySettingHour: n == "diwali" || n == "july4" ? 21 : 13, minute: 1, second: 0, of: Date()); Season.pretendSky = "real"
+            let w = OceanWorldModel()
+            w.layout(size: screen, dock: 0); w.sync(ids: ["arpita", "manny", "zorro"], size: { _ in 1 }); play(w, 8)
+            if w.driftfall.kind.isEmpty != l.fall.isEmpty { note("nothing is falling for \(name)") }
+            if let folder = folder { save(w, "\(folder)/season-\(n).png") }
+        }
+        Season.pretendLook = nil
+        for (d, id) in [("2026-12-25", "christmas"), ("2027-01-01", "newyear"), ("2027-02-10", "valentine"), ("2027-03-22", "holi"), ("2027-10-29", "diwali"), ("2027-10-31", "halloween"), ("2027-11-25", "thanksgiving"), ("2027-05-01", "spring")] {
+            if Seasons.at("auto", Calendar.current.date(from: CottagePack.day(d)!)!).id != id { note("\(d) isn't \(id)") }
+        }
         Season.pretendSnow = nil; Season.pretendNow = nil; Season.pretendSky = nil
         for (p, n) in problems.sorted(by: { $0.key < $1.key }) { print("PROBLEM \(p) ×\(n)") }
         print(problems.isEmpty ? "WORLDTEST PASSED" : "WORLDTEST FAILED")

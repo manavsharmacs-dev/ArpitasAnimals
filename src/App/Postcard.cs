@@ -46,7 +46,7 @@ namespace ArpitaApp
                 if (shore != null) floorY = shore.Bottom - 26;      // the picture starts at the bottom of the water
                 if (shore == null)
                 // ground line: the taskbar becomes a snowy or grassy strip
-                using (var ground = new SolidBrush(w.SnowDepth > 0.05 ? Color.FromArgb(240, 246, 255) : Color.FromArgb(118, 182, 96)))
+                using (var ground = new SolidBrush(w.SnowDepth > 0.05 ? Color.FromArgb(240, 246, 255) : w.Look.Grass != null ? Color.FromArgb((int)w.Look.Grass[2]) : Color.FromArgb(118, 182, 96)))
                     g.FillRectangle(ground, scene.X, groundY, scene.Width, 26);
 
                 Func<double, float> X = px => (float)(scene.X + (px - screen.MinX) * sx);
@@ -82,20 +82,20 @@ namespace ArpitaApp
                 // homes
                 foreach (Home h in w.Homes)
                 {
-                    Frame f = WorldView.Decorated(WorldView.Picture(h.Kind.Kind, w, DateTime.Now), w.SnowDepth, w.Christmas, w.Now);
+                    Frame f = WorldView.Decorated(WorldView.Picture(h.Kind.Kind, w, DateTime.Now), w.SnowDepth, w.Look, w.Now);
                     if (f == null) continue;
                     double k = h.Kind.Scale * sx;
                     using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, k))
                         g.DrawImage(b, X(h.X) - b.Width / 2f, Y(floorY) - b.Height);
                 }
 
-                // the animals, in their current poses (hats on at Christmas)
+                // the animals, in their current poses (hats on at Christmas and Halloween)
                 foreach (DesktopPet p in pets)
                 {
                     if (p.Done || p.Errand is Visit { Indoors: true }) continue;
                     Frame f = art.Oriented(p.CurrentFrame, p.FacingRight);
                     int pad = 0;
-                    if (w.Christmas) f = Hats.Wear(f, p, out pad);
+                    if (w.Look.Hat != "") f = Hats.Wear(f, p, w.Look.Hat, out pad);
                     double k = p.Scale * sx;
                     float left = X(p.Pos.X) - (float)(p.Sprites.Anchor(p.CurrentFrame, p.FacingRight) * k);
                     float top = Y(p.Pos.Y) - (float)((p.Sprites.GroundRow + 1 + pad) * k);

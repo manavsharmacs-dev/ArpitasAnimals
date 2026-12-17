@@ -175,12 +175,8 @@ namespace ArpitaTests
         // ---------- snow ----------
 
         [Test]
-        public static void ChristmasIsDecemberAndItSnowsInShowers()
+        public static void ItSnowsInShowersAtChristmas()
         {
-            Assert.True(World.IsChristmas("auto", new DateTime(2026, 12, 14)));
-            Assert.True(!World.IsChristmas("auto", new DateTime(2026, 7, 4)));
-            Assert.True(!World.IsChristmas("off", new DateTime(2026, 12, 25)));
-            Assert.True(World.IsChristmas("on", new DateTime(2026, 7, 4)));
             int snowy = 0;
             for (int m = 0; m < 90; m++) if (World.SnowingAt(new DateTime(2026, 12, 14, 18, 0, 0).AddMinutes(m), true)) snowy++;
             Assert.True(snowy > 30 && snowy < 70, "showers on and off: " + snowy);

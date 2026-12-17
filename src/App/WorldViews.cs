@@ -28,7 +28,7 @@ namespace ArpitaApp
             ['b'] = 0xFF6FB7E6, ['B'] = 0xFF3C7FB8, ['c'] = 0xFFBFEFFF,
             ['G'] = 0xFF3E8A3A, ['l'] = 0xFF7CC152, ['L'] = 0xFFB4E486,
             ['n'] = 0xFFB07A48, ['N'] = 0xFF7A4E2A, ['d'] = 0xFF5A3A22,
-            ['s'] = 0xFFFFE27A, ['S'] = 0xFFFFF6C4, ['m'] = 0xFFF2EBC9, ['M'] = 0xFFCFC6A2,
+            ['s'] = 0xFFFFE27A, ['v'] = 0xFF5E3A8C, ['S'] = 0xFFFFF6C4, ['m'] = 0xFFF2EBC9, ['M'] = 0xFFCFC6A2,
         };
 
         public static Frame Map(params string[] rows)
@@ -135,6 +135,18 @@ namespace ArpitaApp
             "kWgWWgWWWk",
             ".kkkkkkkk.");
 
+        /// <summary>A witch's hat, for Halloween.</summary>
+        public static readonly Frame Witch = Map(
+            "......kk..",
+            ".....kvvk.",
+            "....kvvk..",
+            "...kvvvk..",
+            "...kvvvvk.",
+            "..koooook.",
+            "..kvvvvvk.",
+            "kvvvvvvvvk",
+            ".kkkkkkkk.");
+
         public static readonly uint[] ConfettiColors = { 0xFFFF5FA2, 0xFFFFD34A, 0xFF5FC8FF, 0xFF7CDC6A, 0xFFFFFFFF };
     }
 
@@ -199,7 +211,7 @@ namespace ArpitaApp
     {
         /// <summary>Rows added above the frame so the hat fits.</summary>
         public const int Pad = 8, PersonPad = 20;
-        private static readonly Frame personHat = Bigger(Pix.Hat, 3), personHatLeft = Pix.Mirror(personHat);
+        private static readonly Frame personHat = Bigger(Pix.Hat, 3), personHatLeft = Pix.Mirror(personHat), personWitch = Bigger(Pix.Witch, 3), personWitchLeft = Pix.Mirror(personWitch);
         private static Frame Bigger(Frame f, int k)
         {
             var px = new uint[f.W * k * f.H * k];
@@ -208,8 +220,9 @@ namespace ArpitaApp
         }
 
         /// <summary>The frame with its hat, if it's wearing one (people take theirs off for the scuba mask), and how many rows that added on top.</summary>
-        public static Frame Wear(Frame f, DesktopPet p, out int pad)
+        public static Frame Wear(Frame f, DesktopPet p, string hat, out int pad)
         {
+            if ((hat == "witch") != witch) { witch = hat == "witch"; cache.Clear(); smallCache.Clear(); }
             bool person = p.Info.IsPerson;
             pad = person ? PersonPad : Pad;
             if (!person) return On(f, p.FacingRight, p.Info.DesktopScale >= 2.2);
@@ -217,6 +230,8 @@ namespace ArpitaApp
             return On(f, p.FacingRight, false, true);
         }
 
+        private static bool witch;
+        private static readonly Frame witchLeft = Pix.Mirror(Pix.Witch), smallWitch = Pix.Map("....k..", "...kvk.", "..kvvk.", "..kook.", "kvvvvvk", ".kkkkk."), smallWitchLeft = Pix.Mirror(smallWitch);
         private static readonly Dictionary<Frame, Frame> cache = new Dictionary<Frame, Frame>();
         private static readonly Dictionary<Frame, Frame> smallCache = new Dictionary<Frame, Frame>();
         private static readonly Frame hatLeft = Pix.Mirror(Pix.Hat);
@@ -281,7 +296,7 @@ namespace ArpitaApp
                 for (int y = top; y < Math.Min(f.H, top + 3); y++)
                     for (int x = 0; x < f.W; x++)
                         if (body[y * f.W + x] && (hx < 0 || (facingRight ? x > hx : x < hx))) hx = x;
-                Frame hat = person ? (facingRight ? personHat : personHatLeft) : small ? (facingRight ? Small : smallLeft) : (facingRight ? Pix.Hat : hatLeft);
+                Frame hat = witch ? (person ? (facingRight ? personWitch : personWitchLeft) : small ? (facingRight ? smallWitch : smallWitchLeft) : facingRight ? Pix.Witch : witchLeft) : person ? (facingRight ? personHat : personHatLeft) : small ? (facingRight ? Small : smallLeft) : (facingRight ? Pix.Hat : hatLeft);
                 int cx = hx + (facingRight ? -2 : 2);
                 if (person)         // on the middle of the hair
                 {
@@ -617,8 +632,8 @@ namespace ArpitaApp
             return f;
         }
 
-        /// <summary>A home's picture with snow on its roof (and a string of Christmas lights in December).</summary>
-        public static Frame Decorated(Frame f, double snow, bool christmas, double t)
+        /// <summary>A home's picture with snow on its roof, and the season's lights or flowers along the top.</summary>
+        public static Frame Decorated(Frame f, double snow, SeasonLook look, double t)
         {
             if (f == null) return null;
             int cap = snow > 0.6 ? 3 : snow > 0.25 ? 2 : snow > 0.05 ? 1 : 0;
@@ -632,15 +647,15 @@ namespace ArpitaApp
                 tops[x] = -1;
                 for (int y = pad; y < h; y++) if ((px[y * w + x] >> 24) > 200) { tops[x] = y; break; }
             }
-            if (christmas)
+            if (look.String.Length > 0)
             {
                 // little lights along the top edge
-                uint[] bulbs = { 0xFFFF5F6E, 0xFFFFD34A, 0xFF5FC8FF, 0xFF7CDC6A };
+                uint[] bulbs = look.String;
                 for (int x = 2; x < w - 2; x += 5)
                     if (tops[x] >= 0 && tops[x] + 1 < h)
                     {
-                        int i = ((x / 5) + (int)(t * 2)) % bulbs.Length;
-                        px[(tops[x] + 1) * w + x] = bulbs[i];
+                        int i = (x / 5 + (look.Twinkle ? (int)(t * 2) % 60 : 0)) % bulbs.Length;
+                        for (int k = 0; k < 4; k++) if ((tops[x] + 1 + k / 2) * w + x + k % 2 < px.Length && (px[(tops[x] + 1 + k / 2) * w + x + k % 2] >> 24) > 200) px[(tops[x] + 1 + k / 2) * w + x + k % 2] = bulbs[i];
                     }
             }
             for (int x = 0; x < w; x++)
@@ -671,21 +686,86 @@ namespace ArpitaApp
                 }
                 double s = Math.Max(1, h.Kind.Scale * dpi);
                 int cap = w.SnowDepth > 0.6 ? 3 : w.SnowDepth > 0.25 ? 2 : w.SnowDepth > 0.05 ? 1 : 0;
-                int blink = w.Christmas ? (int)(w.Now * 2) % 4 : 0;
+                int blink = w.Look.Twinkle ? (int)(w.Now * 2) % Math.Max(1, w.Look.String.Length) : 0;
                 int left = (int)Math.Round(primary.X + h.X * dpi - h.Kind.W * s / 2.0);
                 double ground = ctx.FloorY + h.Lift + (ctx.Shore == null ? 0 : h.Kind.Kind == "cottage" || h.Kind.Kind == "birdhouse" ? Shore.CottageLane : Shore.HomeLane);
                 int top = (int)Math.Round(primary.Bottom - ground * dpi) - (int)Math.Round((h.Kind.H + 3) * s);
-                string look = (h.Kind.Kind == "sign" ? SignArt.Key(w, DateTime.Now) : "") + cap + "|" + w.Christmas + blink + "|" + s + h.Flip, key = look + "|" + left + "," + top;
+                string look = (h.Kind.Kind == "sign" ? SignArt.Key(w, DateTime.Now) : "") + cap + "|" + w.Look.Key + blink + "|" + s + h.Flip, key = look + "|" + left + "," + top;
                 if (homeKeys.TryGetValue(h, out string old))
                 {
                     if (old == key) continue;
                     if (old.StartsWith(look + "|")) { win.MoveTo(left, top); homeKeys[h] = key; continue; }
                 }
-                Frame f = Decorated(h.Kind.Kind == "sign" ? SignArt.Draw(HomeArt("sign"), w, DateTime.Now) : HomeArt(h.Kind.Kind), w.SnowDepth, w.Christmas, w.Now);
+                Frame f = Decorated(h.Kind.Kind == "sign" ? SignArt.Draw(HomeArt("sign"), w, DateTime.Now) : HomeArt(h.Kind.Kind), w.SnowDepth, w.Look, w.Now);
                 if (f == null) continue;
                 if (h.Flip) f = Pix.Mirror(f);
                 using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, s)) win.SetContent(b, left, top);
                 homeKeys[h] = key;
+            }
+        }
+
+        // ---- petals, leaves, hearts, colours, sparks, fireflies and fireworks ----
+
+        private sealed class Mote { public double X, Y, VX, VY, Age, Life, Phase; public uint Color; public string Kind; }
+        private readonly List<Mote> motes = new List<Mote>();
+        private double nextBurst;
+
+        private void Drift(World w, PetContext ctx, double top, double dt)
+        {
+            string kind = w.Look.Fall;
+            uint[] colors = w.Look.FallColors;
+            if (w.Drifting && colors.Length > 0 && !(ctx.Shore != null && ctx.Shore.Flood > 0.3))
+            {
+                uint Pick() => colors[Rng.Source.Next(colors.Length)];
+                double left = ctx.Screen.MinX, right = ctx.Screen.MaxX;
+                if (kind == "firework")
+                {
+                    nextBurst -= dt;
+                    if (nextBurst <= 0)
+                    {
+                        nextBurst = Rng.Range(1.2, 3.2);
+                        double x = Rng.Range(left + 80, right - 80), y = ctx.FloorY + Rng.Range(190, 260), size = Rng.Range(55, 95);
+                        uint a = Pick(), b = Pick();
+                        for (int i = 0; i < 32; i++)
+                        {
+                            double turn = Math.PI * 2 * i / 16, v = size * (i < 16 ? 1 : 0.55);
+                            motes.Add(new Mote { Kind = kind, X = x, Y = y, VX = Math.Cos(turn) * v, VY = Math.Sin(turn) * v, Life = Rng.Range(1.2, 1.7), Color = i < 16 ? a : b });
+                        }
+                    }
+                }
+                else if (motes.Count < 70 && Rng.Chance(dt * (kind == "firefly" ? 2.5 : kind == "spark" ? 9 : 7)))
+                {
+                    bool up = kind == "firefly" || kind == "spark";
+                    motes.Add(new Mote { Kind = kind, X = Rng.Range(left, right), Y = up ? ctx.FloorY + Rng.Range(4, kind == "spark" ? 20 : 90) : top, VY = up ? Rng.Range(4, 10) * (kind == "spark" ? 5 : 1) : -Rng.Range(22, 44), Phase = Rng.Range(0, 6.28), Life = up ? Rng.Range(5, 11) : 60, Color = Pick() });
+                }
+            }
+            for (int i = motes.Count - 1; i >= 0; i--)
+            {
+                Mote m = motes[i];
+                m.Age += dt;
+                if (m.Kind == "firework") { m.VX *= 1 - dt * 1.1; m.VY = m.VY * (1 - dt * 1.1) - 18 * dt; m.X += m.VX * dt; }
+                else m.X += Math.Sin(m.Age * (m.Kind == "firefly" ? 0.8 : 1.5) + m.Phase) * 16 * dt;
+                m.Y += m.VY * dt;
+                if (m.Age > m.Life || m.Y > top || m.Y <= ctx.FloorY + 2) motes.RemoveAt(i);
+            }
+        }
+
+        private static void DrawMote(Canvas cv, Mote m, int x, int y, int s)
+        {
+            uint Faded(double a) => (uint)(Math.Max(0, Math.Min(1, a)) * 255) << 24 | m.Color & 0xFFFFFF;
+            bool turn = (int)(m.Age * 3 + m.Phase) % 2 == 0;
+            switch (m.Kind)
+            {
+                case "petal": cv.Blend(x, y, turn ? 2 * s : s, turn ? s : 2 * s, Faded(0.95)); break;
+                case "leaf": cv.Blend(x, y, 2 * s, 2 * s, Faded(1)); cv.Blend(turn ? x + 2 * s : x - s, y, s, s, Faded(1)); cv.Blend(x, y + 2 * s, s, s, Faded(0.7)); break;
+                case "heart": cv.Blend(x, y, 2 * s, s, Faded(0.95)); cv.Blend(x + 3 * s, y, 2 * s, s, Faded(0.95)); cv.Blend(x, y + s, 5 * s, s, Faded(0.95)); cv.Blend(x + s, y + 2 * s, 3 * s, s, Faded(0.95)); cv.Blend(x + 2 * s, y + 3 * s, s, s, Faded(0.95)); break;
+                case "powder": cv.Blend(x - s, y, 3 * s, 2 * s, Faded(0.45)); cv.Blend(x, y, s, s, Faded(0.95)); break;
+                case "firefly":
+                    double glow = Math.Max(0, Math.Sin(m.Age * 2.2 + m.Phase)) * Math.Min(1, m.Life - m.Age);
+                    cv.Blend(x - s, y - s, 3 * s, 3 * s, Faded(glow * 0.3)); cv.Blend(x, y, s, s, Faded(glow)); break;
+                default:      // a spark
+                    int big = m.Kind == "firework" && m.Age < m.Life * 0.6 ? 2 * s : s;
+                    cv.Blend(x, y, big, big, Faded(1.4 * (1 - m.Age / m.Life))); break;
             }
         }
 
@@ -718,8 +798,10 @@ namespace ArpitaApp
                 if (f[1] <= ctx.FloorY + 2 + (ctx.Shore != null ? f[4] * 11 : 0) || w.Sheltered(f[0]) && f[1] < bandTop - 6) flakes.RemoveAt(i);
             }
 
+            Drift(w, ctx, bandTop, dt);
+
             bool settled = w.SnowDepth > 0.01 && ctx.Shore == null;      // on the land it settles on the grass instead
-            bool any = flakes.Count > 0 || w.Effects.Count > 0 || w.Treats.Count > 0 || settled;
+            bool any = flakes.Count > 0 || motes.Count > 0 || w.Effects.Count > 0 || w.Treats.Count > 0 || settled;
             if (ctx.Shore != null && ctx.Shore.Flood > 0.3) any = false;
             if (!any)
             {
@@ -736,7 +818,7 @@ namespace ArpitaApp
             // Only as big as it needs to be: a heart over Zorro is a small picture, a snow shower is a wide one.
             int x0 = 0, drop = ctx.Shore == null ? 0 : (int)Math.Round((ctx.FloorY - ctx.Shore.SurfaceY + 10) * dpi);
             int cut = 0;
-            if (!w.Flakes && !w.Raining && flakes.Count == 0 && !settled)
+            if (!w.Flakes && !w.Raining && flakes.Count == 0 && motes.Count == 0 && !settled)
             {
                 double l = double.MaxValue, r = double.MinValue, t = ctx.FloorY;
                 foreach (Effect e in w.Effects) { l = Math.Min(l, e.X); r = Math.Max(r, e.X); t = Math.Max(t, e.Y); }
@@ -770,6 +852,7 @@ namespace ArpitaApp
                 int sz = (int)f[3] * s / 2 + s / 2;
                 cv.Blend(X(f[0]), Y(f[1]), Math.Max(1, sz), Math.Max(1, sz), 0xE6FFFFFF);
             }
+            foreach (Mote m in motes) DrawMote(cv, m, X(m.X), Y(m.Y), s);
             foreach (Treat t in w.Treats)
             {
                 if (!Pix.Treats.TryGetValue(t.Food, out Frame tf)) continue;

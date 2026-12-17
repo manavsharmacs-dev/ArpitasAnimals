@@ -76,12 +76,13 @@ enum Scenery {
     static let landAbove: CGFloat = 116, landBelow: CGFloat = 28, treeRoom: CGFloat = 104
 
     /// `snow`: 0 (none) to 3 (deep), settling on the grass, bushes and palms.
-    static func land(width: CGFloat, snow: Int = 0) -> CGImage {
+    static func land(width: CGFloat, snow: Int = 0, look: SeasonLook = .plain) -> CGImage {
         let white = RGB(255, 255, 255), cold = RGB(222, 235, 248)
         let w = Int(width / scenePx) + 1
         let sky = Int(treeRoom / scenePx), shoreRow = sky + Int(landAbove / scenePx)
         let c = PixelCanvas(w, shoreRow + Int(landBelow / scenePx))
-        let edge = RGB(38, 84, 44), g1 = RGB(138, 190, 84), g2 = RGB(108, 168, 72), g3 = RGB(86, 146, 62)
+        let grass = look.grass ?? [RGB(38, 84, 44), RGB(138, 190, 84), RGB(108, 168, 72), RGB(86, 146, 62)], edge = grass[0], g1 = grass[1], g2 = grass[2], g3 = grass[3]
+        let bush = look.bush ?? [RGB(126, 184, 86), RGB(86, 146, 66), RGB(58, 112, 54)]
         let s1 = RGB(244, 220, 160), s2 = RGB(230, 200, 138), wet = RGB(196, 160, 104)
 
         func top(_ x: Int) -> Int { sky + 2 + Int(noise(Double(x) / 46, 1) * 6 + noise(Double(x) / 11, 2) * 2) }
@@ -91,8 +92,8 @@ enum Scenery {
         for (i, f) in [0.055, 0.93].enumerated() { palm(c, Int(Double(w) * f), top(Int(Double(w) * f)) + 5, lean: i == 0 ? 1 : -1) }
         for i in 0..<9 {
             let x = Int((Double(i) + 0.25 + hash(i, 7) * 0.5) / 9 * Double(w)), r = 6 + Int(hash(i, 8) * 5)
-            c.blob(x, top(x) - 1, r, r * 2 / 3, RGB(126, 184, 86), RGB(86, 146, 66), RGB(58, 112, 54), edge)
-            c.blob(x + r, top(x) + 1, r * 2 / 3, r / 2, RGB(126, 184, 86), RGB(86, 146, 66), RGB(58, 112, 54), edge)
+            c.blob(x, top(x) - 1, r, r * 2 / 3, bush[0], bush[1], bush[2], edge)
+            c.blob(x + r, top(x) + 1, r * 2 / 3, r / 2, bush[0], bush[1], bush[2], edge)
         }
 
         for x in 0..<w {
@@ -119,13 +120,14 @@ enum Scenery {
             if hash(x, 13) > 0.7 { c.set(x, b + 1, g3) }
         }
         // Tufts, flowers, pebbles and shells.
-        let petals = [RGB(255, 255, 255), RGB(255, 160, 188), RGB(255, 214, 92), RGB(190, 150, 236)]
+        let petals = look.flowers ?? [RGB(255, 255, 255), RGB(255, 160, 188), RGB(255, 214, 92), RGB(190, 150, 236)]
+        let blooms = look.base == "spring" ? 0.65 : look.base == "autumn" || look.id == "holi" ? 0.5 : 0.3
         for i in 0..<(w / 9) {
             let x = Int(hash(i, 40) * Double(w)), t = top(x) + 6, b = beach(x) - 3
             guard b > t else { continue }
             let y = t + Int(hash(i, 41) * Double(b - t))
-            if hash(i, 42) < 0.3 && snow < 2 {
-                let p = petals[Int(hash(i, 43) * 4) % 4]
+            if hash(i, 42) < blooms && snow < 2 {
+                let p = petals[Int(hash(i, 43) * Double(petals.count)) % petals.count]
                 c.set(x, y + 1, p); c.set(x - 1, y, p); c.set(x + 1, y, p); c.set(x, y - 1, p); c.set(x, y, RGB(250, 190, 60)); c.set(x, y + 2, edge)
             } else { c.set(x, y, edge); c.set(x, y - 1, g3); c.set(x - 1, y - 1, edge); c.set(x + 1, y - 2, edge); c.set(x + 1, y - 1, g3) }
         }
@@ -142,6 +144,18 @@ enum Scenery {
                     if c.solid(x, y) && !c.solid(x, y - 1) { for k in 0..<snow where c.solid(x, y + k) { c.set(x, y + k, k == snow - 1 && snow > 1 ? cold : white) }; y += 4 }
                     y += 1
                 }
+            }
+        }
+        // What's lying about at this time of year: pumpkins, diyas, snowmen (homes/out_<id>.png, 30 x 30 each).
+        if !look.id.isEmpty, let strip = Art.png("art/homes/out_\(look.id).png"), let p = Pixels(strip) {
+            let kinds = p.w / 30, n = max(3, w / 64)
+            for i in 0..<n {
+                let x = Int((Double(i) + 0.2 + hash(i, 70) * 0.6) / Double(n) * Double(w)), foot = top(x) + 10 + Int(hash(i, 71) * Double(max(1, beach(x) - top(x) - 12))), k = i % kinds * 30
+                if abs(Double(x) - 0.2 * Double(w)) < 78 { continue }      // her cottage stands here
+                for yy in 0..<30 { for xx in 0..<30 {
+                    let q = (yy * p.w + k + xx) * 4, a = Double(p.px[q + 3]) / 255
+                    if a > 0 { c.set(x - 15 + xx, foot - 29 + yy, RGB(Double(p.px[q]) / a, Double(p.px[q + 1]) / a, Double(p.px[q + 2]) / a), a) }
+                } }
             }
         }
         return c.image()

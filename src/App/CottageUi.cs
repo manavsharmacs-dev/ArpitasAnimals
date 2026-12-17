@@ -28,14 +28,16 @@ namespace ArpitaApp
         public bool Locked => Pack == null;
         public bool Opening;
         public string Message;
-        public Func<bool> Night = () => false, Christmas = () => false;
+        public Func<bool> Night = () => false;
+        public Func<SeasonLook> Look = () => SeasonLook.Plain;
         public Func<DateTime> Today = () => DateTime.Today;
         public Action Close, TryPhrase;
 
         private readonly SpriteLibrary art;
         private readonly UiFrame ui = new UiFrame();
         private readonly Dictionary<CottagePhoto, Image> pictures = new Dictionary<CottagePhoto, Image>();
-        private static Bitmap room, xmas;
+        private static Bitmap room, dressed;
+        private static string dressedFor = "";
         private int photo;
         private float scroll, letterH;
         private double time;
@@ -64,6 +66,7 @@ namespace ArpitaApp
         private static Bitmap Art(string name)
         {
             Frame f = SpriteLibrary.LoadHome(name);
+            if (f == null) return null;
             return SpriteLibrary.ToBitmap(f.Px, f.W, f.H, 1);
         }
 
@@ -113,30 +116,40 @@ namespace ArpitaApp
 
         private void DrawRoom(Graphics g)
         {
-            bool night = Night(), snow = Christmas();
+            SeasonLook look = Look();
+            bool night = Night(), snow = look.Id == "christmas" || look.Snow > 0;
             DateTime today = Today();
             // what's outside
             using (var b = new LinearGradientBrush(new RectangleF(Glass.X, Glass.Y - 1, Glass.Width, Glass.Height + 2), night ? Pixel(0x201c4c) : Pixel(0x7ec8f0), night ? Pixel(0x6e4e8c) : Pixel(0xffe2ce), 90f)) g.FillRectangle(b, Glass);
             if (night) for (int i = 0; i < 12; i++) { if ((int)(time + i) % 7 != 0) Dot(g, Pixel(0xfff4c8), 15 + Hash(i, 1) * 37, 18 + Hash(i, 2) * 26); }
-            for (int x = 0; x < 38; x++) { double up = 7 + Math.Sin(x * 0.2) * 2; Dot(g, snow ? Pixel(0xeef4ff) : night ? Pixel(0x2f5a50) : Pixel(0x7cbe5c), 15 + x, 58 - Math.Floor(up), 1, Math.Floor(up)); }
+            for (int x = 0; x < 38; x++) { double up = 7 + Math.Sin(x * 0.2) * 2; Dot(g, snow ? Pixel(0xeef4ff) : night ? Pixel(0x2f5a50) : Color.FromArgb((int)look.Hill), 15 + x, 58 - Math.Floor(up), 1, Math.Floor(up)); }
             if (snow) for (int i = 0; i < 26; i++) Dot(g, Color.White, 15 + (Hash(i, 3) * 38 + Math.Sin(time + i) * 2 + 38) % 37, 18 + (Hash(i, 4) * 40 + time * (5 + i % 4)) % 39);
-            if (room == null) { room = Art("cottage_room"); xmas = Art("cottage_xmas"); }
+            else if (look.FallColors.Length > 0)
+                for (int i = 0; i < 14; i++)
+                {
+                    Color c = Color.FromArgb((int)look.FallColors[i % look.FallColors.Length]);
+                    bool lights = look.Fall == "firefly" || look.Fall == "firework" || look.Fall == "spark";
+                    if (!lights) Dot(g, c, 15 + (Hash(i, 3) * 38 + Math.Sin(time + i) * 3 + 38) % 37, 18 + (Hash(i, 4) * 40 + time * (3 + i % 3)) % 39);
+                    else if (night && Math.Sin(time * 2 + i * 1.7) > 0.2) Dot(g, c, 15 + Hash(i, 3) * 37, (look.Fall == "firework" ? 19 : 36) + Hash(i, 4) * 18);
+                }
+            if (room == null) { room = Art("cottage_room"); }
+            if (dressedFor != look.Id) { dressedFor = look.Id; dressed = look.Id == "" ? null : Art("cottage_" + look.Id); }
             g.DrawImage(room, new RectangleF(0, 0, W, H), new RectangleF(0, 0, room.Width, room.Height), GraphicsUnit.Pixel);
             // the fire, and its glow
             int beat = (int)(time * 7);
-            for (int i = 0; i < 18; i++)
+            for (int i = 0; i < 18 && look.Id != "summer"; i++)      // (flowers in the hearth in summer)
             {
                 double mid = 1 - Math.Abs(i - 8.5) / 9, tall = 4 + mid * 12 + Hash(i, beat) * 5;
                 Dot(g, Pixel(0xe8552c), 191 + i, 104 - tall, 1, tall);
                 if (mid > 0.15) Dot(g, Pixel(0xffa23a), 191 + i, 104 - tall * 0.68, 1, tall * 0.68);
                 if (mid > 0.4) Dot(g, Pixel(0xffe27a), 191 + i, 104 - tall * 0.36, 1, tall * 0.36);
             }
-            using (var path = new GraphicsPath())
+            if (look.Id != "summer") using (var path = new GraphicsPath())
             {
                 path.AddEllipse(560, 260, 480, 330);
                 using (var b = new PathGradientBrush(path) { CenterColor = Pixel(0xffa850, night ? 74 + beat % 3 * 5 : 40 + beat % 3 * 4), SurroundColors = new[] { Pixel(0xffa850, 0) } }) g.FillPath(b, path);
             }
-            if (snow) g.DrawImage(xmas, new RectangleF(0, 0, W, H), new RectangleF(0, 0, xmas.Width, xmas.Height), GraphicsUnit.Pixel);
+            if (dressed != null) g.DrawImage(dressed, new RectangleF(0, 0, W, H), new RectangleF(0, 0, dressed.Width, dressed.Height), GraphicsUnit.Pixel);
             // the two of them on the rug
             art.DrawPortrait(g, "arpita", new RectangleF(372, 364, 100, 190), time, 2);
             art.DrawPortrait(g, "manny", new RectangleF(478, 354, 110, 200), time + 0.7, 2, "idle", false);
@@ -168,13 +181,15 @@ namespace ArpitaApp
                 if (ui.IsHover("days")) using (var pen = new Pen(Theme.Gold, 4)) g.DrawRectangle(pen, Calendar.X - 4, Calendar.Y - 4, Calendar.Width + 8, Calendar.Height + 8);
             }
             List<SpecialDay> on = Pack.On(today);
-            if (on.Count > 0)
+            Holiday holiday = look.Id == "" ? null : Seasons.Today(today);
+            string cheer = on.Count > 0 ? on[0].Greeting(today) : holiday?.Say;
+            if (cheer != null)
             {
                 string[] colors = { "#ff5fa2", "#ffd34a", "#5fc8ff", "#7cdc6a", "#ffffff" };
-                for (int i = 0; i < 70; i++) Fill(g, ColorTranslator.FromHtml(colors[i % 5]), (float)(Hash(i, 5) * W + Math.Sin(time + i) * 14), (float)((Hash(i, 6) * H + time * (40 + i % 5 * 14)) % H), 8, 8);
+                for (int i = 0; i < 70 && (on.Count > 0 || holiday.Party); i++) Fill(g, ColorTranslator.FromHtml(colors[i % 5]), (float)(Hash(i, 5) * W + Math.Sin(time + i) * 14), (float)((Hash(i, 6) * H + time * (40 + i % 5 * 14)) % H), 8, 8);
                 var banner = new RectangleF(250, 556, 460, 36);
                 Theme.FillRound(g, banner, 12, Theme.Crimson); Theme.StrokeRound(g, banner, 12, Theme.Gold, 3);
-                Theme.TextCentered(g, on[0].Greeting(today), Fit(g, on[0].Greeting(today), 20, 430), Color.White, banner);
+                Theme.TextCentered(g, cheer, Fit(g, cheer, 20, 430), Color.White, banner);
             }
         }
 
