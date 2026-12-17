@@ -35,7 +35,7 @@ namespace ArpitaCore
             switch (id)
             {
                 case "bubbles": case "clover": case "gilly": case "inky": return Habitat.Swimmer;
-                case "pebble": case "sprout": case "pudding": case Arpita.Id: case Manav.Id: return Habitat.Diver;
+                case "pebble": case "sprout": case "pudding": case Arpita.Id: case Manav.Id: case Family.Arpit: case Family.Antra: case Family.Mama: case Family.Papa: return Habitat.Diver;
                 case "quacky": case "tater": return Habitat.Paddler;
                 default: return Habitat.Land;
             }

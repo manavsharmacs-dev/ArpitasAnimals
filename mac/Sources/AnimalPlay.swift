@@ -35,7 +35,7 @@ extension OceanWorldModel {
     var controlsInky: Bool {
         animalPlay.hideLeft > 0 || animalPlay.rideLeft > 0 || animalPlay.caveLeft > 0 || animalPlay.inkPose > 0
     }
-    func animalBusy(_ a: OceanActor) -> Bool { animalPlay.busy(a) }
+    func animalBusy(_ a: OceanActor) -> Bool { animalPlay.busy(a) || family.has(a) }
 
     @discardableResult func requestTrim() -> Bool {
         guard let b = animal("boop"), let a = animal("arpita"), !animalPlay.busy(a),

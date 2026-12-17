@@ -65,7 +65,7 @@ extension OceanWorldModel {
             return HomeVisit(x: c.x + (Bool.random() ? -40 : 30), lane: Home.cottageLane - 1, perch: 92 * 2, clips: night ? ["sleep"] : ["idle"], seconds: secs)
         }
         guard let k = homeKind(of: id), let h = home(k.kind) else { return nil }
-        if id == "arpita" { return HomeVisit(x: h.x, lane: h.lane - 2, clips: ["idle"], seconds: secs, inside: true) }
+        if humans.contains(id) { return HomeVisit(x: h.x, lane: h.lane - 2, clips: ["idle"], seconds: secs, inside: true) }
         return HomeVisit(x: h.slot(id), lane: h.lane - 1, perch: h.perch, clips: night ? k.night : k.day, seconds: secs)
     }
 
@@ -120,7 +120,7 @@ extension OceanWorldModel {
         voice.feeds.update(dt, out: actors.map(\.pet.info.id))
         for i in fx.indices {
             fx[i].age += dt
-            if fx[i].kind == "drop" { fx[i].vy -= 500 * CGFloat(dt) } else if fx[i].kind.hasPrefix("confetti") { fx[i].vy -= 45 * CGFloat(dt) }
+            if fx[i].kind == "drop" { fx[i].vy -= 500 * CGFloat(dt) } else if fx[i].kind == "coin" { fx[i].vy -= 230 * CGFloat(dt) } else if fx[i].kind.hasPrefix("confetti") { fx[i].vy -= 45 * CGFloat(dt) }
             fx[i].x += fx[i].vx * CGFloat(dt) + (fx[i].kind == "z" ? CGFloat(sin(fx[i].age * 4)) * 0.4 : 0)
             fx[i].y += fx[i].vy * CGFloat(dt)
         }
@@ -133,7 +133,7 @@ extension OceanWorldModel {
     }
 
     func addFx(_ kind: String, _ x: CGFloat, _ y: CGFloat, _ lane: CGFloat, _ vx: CGFloat, _ vy: CGFloat, _ life: Double) {
-        guard fx.count < 240, let img = kind.hasPrefix("confetti") ? confetti(kind) : Props.image(kind) else { return }
+        guard fx.count < 240, let img = kind.hasPrefix("confetti") ? confetti(kind) : Props.image(["coin", "tussle"].contains(kind) ? kind + "_0" : kind) else { return }
         let l = CALayer()
         l.contents = img; l.magnificationFilter = .nearest
         l.bounds = CGRect(x: 0, y: 0, width: CGFloat(img.width) * thingPx, height: CGFloat(img.height) * thingPx)
@@ -153,6 +153,8 @@ extension OceanWorldModel {
         for f in fx {
             f.layer.position = CGPoint(x: f.x, y: 16 + f.lane + f.y)
             let t = f.age / f.life
+            if f.kind == "coin" { f.layer.contents = Props.image("coin_\(Int(f.age * 14) % 4)") }
+            if f.kind == "tussle" { f.layer.contents = Props.image("tussle_\(Int(f.age * 11) % 4)"); f.layer.position.x += CGFloat(sin(f.age * 31)) * 2; continue }
             f.layer.opacity = Float(f.kind == "dust" ? 0.9 * (1 - t) : t < 0.7 ? 1 : max(0, (1 - t) / 0.3))
         }
         for t in pack.toys {
@@ -307,6 +309,7 @@ extension OceanWorldModel {
         }
         var out = [("call", "Come here!"), ("hop", "Say hi")]
         if id == "manny" { out = [("call", "Come here!"), ("sweet", "Say something sweet")] + CoupleScene.Kind.allCases.map { ("couple:" + $0.rawValue, $0.title) } }
+        if Family.ids.contains(id) { out = [("call", "Come here!")] + Family.actions(id) }
         if Feeds.works(for: id) { out.append(("found", ["quacky": "Say something nice", "bubbles": "Tell me a joke", "atlas": "Tell me a fun fact", "sprout": "What's the weather?"][id] ?? "Tell me something")) }
         if [.swimmer, .diver].contains(Habitat.of(id)) { out.append(("club", "Go to the club")) }
         for t in Personality.tricks[id] ?? [] { out.append(("trick:" + t.key, t.title)) }
@@ -318,7 +321,7 @@ extension OceanWorldModel {
     }
 
     func act(_ id: String, _ key: String) {
-        if animalCommand(id, key) { return }
+        if animalCommand(id, key) || familyCommand(id, key) { return }
         guard let a = actors.first(where: { $0.pet.info.id == id }) else { return }
         if a.task?.inParade == true { return }          // not in the middle of the party
         if a.task != nil, key != "found", !key.hasPrefix("trick:") { endTask(a) }
@@ -330,7 +333,7 @@ extension OceanWorldModel {
         switch key {
         case "call": callTo(id, x: cursorNow.x)
         case "hop": click(a)
-        case "sweet": a.pet.hush(); saySweet()
+        case "sweet": a.pet.hush(); saySweet(asked: true)
         case let k where k.hasPrefix("couple:"):
             if let kind = CoupleScene.Kind(rawValue: String(k.dropFirst(7))), !startCouple(kind) { a.pet.say(underwater || flood > 0 ? "When we're back on land!" : actors.contains { $0.pet.info.id == "arpita" } ? "In a minute, she's busy!" : "Where's Arpita?", 2.5) }
         case "club":

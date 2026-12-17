@@ -10,7 +10,7 @@ struct HomeKind {
     let slots: [CGFloat], members: [String], day: [String], night: [String]
 
     static let all: [HomeKind] = [
-        HomeKind(kind: "cottage", scale: 2, w: 132, h: 104, perch: 0, slots: [0], members: ["arpita"], day: ["idle"], night: ["idle"]),
+        HomeKind(kind: "cottage", scale: 2, w: 132, h: 104, perch: 0, slots: [0], members: Array(humans), day: ["idle"], night: ["idle"]),
         HomeKind(kind: "sign", scale: 2, w: 58, h: 47, perch: 0, slots: [0], members: [], day: ["idle"], night: ["idle"]),
         HomeKind(kind: "birdhouse", scale: 1.5, w: 30, h: 34, perch: 8, slots: [4], members: [], day: ["sit", "idle"], night: ["sleep"]),
         HomeKind(kind: "dog_bed", scale: 1.5, w: 76, h: 16, perch: 4, slots: [-19, 19], members: ["zorro", "bruno"], day: ["lie"], night: ["sleep"]),

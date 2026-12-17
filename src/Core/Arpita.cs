@@ -57,7 +57,7 @@ namespace ArpitaCore
         }
 
         /// <summary>Who lives in the cottage.</summary>
-        public static bool LivesThere(string id) => id == Id || id == Manav.Id;
+        public static bool LivesThere(string id) => id == Id || id == Manav.Id || Family.Is(id);
 
         /// <summary>In through her front door for a while. Null when her cottage isn't there (no land, or homes are off).</summary>
         public static Visit GoInside(PetContext ctx, double secs)

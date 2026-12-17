@@ -6,7 +6,8 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
     /// Opening the app again while it's running shows the picker.
     func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool { showPicker(select: nil); return false }
 
-    static let maxOut = 5
+    static let maxOut = 5, maxPeople = 6         // the whole family, Arpita and Manav, beside five animals
+    private let busReturn = BusReturn()
 
     @Published var out: [String] = []
     @Published var skins: [String: String] = [:]
@@ -42,6 +43,7 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
             out = ["olly", "zorro", "bruno", "quacky", "clover"].filter { Roster.find($0) != nil }
             defaults.set(true, forKey: "welcomed")
         }
+        Family.nextOutfit = { [weak self] id in guard let s = self else { return }; let l = Family.looks(id); s.setSkin(id, l[((l.firstIndex(of: s.skin(id)) ?? 0) + 1) % l.count]) }
         Art.skinOf = { [weak self] id in self?.skins[id] ?? "default" }
         buildStatusItem()
         sync()
@@ -72,14 +74,27 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
     func isOut(_ id: String) -> Bool { out.contains(id) }
 
     func toggle(_ id: String) {
-        if let i = out.firstIndex(of: id) { out.remove(at: i) }
-        else if out.count >= AppModel.maxOut { message = "Only \(AppModel.maxOut) animals can play at once. Put one away first!"; return }
-        else { out.append(id) }
+        let person = humans.contains(id)
+        if let i = out.firstIndex(of: id) { if id == "arpit" { callBus() }; out.remove(at: i) }
+        else if out.filter({ humans.contains($0) == person }).count >= (person ? AppModel.maxPeople : AppModel.maxOut) { message = "Only \(AppModel.maxOut) animals and \(AppModel.maxPeople) people can play at once. Put one away first!"; return }
+        else { if id == "arpit" { busReturn.cancel() }; out.append(id) }
         message = nil
         save(); sync()
     }
 
-    func putEveryoneAway() { out.removeAll(); save(); sync() }
+    func putEveryoneAway() { if out.contains("arpit") { callBus() }; out.removeAll(); save(); sync() }
+
+    /// Arpit is called back: the bus picks him up from wherever he is. (Its own window has him from here on.)
+    private func callBus() {
+        let line = Personality.all["arpit"]?.lines["ride_home"]?.randomElement()
+        if ocean.isActive {
+            guard let panel = oceanWindow, let a = ocean.actors.first(where: { $0.pet.info.id == "arpit" }) else { return }
+            let o = panel.frame.origin, y = a.place == .land ? ocean.ground(a.lane) + a.pet.y : ocean.center(a).y - 54 * a.pet.scale
+            if busReturn.start(feet: CGPoint(x: o.x + a.pet.x, y: o.y + y), scale: a.pet.scale, line: line) { ocean.goodbye(x: a.pet.x) }
+        } else if let p = pets.first(where: { $0.info.id == "arpit" && !$0.done && $0.activityNow != .leaving }) {
+            if busReturn.start(feet: CGPoint(x: p.x, y: p.y), scale: p.scale, line: line) { p.done = true; windows[ObjectIdentifier(p)]?.orderOut(nil) }
+        }
+    }
 
     func setSkin(_ id: String, _ s: String) {
         skins[id] = s
@@ -126,6 +141,7 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
         let now = CACurrentMediaTime()
         let dt = min(0.25, now - lastTick)
         lastTick = now
+        busReturn.tick(dt)
         if ocean.isActive { tickOcean(dt); return }
         var w = world()
         w.pets = pets
@@ -140,7 +156,7 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
             if p.done { windows[id]?.orderOut(nil); windows[id] = nil } else { windows[id]?.render() }
         }
         pets.removeAll { $0.done }
-        let nextInterval: TimeInterval = pets.contains(where: \.wantsFast) ? 1.0 / 30 : 1.0 / 8
+        let nextInterval: TimeInterval = busReturn.active || pets.contains(where: \.wantsFast) ? 1.0 / 30 : 1.0 / 8
         if nextInterval != timerInterval { scheduleTick(at: nextInterval) }
     }
 
@@ -161,7 +177,7 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
         let ignore = !front && !ocean.wantsMouse(at: cursor)
         if panel.ignoresMouseEvents != ignore { panel.ignoresMouseEvents = ignore }
         let covered = !front && !panel.occlusionState.contains(.visible)
-        let next: TimeInterval = covered ? 0.5 : ocean.wantsFast ? 1.0 / 30 : 1.0 / 10
+        let next: TimeInterval = busReturn.active ? 1.0 / 30 : covered ? 0.5 : ocean.wantsFast ? 1.0 / 30 : 1.0 / 10
         if next != timerInterval { scheduleTick(at: next) }
     }
 
@@ -347,7 +363,7 @@ if CommandLine.arguments.contains("--selftest") {
         var minX: CGFloat = .infinity, maxX: CGFloat = -.infinity
         for i in 0..<1800 { w.now = Double(i) / 30; p.update(1.0 / 30, w); minX = min(minX, p.x); maxX = max(maxX, p.x) }
         let good = !set.clips.isEmpty && set.has("idle") && minX >= 0 && maxX <= 1440
-        if !["arpita", "manny"].contains(info.id) && Art.skins(info.id).count != 5 { print("BAD \(info.id) should have 5 looks: \(Art.skins(info.id))"); ok = false }
+        if !humans.contains(info.id) && Art.skins(info.id).count != 5 { print("BAD \(info.id) should have 5 looks: \(Art.skins(info.id))"); ok = false }
         if !good { ok = false }
         print("\(good ? "ok " : "BAD") \(info.id): \(set.clips.count) clips, graph: \(p.spec?.graph != nil), skins: \(Art.skins(info.id).count), x \(Int(minX))..\(Int(maxX)), state \(p.state)")
     }

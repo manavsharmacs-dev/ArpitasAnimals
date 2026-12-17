@@ -830,7 +830,7 @@ namespace ArpitaApp
             if (!w.Flakes && !w.Raining && flakes.Count == 0 && motes.Count == 0 && !settled)
             {
                 double l = double.MaxValue, r = double.MinValue, t = ctx.FloorY;
-                foreach (Effect e in w.Effects) { l = Math.Min(l, e.X); r = Math.Max(r, e.X); t = Math.Max(t, e.Y); }
+                foreach (Effect e in w.Effects) { int wide = e.Kind == "tussle" ? 70 : 8; l = Math.Min(l, e.X - wide); r = Math.Max(r, e.X + wide); t = Math.Max(t, e.Y + wide); }
                 foreach (Treat e in w.Treats) { l = Math.Min(l, e.X); r = Math.Max(r, e.X); t = Math.Max(t, e.Y); }
                 x0 = Math.Max(0, (int)((l - 24) * dpi));
                 W = Math.Max(1, Math.Min(primary.Width, (int)((r + 24) * dpi)) - x0);
@@ -876,9 +876,10 @@ namespace ArpitaApp
                 byte fade = (byte)Math.Max(0, Math.Min(255, 255 * (1 - Math.Max(0, e.Age - e.Life * 0.6) / (e.Life * 0.4))));
                 if (e.Kind == "heart") cv.Blit(Pix.Heart, X(e.X) - Pix.Heart.W * s / 2, Y(e.Y), s, fade);
                 else if (e.Kind == "water_heart") cv.Blit(Pix.WaterHeart, X(e.X) - Pix.WaterHeart.W * s / 2, Y(e.Y), s, fade);
-                else if (e.Kind == "dust" || e.Kind == "z" || e.Kind == "drop" || e.Kind == "puddle" || e.Kind == "sparkle" || e.Kind == "ink_splat" || e.Kind == "firefly")
+                else if (e.Kind == "dust" || e.Kind == "z" || e.Kind == "drop" || e.Kind == "puddle" || e.Kind == "sparkle" || e.Kind == "ink_splat" || e.Kind == "firefly" || Family.Props.Contains(e.Kind))
                 {
-                    Frame f = SpriteLibrary.Prop(e.Kind);
+                    Frame f = SpriteLibrary.Prop(e.Kind == "coin" ? "coin_" + (int)(e.Age * 14) % 4 : e.Kind == "tussle" ? "tussle_" + (int)(e.Age * 11) % 4 : e.Kind);
+                    if (e.Kind == "tussle") fade = 255;
                     if (f != null) cv.Blit(f, X(e.X) - f.W * s / 2, Y(e.Y) - f.H * s / 2, s, e.Kind == "puddle" ? (byte)(fade * 0.85) : fade);
                 }
                 else if (e.Kind == "confetti")

@@ -65,6 +65,9 @@ namespace ArpitaApp
                 Shot(new MainUi(new SelectModel(dockState), art, "manny"), 0.1, Path.Combine(dir, "07h-manav-controls.png"));
                 Shot(new MainUi(new SelectModel(dockState), art, "manny") { ShowLooks = true }, 0.1, Path.Combine(dir, "07i-manav-outfits.png"));
                 Shot(new MainUi(new SelectModel(new AppState { Selected = "manny" }), art), 0.1, Path.Combine(dir, "07j-select-manav.png"));
+                Shot(new MainUi(new SelectModel(new AppState { Selected = "mama" }), art), 0.1, Path.Combine(dir, "07k-select-family.png"));
+                foreach (string id in Family.Ids) Shot(new MainUi(new SelectModel(dockState), art, id), 0.1, Path.Combine(dir, "07l-" + id + "-controls.png"));
+                Shot(new MainUi(new SelectModel(dockState), art, "mama") { ShowLooks = true }, 0.1, Path.Combine(dir, "07m-family-outfits.png"));
 
                 // The chat: the key page, the first hello, and a conversation
                 var talk = new PetChat();

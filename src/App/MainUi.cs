@@ -310,7 +310,7 @@ namespace ArpitaApp
         private void DrawRoster(Graphics g)
         {
             Theme.Text(g, model.State.FavoritesOnly ? "Your favorites" : model.People ? "Choose your people" : "Choose your animals", Theme.F(26), Theme.Crimson, 556, 88);
-            Theme.Text(g, "Click someone to meet them. Up to " + AppState.MaxOut + " can play at once.", Theme.F(15, false), Theme.InkSoft, 558, 124);
+            Theme.Text(g, "Click someone to meet them. Up to " + AppState.MaxOut + " animals and " + AppState.MaxPeople + " people at once.", Theme.F(15, false), Theme.InkSoft, 558, 124);
 
             // Animals / People / Favorites
             bool favOnly = model.State.FavoritesOnly;
@@ -377,7 +377,7 @@ namespace ArpitaApp
             uint a = p.Accent;
             Theme.FillRound(g, portrait, 10, Color.FromArgb((int)((a >> 16) & 255), (int)((a >> 8) & 255), (int)(a & 255)));
             art.DrawPortrait(g, p.Id, new RectangleF(portrait.X + 8, portrait.Y + 10, portrait.Width - 16, portrait.Height - 14), time, 4);
-            Theme.TextCentered(g, p.Name, Theme.F(18), Theme.Ink, new RectangleF(card.X, card.Bottom - 42, card.Width, 30));
+            Theme.TextCentered(g, p.Name, Theme.F(p.Name.Length > 8 ? 16 : 18), Theme.Ink, new RectangleF(card.X, card.Bottom - 42, card.Width, 30));
 
             // Heart (favorite) in the corner
             bool fav = model.State.IsFavorite(p.Id);
@@ -410,10 +410,14 @@ namespace ArpitaApp
             {
                 Theme.Text(g, "On your desktop:", Theme.F(16), Theme.CreamText, x, 716);
                 x += Theme.Measure(g, "On your desktop:", Theme.F(16)) + 14;
+                int shown = 0;
                 foreach (string id in model.State.Out)
                 {
                     PetInfo p = Roster.Find(id);
                     float w = Theme.Measure(g, p.Name, Theme.F(16)) + 26;
+                    int left = model.State.Out.Count - shown;
+                    if (x + w > (left > 1 ? 640 : 682)) { Theme.Text(g, "+" + left + " more", Theme.F(15), Theme.CreamText, x, 717); break; }
+                    shown++;
                     var chip = new RectangleF(x, 710, w, 32);
                     string hid = "chip." + id;
                     ui.Add(hid, chip, () => OpenPanel(id));
@@ -422,8 +426,8 @@ namespace ArpitaApp
                     x += w + 8;
                 }
             }
-            string count = model.State.Out.Count + " / " + AppState.MaxOut + " out";
-            Theme.Text(g, count, Theme.F(15), Theme.CreamText, 690, 717);
+            string count = model.State.Out.Count + " out";
+            Theme.Text(g, count, Theme.F(15), Theme.CreamText, 722, 717);
             BarButton(g, "bar.all", new RectangleF(788, 710, 196, 32), "Bring everyone out", () =>
             {
                 if (model.IsFull) ShowToast(SelectModel.FullMessage);
@@ -720,7 +724,7 @@ namespace ArpitaApp
                 Theme.FillRound(g, r, 12, ui.IsHover(id) ? Color.FromArgb(255, 226, 226) : Color.FromArgb(255, 238, 236));
                 Theme.StrokeRound(g, r, 12, on ? Theme.Red : Theme.LockedLine, on ? 4 : 2);
                 art.DrawPortraitAs(g, p.Id, look, new RectangleF(r.X + 12, r.Y + 10, r.Width - 24, r.Height - 46), time, 3);
-                Theme.TextCentered(g, look == "default" ? p.Id == "teddy" ? "Spotted" : p.Id == Arpita.Id ? "Red Heart" : p.Id == Manav.Id ? "Kurta" : "The real " + p.Name : Registry.SkinLabel(look), Theme.F(14), Theme.Ink, new RectangleF(r.X, r.Bottom - 32, r.Width, 24));
+                Theme.TextCentered(g, look == "default" ? p.Id == "teddy" ? "Spotted" : p.Id == Arpita.Id ? "Red Heart" : p.Id == Manav.Id ? "Kurta" : Family.Is(p.Id) ? Family.FirstLook(p.Id) : "The real " + p.Name : Registry.SkinLabel(look), Theme.F(14), Theme.Ink, new RectangleF(r.X, r.Bottom - 32, r.Width, 24));
                 ui.Add(id, r, () => { model.SetPetSetting(p.Id, Panels.SkinSetting, Registry.SkinLabel(look)); SettingsChanged?.Invoke(); });
             }
             if (!standalone) PrimaryButton(g, "panel.done", new RectangleF(area.Right - 146, area.Bottom - 48, 146, 40), "Done", true, () => overlay = Overlay.None, 18);

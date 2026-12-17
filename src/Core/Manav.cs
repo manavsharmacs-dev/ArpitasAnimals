@@ -79,7 +79,7 @@ namespace ArpitaCore
         public static bool SaySweet(PetContext ctx, IList<DesktopPet> pets, bool asked = false)
         {
             DesktopPet him = Find(pets, Id), her = Find(pets, Arpita.Id);
-            if (!Here(him) || him.SpeechLine != null || !ctx.World.Voice.Speak(him, "sweet")) return false;
+            if (!Here(him) || him.SpeechLine != null || !asked && him.Errand is GatherPart || !ctx.World.Voice.Speak(him, "sweet")) return false;
             sweetRest = Rng.Range(45, 100); reply = Here(her) ? 0.4 : -1;
             if (!Shore.InWater(him)) ctx.World.Hearts(him.Pos.X, him.Pos.Y + him.HeightPt * 0.8, 4);
             if (Here(her) && him.Errand == null && (him.Activity == PetActivity.Idle || him.Activity == PetActivity.Sitting)) him.FacingRight = her.Pos.X > him.Pos.X;

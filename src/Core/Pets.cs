@@ -54,6 +54,8 @@ namespace ArpitaCore
         public bool FacingRight = true;
         /// <summary>Set when the animal has finished leaving; the platform then removes it.</summary>
         public bool Done { get; protected set; }
+        /// <summary>Gone, without walking off (the bus has him).</summary>
+        public void Vanish() => Done = true;
 
         /// <summary>On the land: how far back it stands from the front of the beach (points), and where it's heading.</summary>
         public double Lane, LaneTarget;
@@ -103,7 +105,7 @@ namespace ArpitaCore
         /// <summary>Starts an errand (ignored while arriving or leaving). Returns true if it started.</summary>
         public bool Give(Errand e)
         {
-            if (Done || OwnActivity == PetActivity.Leaving || OwnActivity == PetActivity.Arriving || Busy) return false;
+            if (Done || OwnActivity == PetActivity.Leaving || OwnActivity == PetActivity.Arriving || Busy || Errand is BusRide) return false;      // the bus has him now
             Errand = e;
             e.Begin(this);
             return true;
@@ -128,7 +130,8 @@ namespace ArpitaCore
             if (Errand != null)
             {
                 ClipTime += dt;
-                if (!Errand.Step(this, dt, ctx)) EndErrand();
+                Errand now = Errand;
+                if (!now.Step(this, dt, ctx) && Errand == now) { EndErrand(); now.End(this, ctx); }
                 return;
             }
             Update(dt, ctx);

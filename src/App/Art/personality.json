@@ -1,5 +1,5 @@
 {
- "about": "What the animals say. Edit any line, or add more; keep them under about 70 letters. 'chatty' is how often each one talks (0 to 1), 'friend' is who they like to visit. 'talks' are little conversations that happen when everyone in them is out. 'tricks' are the extra buttons: 'lines' says one, 'steps' says them in order ([text, seconds]), 'minutes' is a timer with 'start', 'end' and 'stop' lines. {christmas} becomes the days left. 'manny' is Manav: 'sweet' is what he tells Arpita, and 'sweet_reply' is what she says back.",
+ "about": "What the animals say. Edit any line, or add more; keep them under about 70 letters. 'chatty' is how often each one talks (0 to 1), 'friend' is who they like to visit. 'talks' are little conversations that happen when everyone in them is out. 'tricks' are the extra buttons: 'lines' says one, 'steps' says them in order ([text, seconds]), 'minutes' is a timer with 'start', 'end' and 'stop' lines. {christmas} becomes the days left. 'manny' is Manav: 'sweet' is what he tells Arpita, and 'sweet_reply' is what she says back. 'arpit', 'antra', 'mama' and 'papa' are her family; what they do together, and which of their lines go with it, is in family.json.",
  "animals": {
   "inky": {
    "friend": "bubbles",
@@ -713,6 +713,30 @@
    "stroll": [
     "Walk with me, my love?",
     "Anywhere's perfect if you're there."
+   ],
+   "photo": [
+    "Wait, let me fix my hair."
+   ],
+   "group_hug": [
+    "Room for one more?"
+   ],
+   "bhangra": [
+    "I know exactly one move!"
+   ],
+   "fed": [
+    "This is amazing. Thank you!"
+   ],
+   "joke_reply": [
+    "Haha! Good one, sir."
+   ],
+   "bus_wave": [
+    "See you, Arpit!"
+   ],
+   "flee": [
+    "Aunty, I can explain!!"
+   ],
+   "pranked": [
+    "AH! ...Good one, sir."
    ]
   },
   "arpita": {
@@ -825,6 +849,423 @@
    "love_boop": [
     "SO FLUFFY I COULD CRY!!",
     "You're a CLOUD with a FACE!!"
+   ],
+   "photo_reply": [
+    "Send me that one RIGHT NOW!!",
+    "We look SO good!!"
+   ],
+   "group_hug": [
+    "Everybody IN!!"
+   ],
+   "bhangra": [
+    "BALLE BALLE!!"
+   ],
+   "jinx": [
+    "JINX! You owe me a chai!",
+    "Get OUT of my HEAD!!"
+   ],
+   "selfie_reply": [
+    "Wait, my eyes were closed!!",
+    "Okay, we're SO cute!!"
+   ],
+   "fed": [
+    "MAMA!! This is SO good!!",
+    "You're the BEST, Mama! ♥"
+   ],
+   "joke_reply": [
+    "PAPAAA!! Hahaha, stop!!",
+    "That was TERRIBLE! Again!!"
+   ],
+   "bus_wave": [
+    "BYE ARPIT!!",
+    "Hiii everybody!!"
+   ],
+   "argue_back": [
+    "It looks better on ME!!",
+    "That is NOT what happened!!",
+    "Says WHO?!"
+   ],
+   "argue_end": [
+    "FINE! Flip a coin!!",
+    "Coin flip. RIGHT NOW."
+   ],
+   "ragebaited": [
+    "SAY THAT AGAIN, ARPIT!!",
+    "MAMA!! He's doing it AGAIN!!",
+    "Oh, it's ON!!"
+   ],
+   "tussle_won": [
+    "HAHA! Who's laughing NOW?!",
+    "Twin champion!! Again!!"
+   ],
+   "tussle_lost": [
+    "He CHEATED!!",
+    "REMATCH!!"
+   ],
+   "flee": [
+    "MAMA NO!! AAAAH!!",
+    "I'M INNOCENT!! Hahaha!!"
+   ],
+   "pranked": [
+    "PAPAAAA!! I SCREAMED!!"
+   ]
+  },
+  "arpit": {
+   "friend": "arpita",
+   "chatty": 0.8,
+   "hello": [
+    "Yo. Your favorite twin is here.",
+    "Sup, twin."
+   ],
+   "idle": [
+    "Same birthday. Better hair.",
+    "I haven't annoyed anyone in ten minutes. Weird.",
+    "Who ate my snacks? Antra. It was Antra.",
+    "These curls took zero effort.",
+    "Watch this. I'm about to ruin someone's day.",
+    "I'm older. By a lot. Emotionally."
+   ],
+   "click": [
+    "What?",
+    "Bro.",
+    "Careful, the glasses!"
+   ],
+   "morning": [
+    "Why is it morning already?"
+   ],
+   "night": [
+    "Night, twin.",
+    "One more episode."
+   ],
+   "snow": [
+    "Snowball fight. Right now."
+   ],
+   "treat": [
+    "Finally, food."
+   ],
+   "ufo": [
+    "Okay, THAT one wasn't me."
+   ],
+   "photo": [
+    "Make it quick, my hair's perfect."
+   ],
+   "group_hug": [
+    "Fine. One hug."
+   ],
+   "bhangra": [
+    "Watch the footwork!"
+   ],
+   "fed": [
+    "You're the best, Mama.",
+    "Is there more?"
+   ],
+   "joke_reply": [
+    "Papa. No.",
+    "I'm telling Mama."
+   ],
+   "ragebait": [
+    "Is that outfit on purpose?",
+    "Mama said I'm the favorite. Just passing it on.",
+    "I'm the funny one. You're the... other one.",
+    "You sing in the shower? Is THAT what that is?",
+    "I told everyone you cried at the cow movie.",
+    "I finished your leftovers. They were mid."
+   ],
+   "tussle_won": [
+    "Undefeated.",
+    "And STAY annoyed!"
+   ],
+   "tussle_lost": [
+    "I let you win.",
+    "My GLASSES!",
+    "Okay, OW."
+   ],
+   "flee": [
+    "NOT THE VELNA!!",
+    "It was ANTRA!!",
+    "I'M YOUR FAVORITE!!"
+   ],
+   "pranked": [
+    "BRO. My SOUL left."
+   ],
+   "ride_home": [
+    "Oh no. My ride's here."
+   ]
+  },
+  "antra": {
+   "friend": "arpita",
+   "chatty": 0.8,
+   "hello": [
+    "Hi... I brought snacks.",
+    "Oh, hi! I like your hair today."
+   ],
+   "idle": [
+    "It's so peaceful here.",
+    "I like the fireflies.",
+    "I'm not arguing. I'm just right.",
+    "Can I pet him? Or her? Hi.",
+    "I saw a really nice cloud."
+   ],
+   "click": [
+    "Oh! Hi.",
+    "Yes?"
+   ],
+   "morning": [
+    "Good morning. Is it early for everyone?"
+   ],
+   "night": [
+    "Goodnight, everyone. Sweet dreams."
+   ],
+   "snow": [
+    "It's so quiet when it snows."
+   ],
+   "treat": [
+    "For me? Thank you!"
+   ],
+   "ufo": [
+    "Um. Is anyone else seeing this?"
+   ],
+   "photo": [
+    "Is my hair okay?"
+   ],
+   "group_hug": [
+    "Aww, okay. I love you guys."
+   ],
+   "bhangra": [
+    "Okay, but only this song."
+   ],
+   "selfie": [
+    "Can we take one together?",
+    "Just one. Okay, maybe five."
+   ],
+   "fed": [
+    "Mama, you know my heart."
+   ],
+   "joke_reply": [
+    "I'm embarrassed for you.",
+    "Okay, that was kind of good."
+   ],
+   "bus_wave": [
+    "Bye, Arpit!"
+   ],
+   "argue": [
+    "You wore my sweater again.",
+    "Cereal is a soup, Arpita.",
+    "It's MY turn to pick the movie.",
+    "You said five minutes. An hour ago.",
+    "The dogs like me more. I'm just saying.",
+    "That's not how you fold a blanket."
+   ],
+   "argue_more": [
+    "I have it in writing.",
+    "That's not even a real reason.",
+    "You always do this."
+   ],
+   "coin": [
+    "Okay. Heads or tails? Call it!",
+    "The coin decides. Call it!"
+   ],
+   "ragebaited": [
+    "Say that again. I dare you.",
+    "Arpit. I was having a NICE day."
+   ],
+   "tussle_won": [
+    "I warned you.",
+    "Sorry! ...Not really."
+   ],
+   "tussle_lost": [
+    "I'm telling Mama.",
+    "That doesn't count!"
+   ],
+   "flee": [
+    "I didn't even DO anything!!",
+    "Sorry sorry sorry!!"
+   ],
+   "pranked": [
+    "PAPA!! My heart!"
+   ]
+  },
+  "mama": {
+   "friend": "arpita",
+   "chatty": 0.8,
+   "hello": [
+    "There's my beautiful girl!",
+    "Beta! Did you eat?"
+   ],
+   "idle": [
+    "Did everybody eat?",
+    "I'm watching all of you.",
+    "My children are the best. Most days.",
+    "Don't make me get the velna.",
+    "One more word. Just one more.",
+    "So proud of you, beta. Now sit straight."
+   ],
+   "click": [
+    "Yes, beta?",
+    "Come, sit with me."
+   ],
+   "morning": [
+    "Good morning, beta! Chai is ready."
+   ],
+   "night": [
+    "Sleep early tonight, okay?"
+   ],
+   "snow": [
+    "Nobody goes out without a jacket!"
+   ],
+   "treat": [
+    "You have it, beta. I'm not hungry."
+   ],
+   "ufo": [
+    "Aliens? Have THEY eaten?"
+   ],
+   "photo": [
+    "Stand straight, everyone!"
+   ],
+   "group_hug": [
+    "Come here, all of you."
+   ],
+   "bhangra": [
+    "Make room, make room!"
+   ],
+   "feed": [
+    "Chai, beta. Careful, it's hot.",
+    "Just one more bite. For me.",
+    "I made your favorite!"
+   ],
+   "bus_wave": [
+    "Call me when you get there!"
+   ],
+   "joke_reply": [
+    "Thirty years I've heard this one."
+   ],
+   "fed": [
+    "Oh! You made this for me?"
+   ],
+   "rage": [
+    "BAS! Where is my VELNA?!",
+    "I will count to three. THREE!",
+    "Who said that?! Come HERE!",
+    "I brought you into this world!!",
+    "Wait till I catch you!!"
+   ],
+   "rage_swing": [
+    "Stand STILL!",
+    "Come back here!",
+    "I SAID stand still!",
+    "Don't you run from me!"
+   ],
+   "rage_dog": [
+    "Not you, baby. You're perfect.",
+    "Who's my good boy? Not THEM."
+   ],
+   "rage_over": [
+    "Okay. Who wants chai?",
+    "I'm not angry. Come, eat something."
+   ],
+   "pet": [
+    "My good boy! My only good child!",
+    "Look at this face! Did you eat?"
+   ],
+   "treat_give": [
+    "Eat, baby, eat. You're too thin!"
+   ],
+   "flee": [
+    "Excuse me?!"
+   ],
+   "pranked": [
+    "...You have three seconds."
+   ],
+   "ragebaited": [
+    "Excuse me?"
+   ]
+  },
+  "papa": {
+   "friend": "mama",
+   "chatty": 0.75,
+   "hello": [
+    "There's my daughter!"
+   ],
+   "idle": [
+    "This jacket? Imported.",
+    "Good shoes change your whole day.",
+    "Pull my finger.",
+    "I have a joke. It's long.",
+    "Nobody here appreciates corduroy.",
+    "I'm very proud of you, beta."
+   ],
+   "click": [
+    "Yes, boss?",
+    "Need money?"
+   ],
+   "morning": [
+    "Early start! Good."
+   ],
+   "night": [
+    "Did you lock the cottage door?"
+   ],
+   "snow": [
+    "Nobody shovel. I have a system."
+   ],
+   "treat": [
+    "Don't tell Mama."
+   ],
+   "ufo": [
+    "Do they have parking for that?"
+   ],
+   "photo": [
+    "Everybody in! Say paneer!"
+   ],
+   "group_hug": [
+    "Okay, okay. Everybody, come."
+   ],
+   "bhangra": [
+    "This is how it's DONE!",
+    "Shoulders! Shoulders!"
+   ],
+   "joke": [
+    "Why did the duck get a loan? To pay his bill!",
+    "I'd tell a sheep joke, but it's baaad.",
+    "What do you call a sleeping deer? A-doze!",
+    "The dolphin did it on porpoise.",
+    "I used to hate beards. Then it grew on me."
+   ],
+   "joke_reply": [
+    "Hmph. Good one."
+   ],
+   "fed": [
+    "Now THAT is chai."
+   ],
+   "bus_wave": [
+    "Drive safe! Both hands!"
+   ],
+   "outfit": [
+    "So? How do I look?",
+    "New look. Who's jealous?",
+    "Fits like a dream.",
+    "They don't make them like this anymore."
+   ],
+   "prank": [
+    "Shhh. Watch this.",
+    "Hehehehe..."
+   ],
+   "prank_won": [
+    "HAHAHA! Got you!",
+    "Your FACE! Oh, your face!"
+   ],
+   "pet": [
+    "Who's my handsome boy?",
+    "You're better dressed than my son."
+   ],
+   "treat_give": [
+    "Don't tell Mama. Here."
+   ],
+   "flee": [
+    "It was a JOKE, jaan!!",
+    "Not the jacket! NOT THE JACKET!!"
+   ],
+   "pranked": [
+    "Who taught you that?! ...I did."
    ]
   }
  },
@@ -942,6 +1383,35 @@
   [
    "arpita: Teddy, can I ride you again?",
    "teddy: I was hoping you'd ask."
+  ],
+  [
+   "antra: Arpita, is that my top?",
+   "arpita: ...It looks better on me!!",
+   "antra: We have the same face shape. It does not."
+  ],
+  [
+   "arpit: I'm the older twin.",
+   "arpita: By FOUR minutes!!",
+   "arpit: Four wise minutes."
+  ],
+  [
+   "mama: Who wants chai?",
+   "papa: Me.",
+   "mama: You had three.",
+   "papa: I'm a big man."
+  ],
+  [
+   "papa: Who left the lights on?",
+   "arpit: ...The fireflies, Papa."
+  ],
+  [
+   "mama: Such a good girl, my Arpita.",
+   "arpita: Mamaaa, stop! Hehe."
+  ],
+  [
+   "mama: Manav, did you eat?",
+   "manny: Yes, Aunty.",
+   "mama: Eat again."
   ]
  ],
  "tricks": {
@@ -1276,6 +1746,61 @@
       "There. I'll walk you home.",
       5
      ]
+    ]
+   }
+  ],
+  "arpit": [
+   {
+    "key": "brother",
+    "title": "Brotherly advice",
+    "hint": "Free of charge",
+    "lines": [
+     "If it's not fun, take a nap and try again.",
+     "You're smarter than you think. Annoyingly.",
+     "Drink some water. I'm serious.",
+     "Nobody's looking at that. Except me. It's fine.",
+     "You've got this. If not, blame me."
+    ]
+   }
+  ],
+  "antra": [
+   {
+    "key": "hype",
+    "title": "Hype me up",
+    "hint": "Sister duty",
+    "hearts": true,
+    "lines": [
+     "You walk in and the room gets better. Facts.",
+     "That outfit? Illegal. In a good way.",
+     "Main character. Every single day.",
+     "I'm so lucky you're my sister. Don't quote me."
+    ]
+   }
+  ],
+  "mama": [
+   {
+    "key": "blessing",
+    "title": "A little blessing",
+    "hint": "From Mama",
+    "hearts": true,
+    "lines": [
+     "Always stay happy, beta. ♥",
+     "You carry so much, and so gracefully.",
+     "Whatever happens, home is here.",
+     "May every door open for you."
+    ]
+   }
+  ],
+  "papa": [
+   {
+    "key": "wisdom",
+    "title": "Papa's wisdom",
+    "hint": "He's serious this time",
+    "lines": [
+     "Work hard, then rest. Both are work.",
+     "Save a little. Even a little.",
+     "Check the tire pressure. Trust me.",
+     "You never disappointed me. Not once."
     ]
    }
   ]

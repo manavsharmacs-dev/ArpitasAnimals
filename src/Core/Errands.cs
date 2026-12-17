@@ -25,6 +25,10 @@ namespace ArpitaCore
         public virtual void Clicked(DesktopPet p, PetContext ctx) { }
         /// <summary>One step; false when it's finished.</summary>
         public abstract bool Step(DesktopPet p, double dt, PetContext ctx);
+        /// <summary>It finished by itself (not when something else cut it short).</summary>
+        public virtual void End(DesktopPet p, PetContext ctx) { }
+        /// <summary>Out of sight for now (in a cloud of dust).</summary>
+        public virtual bool Hides => false;
 
         protected static void Stand(DesktopPet p, PetContext ctx, double lift = 0) => p.Pos = new Vec(p.Pos.X, p.RestY(ctx) + lift);
 

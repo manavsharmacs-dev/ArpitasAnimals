@@ -37,7 +37,7 @@ extension OceanWorldModel {
     func inSocial(_ a: OceanActor) -> Bool { animalBusy(a) || inCouple(a) || (love.map { $0.me === a || $0.them === a } ?? false) }
 
     func canLove(_ k: Love.Kind, _ f: OceanActor) -> Bool {
-        guard let p = arpita, p !== f, f.pet.info.id != "manny", !inCouple(p), !animalBusy(p), !animalBusy(f) else { return false }
+        guard let p = arpita, p !== f, !humans.contains(f.pet.info.id), !inCouple(p), !animalBusy(p), !animalBusy(f) else { return false }
         let id = f.pet.info.id
         if k == .deer && id != "teddy" { return false }
         if k == .ride { return id == "bubbles" && p.place == .water && f.place == .water }

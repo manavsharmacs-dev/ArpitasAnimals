@@ -66,6 +66,7 @@ namespace ArpitaApp
         private double lastWorldCheck = -10, lastShelterScan = -10, lastIconScan = -100;
 
         public World World => world;
+        private readonly BusView busView = new BusView();
         private bool worldHidden;
 
         /// <summary>Something in the saved state changed (e.g. a fact was told): save soon.</summary>
@@ -97,6 +98,13 @@ namespace ArpitaApp
             using (Graphics g = Graphics.FromHwnd(IntPtr.Zero)) dpi = Math.Max(1.0, g.DpiX / 96.0);
             RefreshScreen();
             worldView = new WorldView(() => state.AlwaysOnTop) { BatterySaver = () => state.BatterySaver };
+            Family.NextOutfit = id =>
+            {
+                List<string> looks = Looks.Of(id);
+                int at = looks.IndexOf(Panels.SkinOf(state, id));
+                state.SettingsFor(id)[Panels.SkinSetting] = Registry.SkinLabel(looks[(at + 1) % looks.Count]);
+                ApplySettings(); StateDirty?.Invoke();
+            };
             packView = new PackView(() => Context(Cursor.Position), () => primary, () => dpi);
             foreach (string t in new[] { "ball", "stick", "toy" }) { Frame f = SpriteLibrary.Prop(t); if (f != null) Pack.Sizes[t] = new[] { f.W, f.H }; }
             shoreView.Art.Decorations = state.OceanDecorations;
@@ -281,7 +289,9 @@ namespace ArpitaApp
             var ctx = Context(Cursor.Position);
             foreach (string id in state.Out)
             {
-                if (pets.Exists(p => p.Info.Id == id && p.Activity != PetActivity.Leaving)) continue;
+                DesktopPet here = pets.Find(p => p.Info.Id == id && p.Activity != PetActivity.Leaving && !p.Done);
+                if (here?.Errand is BusRide) here.EndErrand();         // changed her mind: he can stay
+                if (here != null) continue;
                 PetInfo info = Roster.Find(id);
                 if (info == null) continue;
                 double x = Rng.Range(ctx.Screen.MinX + 120, Math.Max(ctx.Screen.MinX + 121, ctx.Screen.MaxX - 260));
@@ -307,7 +317,7 @@ namespace ArpitaApp
                 views[pet] = new PetView(this, pet);
             }
             foreach (DesktopPet p in pets)
-                if (!state.IsOut(p.Info.Id) && p.Activity != PetActivity.Leaving) p.Leave(ctx);
+                if (!state.IsOut(p.Info.Id) && p.Activity != PetActivity.Leaving && !(p.Errand is BusRide) && !Family.CallBus(p, ctx, pets)) p.Leave(ctx);
             WakeUp();
         }
 
@@ -344,10 +354,11 @@ namespace ArpitaApp
                 if (Underwater) ToggleUnderwater();       // there has to be a sky for it to come out of
                 world.UfoWanted = true; WakeUp(); return;
             }
+            if (Family.Is(id) && action != Panels.CallOver && action != Panels.Found) { Family.Do(action, pet, ctx, pets); WakeUp(); return; }
             if (id == Manav.Id && action != Panels.CallOver) { Manav.Do(action, pet, ctx, pets); WakeUp(); return; }
             switch (action)
             {
-                case Panels.CallOver: if (pet.Errand is Swim sw) sw.Call(ctx.Cursor.X); else { if (pet.Errand is CoupleHalf || pet.Errand is Adore) pet.EndErrand(); pet.CallTo(ctx.Cursor.X); } break;
+                case Panels.CallOver: if (pet.Errand is Swim sw) sw.Call(ctx.Cursor.X); else { if (pet.Errand is CoupleHalf || pet.Errand is Adore || pet.Errand is GatherPart || pet.Errand is Boo) pet.EndErrand(); pet.CallTo(ctx.Cursor.X); } break;
                 case Panels.Hop: pet.Hop(); break;
                 case Panels.Fact: (pet as AtlasPet)?.TellFact(); break;
                 case Panels.Study: (pet as AtlasPet)?.StudyTime(); break;
@@ -490,11 +501,13 @@ namespace ArpitaApp
                         else views[p].Render(primary, dpi);
                     }
                     worldView.Render(world, ctx, primary, dpi, now, dt);
+                    busView.Render(pets.Find(p => p.Errand is BusRide && !p.Done)?.Errand as BusRide, primary, dpi, now);
                     packView.Render(world, ctx.FloorY, island, island && shore.Flood > 0.3);
                     if (island) { shoreView.InkyOut = pets.Exists(p => p.Info.Id == "inky" && !p.Done); shoreView.Render(shore, world, primary, dpi, decorating != null); Arrange(); }
                     if (world.Pack.Tug.HasValue) { Vec t = world.Pack.Tug.Value; Native.SetCursorPos(primary.X + (int)Math.Round(t.X * dpi), primary.Bottom - (int)Math.Round(t.Y * dpi)); }
                 }
 
+                if (paused || !showing) busView.Hide();
                 if (!showing && !worldHidden) { worldView.Hide(); worldHidden = true; }
                 if (showing) worldHidden = false;
 
@@ -531,6 +544,7 @@ namespace ArpitaApp
             shoreView.AddBack(order);
             List<ShoreArt.Thing> things = ShoreArt.Things(shore, world, pets);
             var flying = new List<LayeredWindow>();
+            foreach (DesktopPet p in pets) if (p.Errand is BusRide && busView.Shown) { flying.Add(views[p].SpeechWin); views[p].AddTo(flying); busView.AddTo(flying); }       // in front of her apps, so she sees it
             for (int i = things.Count - 1; i >= 0; i--)
             {
                 ShoreArt.Thing t = things[i];
@@ -539,7 +553,7 @@ namespace ArpitaApp
                 {
                     // Up on her windows, Atlas may sit in front of them (if she lets the animals be on top).
                     if (!front && state.AlwaysOnTop && t.Pet is AtlasPet a && (a.IsPerched && a.PerchWindow > 0 || a.Activity == PetActivity.Flying || a.Activity == PetActivity.Arriving)) { views[t.Pet].AddTo(flying); flying.Add(views[t.Pet].SpeechWin); }
-                    else views[t.Pet].AddTo(order);
+                    else if (!(t.Pet.Errand is BusRide)) views[t.Pet].AddTo(order);
                 }
                 else order.Add(packView.Win((object)t.Toy ?? (object)t.Poop ?? t.Fight));
             }
@@ -664,6 +678,7 @@ namespace ArpitaApp
             worldView.Dispose();
             shoreView.Dispose();
             packView.Dispose();
+            busView.Dispose();
             pets.Clear();
         }
 
@@ -714,6 +729,13 @@ namespace ArpitaApp
                     foreach (string[] t in Manav.Together) { string k = t[0]; us.DropDownItems.Add(t[1], null, (s, e) => engine.CoupleAction(k)); }
                     menu.Items.Add(us);
                     menu.Opening += (s, e) => us.Visible = engine.pets.Exists(p => p.Info.Id == Manav.Id && !p.Done);
+                }
+                if (pet.Info.IsPerson)
+                {
+                    var fam = new ToolStripMenuItem("With the family");
+                    foreach (Family.Doing d in Family.Together) { string k = d.Key; fam.DropDownItems.Add(d.Title, null, (s, e) => { if (!Family.Start(k, engine.Context(Cursor.Position), engine.pets)) pet.Say("We need everybody for that!", 2.5); engine.WakeUp(); }); }
+                    menu.Items.Add(fam);
+                    menu.Opening += (s, e) => fam.Visible = engine.pets.Exists(p => Family.Is(p.Info.Id) && !p.Done);
                 }
                 List<string> looks = Looks.Of(pet.Info.Id);
                 if (looks.Count > 1)
@@ -879,7 +901,7 @@ namespace ArpitaApp
             {
                 double scale = pet.Scale * dpi;
                 // In the fight cloud, or on the land while we're underwater: nothing to see.
-                bool gone = (pet as DogPet)?.Hidden == true || pet.Errand is Visit { Indoors: true } || engine.island && engine.shore.Flood >= 0.97 && !Shore.InWater(pet);
+                bool gone = (pet as DogPet)?.Hidden == true || pet.Errand is Visit { Indoors: true } || pet.Errand?.Hides == true || engine.island && engine.shore.Flood >= 0.97 && !Shore.InWater(pet) && !(pet.Errand is BusRide);
                 if (gone)
                 {
                     if (lastFrame != null) { win.HideWindow(); lastFrame = null; ufoWin?.HideWindow(); }

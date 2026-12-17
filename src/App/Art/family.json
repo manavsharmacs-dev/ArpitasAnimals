@@ -1,0 +1,633 @@
+{
+ "about": "What Arpita's family does together; both apps read this (src/Core/Family.cs, mac/Sources/Family.swift). 'lead' starts it, 'need' has to be there too, then whoever is free joins, from 'min' up to 'max' people. 'middle' stands in the middle. 'gap' is how far apart they stand. 'face': center, right (all the same way), beat (turning with the music) or lead. 'clips' per person, or lead / rest / all: [from this second, clip]. 'say': [second, who, which lines in personality.json]; 'same' is one line said by both at once. 'fx': at, every (repeats), kind, on (who it's above, or between / camera), y, life, rise. 'from': only these can join. 'then': what it leads to. 'weight': how often it happens by itself (0: only when asked). 'special' is done in the code: coin, tussle. 'twins' are the lines they say at the same time.",
+ "together": [
+  {
+   "key": "tussle",
+   "title": "Bother his sisters",
+   "hint": "Ragebait, then regret",
+   "buttons": [
+    "arpit"
+   ],
+   "lead": "arpit",
+   "from": [
+    "arpita",
+    "antra"
+   ],
+   "min": 2,
+   "max": 2,
+   "gap": 32,
+   "seconds": 16,
+   "face": "center",
+   "special": "tussle",
+   "weight": 2.6,
+   "clips": {
+    "lead": [
+     [
+      0,
+      "pet"
+     ],
+     [
+      2.6,
+      "laugh"
+     ]
+    ],
+    "rest": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      2.8,
+      "pet"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "lead",
+     "ragebait"
+    ],
+    [
+     2.9,
+     "rest",
+     "ragebaited"
+    ]
+   ],
+   "fx": []
+  },
+  {
+   "key": "twins",
+   "title": "Twin moment",
+   "hint": "They say it together",
+   "buttons": [
+    "arpit"
+   ],
+   "lead": "arpit",
+   "need": [
+    "arpita"
+   ],
+   "min": 2,
+   "max": 2,
+   "gap": 27,
+   "seconds": 8.5,
+   "face": "center",
+   "clips": {
+    "all": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      2.6,
+      "laugh"
+     ],
+     [
+      4.8,
+      "pet"
+     ],
+     [
+      6.4,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.4,
+     "same",
+     "twins"
+    ],
+    [
+     3.0,
+     "arpita",
+     "jinx"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 5.0,
+     "kind": "sparkle",
+     "on": "between",
+     "y": 64,
+     "life": 0.7,
+     "rise": 0
+    },
+    {
+     "at": 5.2,
+     "kind": "sparkle",
+     "on": "between",
+     "y": 72,
+     "life": 0.7,
+     "rise": 8
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "key": "argue",
+   "title": "Start an argument",
+   "hint": "About something very stupid",
+   "buttons": [
+    "antra"
+   ],
+   "lead": "antra",
+   "need": [
+    "arpita"
+   ],
+   "min": 2,
+   "max": 2,
+   "gap": 30,
+   "seconds": 13,
+   "face": "center",
+   "then": "coin",
+   "weight": 1.6,
+   "clips": {
+    "lead": [
+     [
+      0,
+      "pet"
+     ],
+     [
+      3.2,
+      "idle"
+     ],
+     [
+      6.4,
+      "pet"
+     ],
+     [
+      9.6,
+      "idle"
+     ]
+    ],
+    "rest": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      3.2,
+      "pet"
+     ],
+     [
+      6.4,
+      "idle"
+     ],
+     [
+      9.6,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "lead",
+     "argue"
+    ],
+    [
+     3.3,
+     "arpita",
+     "argue_back"
+    ],
+    [
+     6.5,
+     "lead",
+     "argue_more"
+    ],
+    [
+     9.8,
+     "arpita",
+     "argue_end"
+    ]
+   ],
+   "fx": []
+  },
+  {
+   "key": "coin",
+   "title": "Flip a coin",
+   "hint": "Settles any disagreement",
+   "buttons": [
+    "antra"
+   ],
+   "lead": "antra",
+   "min": 1,
+   "max": 2,
+   "prefer": "arpita",
+   "gap": 50,
+   "seconds": 9,
+   "face": "center",
+   "special": "coin",
+   "weight": 0,
+   "clips": {
+    "lead": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      1.2,
+      "pet"
+     ],
+     [
+      4.4,
+      "smile"
+     ]
+    ],
+    "rest": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      4.4,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.1,
+     "lead",
+     "coin"
+    ]
+   ],
+   "fx": []
+  },
+  {
+   "key": "selfie",
+   "title": "Selfie with Arpita",
+   "hint": "Her good side is both",
+   "buttons": [
+    "antra"
+   ],
+   "lead": "antra",
+   "need": [
+    "arpita"
+   ],
+   "min": 2,
+   "max": 2,
+   "gap": 13,
+   "seconds": 7,
+   "face": "right",
+   "leadLast": true,
+   "clips": {
+    "lead": [
+     [
+      0,
+      "pet"
+     ]
+    ],
+    "rest": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      1.6,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "lead",
+     "selfie"
+    ],
+    [
+     4.4,
+     "arpita",
+     "selfie_reply"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 0,
+     "kind": "phone",
+     "on": "hand",
+     "y": 64,
+     "life": 6.6,
+     "rise": 0
+    },
+    {
+     "at": 2.8,
+     "kind": "flash",
+     "on": "hand",
+     "y": 64,
+     "life": 0.45,
+     "rise": 0
+    }
+   ],
+   "weight": 0.8
+  },
+  {
+   "key": "chai",
+   "title": "Chai and snacks",
+   "hint": "Nobody leaves hungry",
+   "buttons": [
+    "mama"
+   ],
+   "lead": "mama",
+   "min": 2,
+   "max": 2,
+   "gap": 30,
+   "seconds": 8,
+   "face": "center",
+   "prefer": "arpita",
+   "clips": {
+    "lead": [
+     [
+      0,
+      "pet"
+     ],
+     [
+      5,
+      "smile"
+     ]
+    ],
+    "rest": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      1.8,
+      "pet"
+     ],
+     [
+      3.4,
+      "smile"
+     ],
+     [
+      5,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "lead",
+     "feed"
+    ],
+    [
+     4.2,
+     "rest",
+     "fed"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 0.1,
+     "kind": "chai",
+     "on": "between",
+     "y": 66,
+     "life": 3.3,
+     "rise": 0
+    },
+    {
+     "at": 3.6,
+     "kind": "heart",
+     "on": "rest",
+     "y": 104,
+     "life": 1.4,
+     "rise": 44
+    }
+   ],
+   "weight": 1.6
+  },
+  {
+   "key": "joke",
+   "title": "Tell a dad joke",
+   "hint": "You asked for it",
+   "buttons": [
+    "papa"
+   ],
+   "lead": "papa",
+   "min": 2,
+   "max": 6,
+   "gap": 36,
+   "seconds": 9.5,
+   "face": "lead",
+   "clips": {
+    "lead": [
+     [
+      0,
+      "pet"
+     ],
+     [
+      4.6,
+      "laugh"
+     ]
+    ],
+    "rest": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      5.4,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "lead",
+     "joke"
+    ],
+    [
+     5.6,
+     "rest",
+     "joke_reply"
+    ]
+   ],
+   "fx": [],
+   "weight": 1.6
+  },
+  {
+   "key": "photo",
+   "title": "Family photo",
+   "hint": "Everybody squeeze in",
+   "buttons": [
+    "mama",
+    "papa",
+    "arpit"
+   ],
+   "min": 2,
+   "max": 6,
+   "middle": "arpita",
+   "gap": 33,
+   "seconds": 8.5,
+   "face": "center",
+   "clips": {
+    "all": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      2.4,
+      "smile"
+     ],
+     [
+      6.2,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "first:papa,mama,arpit,antra",
+     "photo"
+    ],
+    [
+     6.4,
+     "arpita",
+     "photo_reply"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 0,
+     "kind": "camera",
+     "on": "camera",
+     "y": 16,
+     "life": 8.2,
+     "rise": 0
+    },
+    {
+     "at": 3.6,
+     "kind": "flash",
+     "on": "camera",
+     "y": 30,
+     "life": 0.5,
+     "rise": 0
+    },
+    {
+     "at": 5.0,
+     "kind": "flash",
+     "on": "camera",
+     "y": 30,
+     "life": 0.5,
+     "rise": 0
+    },
+    {
+     "at": 6.3,
+     "kind": "heart",
+     "on": "all",
+     "y": 104,
+     "life": 1.4,
+     "rise": 40
+    }
+   ],
+   "weight": 1
+  },
+  {
+   "key": "group_hug",
+   "title": "Group hug",
+   "hint": "Arpita in the middle",
+   "buttons": [
+    "mama",
+    "antra"
+   ],
+   "min": 3,
+   "max": 6,
+   "middle": "arpita",
+   "gap": 17,
+   "seconds": 6,
+   "face": "center",
+   "clips": {
+    "all": [
+     [
+      0,
+      "hug"
+     ]
+    ],
+    "arpita": [
+     [
+      0,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.3,
+     "first:mama,papa,antra,arpit",
+     "group_hug"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 0.6,
+     "every": 0.45,
+     "kind": "heart",
+     "on": "random",
+     "y": 102,
+     "life": 1.5,
+     "rise": 46
+    }
+   ],
+   "weight": 1.2
+  },
+  {
+   "key": "bhangra",
+   "title": "Bhangra!",
+   "hint": "Everybody up",
+   "buttons": [
+    "papa"
+   ],
+   "min": 2,
+   "max": 6,
+   "gap": 42,
+   "seconds": 12,
+   "face": "beat",
+   "hop": 9,
+   "clips": {
+    "all": [
+     [
+      0,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "first:papa,antra,arpit,mama",
+     "bhangra"
+    ],
+    [
+     6,
+     "rest",
+     "bhangra"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 0.5,
+     "every": 0.35,
+     "kind": "note",
+     "on": "random",
+     "y": 108,
+     "life": 1.3,
+     "rise": 34
+    }
+   ],
+   "weight": 1
+  }
+ ],
+ "twins": [
+  "Pizza!",
+  "I'm hungry.",
+  "Did you hear that?",
+  "It was HIS idea!",
+  "It was HER idea!",
+  "I was JUST gonna say that!"
+ ]
+}

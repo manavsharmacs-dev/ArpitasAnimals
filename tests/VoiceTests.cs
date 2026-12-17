@@ -160,7 +160,7 @@ namespace ArpitaTests
                     else if (how == "dive") { sim.Shore.SetUnderwater(true); sim.Run(8); Assert.True(Shore.InWater(her) && Shore.InWater(him), at + " both in the water"); Assert.True(!Manav.Start(what, sim.Ctx(), sim.Pets), at + " not underwater"); }
                     else if (how == "party") { sim.World.PartyRequested = true; sim.Run(3); Assert.True(!(her.Errand is CoupleHalf) && !(him.Errand is CoupleHalf), at + " off to the party"); }
                     else if (how == "away") { sim.Pets.Remove(him); him.EndErrand(); sim.Run(1); }
-                    else { him.EndErrand(); him.CallTo(900); sim.Run(1); Assert.Equal(PetActivity.Coming, him.Activity, at); }
+                    else { him.EndErrand(); him.CallTo(900); sim.Run(0.1); Assert.Equal(PetActivity.Coming, him.Activity, at); }
                     if (how != "ends") Assert.True(!(her.Errand is CoupleHalf h && h.Plan == plan) && !(him.Errand is CoupleHalf k && k.Plan == plan), at + " ends for both");
                 }
             // By himself he tells her now and then, and she answers; she never picks him up like the animals.

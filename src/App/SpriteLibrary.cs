@@ -40,6 +40,7 @@ namespace ArpitaApp
                     catch (Exception ex) { Log.Write("Couldn't load art for " + spec.Id + ": " + ex.Message); }
                 }
             LoadPerson(Arpita.Id); LoadPerson(Manav.Id);
+            foreach (string id in Family.Ids) LoadPerson(id);
             foreach (var kv in ExtraLooks())
             {
                 if (!palettes.TryGetValue(kv.Key, out var mine)) palettes[kv.Key] = mine = new Dictionary<string, Dictionary<uint, uint>> { ["default"] = new Dictionary<uint, uint>() };
@@ -60,6 +61,8 @@ namespace ArpitaApp
             Weather.Load(ReadText("Art.weather.json"));
             Looks.Extra[Arpita.Id] = new List<string>(Arpita.Outfits);
             Looks.Extra[Manav.Id] = new List<string>(Manav.Outfits);
+            foreach (var kv in Family.Outfits) Looks.Extra[kv.Key] = new List<string>(kv.Value);
+            Family.Load(ReadText("Art.family.json"));
             foreach (var kv in ExtraLooks()) Looks.Extra[kv.Key] = new List<string>(Json.Obj(kv.Value).Keys);
         }
 
@@ -70,12 +73,21 @@ namespace ArpitaApp
             var looks = palettes[id] = new Dictionary<string, Dictionary<uint, uint>>();
             foreach (var o in Json.Obj(Json.Get(meta, "outfits")))
             {
-                SpriteSet set = LoadDog(id, null, Json.Str(o.Value) + "-");
-                set.Add("run", new Clip(set.Get("walk").Frames, 0.09));
                 looks[o.Key] = new Dictionary<uint, uint>();
-                skinned[id + "|" + o.Key] = set;
-                if (o.Key == "default") sets[id] = set;
+                outfits[id + "|" + o.Key] = Json.Str(o.Value) + "-";
             }
+            sets[id] = Outfit(id, "default");
+        }
+        // Loaded when somebody first puts it on: there are a lot of them.
+        private readonly Dictionary<string, string> outfits = new Dictionary<string, string>();
+        private SpriteSet Outfit(string id, string look)
+        {
+            string key = id + "|" + look;
+            if (skinned.TryGetValue(key, out SpriteSet set)) return set;
+            if (!outfits.TryGetValue(key, out string prefix)) return null;
+            set = LoadDog(id, null, prefix);
+            set.Add("run", new Clip(set.Get("walk").Frames, 0.09));
+            return skinned[key] = set;
         }
 
         // skins.json: the looks every animal has on top of the ones in its own json.
@@ -120,6 +132,7 @@ namespace ArpitaApp
             if (!skins.ContainsKey(skin)) skin = "default";
             if (id == "teddy" && skin != "default") return Variant(id, skin);
             string key = id + "|" + skin;
+            if (outfits.ContainsKey(key)) return Outfit(id, skin);
             if (!skinned.TryGetValue(key, out SpriteSet set))
             {
                 set = skins.TryGetValue(skin, out var map) ? s.Recolored(map) : s;
@@ -182,7 +195,7 @@ namespace ArpitaApp
             using (var r = new StreamReader(Resource(suffix))) return r.ReadToEnd();
         }
 
-        private static Frame ReadPng(string suffix)
+        internal static Frame ReadPng(string suffix)
         {
             try
             {

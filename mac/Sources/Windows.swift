@@ -131,6 +131,11 @@ extension AppModel {
                     }
                     item.submenu = sub; menu.addItem(item)
                 }
+                if humans.contains(pet.info.id), ocean.actors.contains(where: { Family.ids.contains($0.pet.info.id) }) {
+                    let item = NSMenuItem(title: "With the family…", action: nil, keyEquivalent: ""), sub = NSMenu()
+                    for d in Family.together { let i = NSMenuItem(title: d.title, action: #selector(AppModel.menuAct(_:)), keyEquivalent: ""); i.target = self; i.representedObject = [pet.info.id, d.key]; sub.addItem(i) }
+                    item.submenu = sub; menu.addItem(item)
+                }
                 if !kinds.isEmpty {
                     let with = NSMenuItem(title: "Arpita…", action: nil, keyEquivalent: ""), sub = NSMenu()
                     for k in kinds { let i = NSMenuItem(title: names[k]!, action: #selector(AppModel.menuArpitaInteract(_:)), keyEquivalent: ""); i.target = self; i.representedObject = [pet.info.id, k.rawValue]; sub.addItem(i) }
@@ -141,7 +146,7 @@ extension AppModel {
         if ocean.isActive {
             let dog = pet as? DogPet, all = OceanWorldModel.actions(pet.info.id).filter { $0.key != "call" }
             // The dogs' full list; just the highlights for everyone else.
-            for a in dog != nil ? all : all.filter({ pet.info.id == "arpita" || ["inky", "boop", "teddy"].contains(pet.info.id) || ["found", "home", "sweet"].contains($0.key) || $0.key.hasPrefix("trick:") }) {
+            for a in dog != nil ? all : all.filter({ pet.info.id == "arpita" || Family.ids.contains(pet.info.id) && $0.key != "club" || ["inky", "boop", "teddy"].contains(pet.info.id) || ["found", "home", "sweet"].contains($0.key) || $0.key.hasPrefix("trick:") }) {
                 let it = NSMenuItem(title: a.title, action: #selector(AppModel.menuAct(_:)), keyEquivalent: "")
                 it.target = self; it.representedObject = [pet.info.id, a.key]
                 if a.key == "leash" { it.state = dog!.leashed ? .on : .off }

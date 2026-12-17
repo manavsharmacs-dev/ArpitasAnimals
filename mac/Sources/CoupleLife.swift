@@ -55,8 +55,8 @@ extension OceanWorldModel {
         }
     }
     /// Manav tells Arpita he loves her, now and then or when asked, and she answers.
-    @discardableResult func saySweet() -> Bool {
-        guard let m = actors.first(where: { $0.pet.info.id == "manny" }), m.pet.speech == nil, m.visit?.inside != true,
+    @discardableResult func saySweet(asked: Bool = false) -> Bool {
+        guard let m = actors.first(where: { $0.pet.info.id == "manny" }), asked || !family.has(m), m.pet.speech == nil, m.visit?.inside != true,
               ![.leaving, .arriving, .sleeping].contains(m.pet.activityNow), voice.speak(m.pet, "sweet") else { return false }
         sweetRest = rnd(45, 100); sweetReply = -1
         guard let (a, _) = couplePair, a.visit?.inside != true, ![.leaving, .arriving, .sleeping].contains(a.pet.activityNow) else { return true }

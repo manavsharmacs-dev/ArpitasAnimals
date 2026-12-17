@@ -228,7 +228,7 @@ extension OceanWorldModel {
     @discardableResult func startParty() -> Bool {
         if underwater { return flood == 1 && everyoneToClub() }      // down here the party is at Club Arpita
         guard flood == 0, party == nil, !actors.isEmpty else { return false }
-        endCouple(); endLove()
+        endFamily(); endCouple(); endLove()
         for d in pack.dogs { if d.leashed { d.toggleLeash() }; d.letOut() }
         pack.endFight()
         let line = actors.filter { $0.place == .land && !$0.headingIn && $0.pet.activityNow != .arriving && (($0.pet as? DogPet).map { ![.held, .falling].contains($0.mode) } ?? true) }.sorted { $0.pet.x > $1.pet.x }

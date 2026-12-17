@@ -320,3 +320,12 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Fixed: Inky's cave was never drawn in the Windows app and sat behind the club; fireflies and ink showed up underwater; Inky sank while hiding; a Windows trim was refused while Arpita was busy cuddling; hats went on Boop's back and Teddy's antlers (a picture can now say where its hat goes: "crowns" in its json).
 - Added for the three: homes, favourite treats, chat, a trick each, morning and snow lines, four conversations.
 - Checks: 121 tests, the real exe under Wine (ride, trim, regrowth, ink, cave, latch, hiding, looks, Christmas hats, picker); Mac `--selftest` and `--worldtest`. Not tried on a real Windows PC.
+
+## 2026-12-17 (Claude): the family, and the bus for Arpit. FOR REVIEW, NOT PUSHED
+- New people in both apps: Arpit, Antra, Mama Soni, Papa Soni. Pictures are made by `tools/family_art.py` from the approved concepts in `mac/tools/family-art/`; three outfits each, scuba gear under water. Heights follow Manny's notes (Arpit and Papa a bit shorter than Manav, Mama about 6 inches shorter, Antra an inch taller than Mama).
+- What they do together is shared data, `src/App/Art/family.json` (photo, group hug, bhangra, chai, selfie, dad joke, twin moment, argument then coin flip, sibling tussle). Their words are in `personality.json` and `chat.json`.
+- Mama's velna (everyone runs, nobody is ever caught, the dogs are safe), Papa's pranks and outfits, both of them with the dogs: `src/Core/Family.cs`, `mac/Sources/Family.swift`.
+- The flying school bus comes only when Arpit is put away (also with Put everyone away), from the land or the water: `src/Core/BusRide.cs` + `src/App/BusView.cs`, `mac/Sources/BusReturn.swift`. It replaces the earlier bus in the uncommitted working copy. "Hi Arpita!" is a bubble and the system voice.
+- Limits are now 5 animals plus 6 people; six open places are left on the People page.
+- Windows: 126 tests passed; watched running under Wine (no voice there, so the spoken greeting is untested; a real Windows PC is too).
+- Mac: built on Manny's Mac; `--selftest` and `--worldtest` pass (the world test now plays everything the family does, with dives in the middle, and the bus from land and water). The spoken greeting has not been listened to.

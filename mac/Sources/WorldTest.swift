@@ -148,6 +148,43 @@ enum WorldTest {
             if w.actors.contains(where: { $0.club != nil }) { note("left behind in the club") }
         }
         Outside.shared.pretend = nil
+        // The family: everything they do together, with a dive halfway through some of it; and the bus.
+        do {
+            let all = ["arpita", "manny", "arpit", "antra", "mama", "papa"], extra = ["zorro", "bruno", "quacky"]
+            for id in Family.ids { for look in Art.skins(id) { let s = Family.art(id, look); for c in ["idle", "walk", "run", "pet", "hug", "laugh", "smile", "swim"] + (id == "arpit" ? ["hang"] : id == "mama" ? ["mad", "swing"] : []) where !s.has(c) { note("\(id) (\(look)) has no \(c)") } } }
+            func fresh(_ ids: [String]) -> OceanWorldModel { let w = OceanWorldModel(); w.layout(size: screen, dock: 0); w.sync(ids: ids, size: { _ in 1 }); w.family.rest = 1e9; play(w, 6); return w }
+            for d in Family.together { for dive in [false, true] {
+                let w = fresh(all + extra), who = d.lead ?? d.buttons.first ?? "papa"
+                for _ in 0..<90 where w.family.gathering == nil { w.act(who, d.key); play(w, 0.5) }
+                guard let g = w.family.gathering, g.what.key == d.key else { note("\(d.key) never starts"); continue }
+                for _ in 0..<300 where w.family.gathering === g && g.t < 0 { play(w, 0.1) }
+                if g.t < 0 { note("\(d.key): they never get there") }
+                if dive { play(w, 1.5); w.toggleDive(); play(w, 4); if w.family.active { note("\(d.key) goes on under water") }; continue }
+                let moments: [String: Double] = ["photo": 4.2, "tussle": 6.5, "coin": 4.2, "group_hug": 4], moment = moments[d.key] ?? 3.2
+                play(w, moment); if let folder = folder { save(w, "\(folder)/f-\(d.key).png") }
+                play(w, 40); if w.family.gathering === g { note("\(d.key) never ends") }
+                if w.actors.contains(where: { w.family.hides($0) }) { note("somebody is still hidden after \(d.key)") }
+            } }
+            var w = fresh(all + extra); w.act("mama", "rage"); play(w, 5); if let folder = folder { save(w, "\(folder)/f-rage.png") }
+            if w.family.velna == nil || w.family.dodging.isEmpty { note("nobody runs from Mama") }; if w.family.dodging.contains(where: { $0.who.pet is DogPet }) { note("a dog runs from Mama") }
+            play(w, 14); if w.family.velna != nil || !w.family.dodging.isEmpty { note("Mama never calms down") }
+            w = fresh(["papa", "arpit", "manny"]); w.act("papa", "prank"); if w.family.boo == nil { note("Papa doesn't prank") }
+            for _ in 0..<300 where (w.family.boo?.part ?? 2) < 2 { play(w, 0.1) }; play(w, 0.8); if let folder = folder { save(w, "\(folder)/f-prank.png") }; play(w, 12); if w.family.boo != nil { note("the prank never ends") }
+            w = fresh(all + ["zorro"]); w.act("mama", "doggies"); if w.family.doting.isEmpty { note("Mama can't pet the dogs") }; play(w, 25); if !w.family.doting.isEmpty { note("Mama never lets go of the dog") }
+            w.act("papa", "outfit")
+            // Left alone, things happen by themselves, but not all the time.
+            w = fresh(all + ["zorro"]); w.family.rest = 10; var began = 0, was = false; for _ in 0..<1800 { play(w, 0.5); let now = w.family.active; if now && !was { began += 1 }; was = now }
+            print("in 15 minutes the family did \(began) things"); if began < 6 || began > 40 { note("the family did \(began) things in 15 minutes") }
+            for wet in [false, true] {
+                w = fresh(all + extra); if wet { w.toggleDive(); play(w, 12) }
+                guard let a = w.actors.first(where: { $0.pet.info.id == "arpit" }) else { continue }
+                let y = a.place == .land ? w.ground(a.lane) : w.center(a).y - 54, bus = BusScene(size: screen, feet: CGPoint(x: a.pet.x, y: y), scale: 1, line: "Coming!")
+                if !bus.ready { note("the bus has no pictures") }
+                w.goodbye(x: a.pet.x); w.sync(ids: (all + extra).filter { $0 != "arpit" }, size: { _ in 1 }); w.root.addSublayer(bus.root)
+                var t = 0.0, n = 0; while bus.pose(t) && t < 20 { play(w, 0.1); t += 0.1; n += 1; if let folder = folder, [25, 41, 55].contains(n) { save(w, "\(folder)/f-bus\(wet ? "-wet" : "")\(n).png") } }
+                if t < 4 || t > 9 { note("the bus took \(Int(t)) s") }; play(w, 5); if w.family.active { note("they never stop waving") }
+            }
+        }
         // Arpa's UFO: called from the land and from underwater, left alone, or with a dive in the middle of it.
         for (n, below) in [(0, false), (1, true)] { for dive in [false, true] {
             let w = OceanWorldModel(), at = "UFO (\(below ? "from underwater" : "from the land")\(dive ? ", diving halfway" : ""))"
@@ -161,7 +198,7 @@ enum WorldTest {
                 if let folder = folder, !dive, abs(t - 5.5) < 0.05 { save(w, "\(folder)/u\(n)-ufo.png") } }
             if w.ufo != nil { note("\(at) never left") }
             if !dive && !beam || high < 100 { note("\(at) didn't beam her up (\(Int(high)))") }
-            if w.actors.first(where: { $0.pet.info.id == "clover" })?.place != .water { note("\(at) didn't put her back") }
+            let cow = w.actors.first(where: { $0.pet.info.id == "clover" })?.place; if cow != .water && cow != .leap { note("\(at) didn't put her back") }      // she may be jumping for joy
             play(w, 3)
         } }
         if Weather.parse(Data("{\"current\":{\"temperature_2m\":30.5,\"weather_code\":73},\"daily\":{\"sunrise\":[\"2026-12-15T07:15\"],\"sunset\":[\"2026-12-15T16:24\"]}}".utf8), town: "x")?.sunrise != 7.25 { note("can't read the weather") }

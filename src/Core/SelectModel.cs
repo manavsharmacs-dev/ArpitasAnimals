@@ -33,7 +33,8 @@ namespace ArpitaCore
         public AppState State => state;
         public PetInfo Selected => Roster.Find(state.Selected) ?? Roster.All[0];
         public int OutCount => state.Out.Count;
-        public bool IsFull => state.Out.Count >= AppState.MaxOut;
+        /// <summary>No room for one more of the kind that's on this page.</summary>
+        public bool IsFull => state.IsFull(People);
 
         /// <summary>This page's slots in display order: favorites first, then the rest
         /// (roster order within each group). Null = empty "coming soon" slot.
@@ -74,7 +75,7 @@ namespace ArpitaCore
         {
             if (Roster.Find(id) == null) return BringOutResult.Unknown;
             if (state.IsOut(id)) return BringOutResult.AlreadyOut;
-            if (IsFull) return BringOutResult.Full;
+            if (state.IsFull(Roster.Find(id).IsPerson)) return BringOutResult.Full;
             state.Out.Add(id);
             OutChanged?.Invoke(id, true);
             Changed?.Invoke();
@@ -89,7 +90,7 @@ namespace ArpitaCore
             return true;
         }
 
-        /// <summary>Brings out animals until five are out: favorites first, then roster order.</summary>
+        /// <summary>Brings out everybody on this page that there's room for: favorites first, then roster order.</summary>
         public int BringEveryoneOut()
         {
             var order = new List<PetInfo>();
@@ -99,7 +100,7 @@ namespace ArpitaCore
             foreach (PetInfo p in order)
             {
                 if (IsFull) break;
-                if (state.IsOut(p.Id)) continue;
+                if (state.IsOut(p.Id) || p.IsPerson != People) continue;
                 state.Out.Add(p.Id);
                 OutChanged?.Invoke(p.Id, true);
                 n++;
@@ -143,6 +144,6 @@ namespace ArpitaCore
 
         /// <summary>The friendly explanation shown when she tries to bring out a sixth animal.</summary>
         public static string FullMessage =>
-            "Only " + AppState.MaxOut + " animals can play at once. Put one away first!";
+            "Only " + AppState.MaxOut + " animals and " + AppState.MaxPeople + " people can play at once. Put one away first!";
     }
 }

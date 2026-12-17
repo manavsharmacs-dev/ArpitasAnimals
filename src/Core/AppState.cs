@@ -12,6 +12,10 @@ namespace ArpitaCore
     {
         /// <summary>Most animals that can be out on the desktop at once.</summary>
         public const int MaxOut = 5;
+        /// <summary>People have places of their own: the whole family, Arpita and Manav.</summary>
+        public const int MaxPeople = 6;
+        private static bool Person(string id) => Roster.Find(id)?.IsPerson == true;
+        public bool IsFull(bool people) => Out.FindAll(id => Person(id) == people).Count >= (people ? MaxPeople : MaxOut);
         public const double MinSize = 0.6, MaxSize = 1.8;
 
         /// <summary>False until the first launch has happened (that launch brings everyone out and says hi).</summary>
@@ -57,7 +61,8 @@ namespace ArpitaCore
         public void Sanitize()
         {
             Out = Clean(Out);
-            if (Out.Count > MaxOut) Out.RemoveRange(MaxOut, Out.Count - MaxOut);
+            int animals = 0, people = 0;
+            Out.RemoveAll(id => Person(id) ? ++people > MaxPeople : ++animals > MaxOut);
             Favorites = Clean(Favorites);
             if (Selected == null || Roster.Find(Selected) == null) Selected = Roster.All[0].Id;
             var sizes = new Dictionary<string, double>();

@@ -354,5 +354,87 @@ namespace ArpitaTests
             play.CutAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 130; run(0.1); Assert.Equal("wool_3", wool, "two minutes on");
             play.CutAt -= 200; run(0.1); Assert.Equal("default", wool, "all grown back");
         }
+
+        // ---------------- her family ----------------
+
+        private static Sim Everybody(params string[] extra)
+        {
+            Family.Load(System.IO.File.ReadAllText(ArtFile("family.json"))); Personality.Load(System.IO.File.ReadAllText(ArtFile("personality.json")));
+            var s = new Sim(new[] { "arpita", "arpit", "antra", "mama", "papa" }.Concat(extra).ToArray());
+            s.Run(6); return s;
+        }
+        private static string ArtFile(string name)
+        {
+            string d = AppDomain.CurrentDomain.BaseDirectory;
+            while (d != null && !System.IO.File.Exists(System.IO.Path.Combine(d, "src/App/Art", name))) d = System.IO.Path.GetDirectoryName(d);
+            return System.IO.Path.Combine(d ?? ".", "src/App/Art", name);
+        }
+
+        [Test]
+        public static void TheFamilyDoesThingsTogether()
+        {
+            var s = Everybody("manny");
+            foreach (Family.Doing d in Family.Together)
+            {
+                bool began = false, together = false, hid = false; int least = 99;
+                for (int i = 0; i < 300 && !began; i++) { began = Family.Start(d.Key, s.Ctx(), s.Pets); if (!began) s.Run(0.5); }
+                Assert.True(began, d.Key + " can't start");
+                GatherPlan plan = s.Pets.Select(p => p.Errand).OfType<GatherPart>().First(g => g.Plan.What == d).Plan;
+                s.Run(40, () => { if (plan.Over) return; if (plan.Together) { together = true; least = Math.Min(least, plan.Parts.Count); } hid |= plan.Fighting; });
+                Assert.True(together && plan.Over, d.Key + " never happened"); Assert.True(least >= d.Min && plan.Parts.Count <= d.Max, d.Key + ": " + least);
+                Assert.Equal(d.Special == "tussle", hid, d.Key); if (d.Special == "coin") Assert.True(plan.Heads != null, "the coin landed");
+                foreach (string[] say in d.Say) if (say[1] != "same") foreach (string who in say[1].StartsWith("first:") ? say[1].Substring(6).Split(',') : say[1] == "lead" ? new[] { d.Lead } : say[1] == "rest" ? (d.From ?? d.Need) : new[] { say[1] })
+                    Assert.True(Personality.All[who].Lines.ContainsKey(say[2]), who + " has nothing to say for " + say[2]);
+                s.Run(20);
+            }
+        }
+
+        [Test]
+        public static void MamaChasesEverybodyButTheDogsAndCatchesNobody()
+        {
+            var s = Everybody("zorro", "sheldon"); DesktopPet mama = s.Get<DesktopPet>("mama"); bool began = false, ran = false, dog = false, swung = false;
+            for (int i = 0; i < 300 && !began; i++) { began = Family.Anger(s.Ctx(), s.Pets, null, true); if (!began) s.Run(0.5); }
+            Assert.True(began, "she's mad");
+            s.Run(15, () => { ran |= s.Pets.Any(p => p.Errand is Dodge && p.Info.IsPerson); dog |= s.Get<DesktopPet>("zorro").Errand is Dodge; swung |= (mama.Errand as Rage)?.Swinging == true; });
+            Assert.True(ran, "somebody runs"); Assert.True(swung, "she swings"); Assert.False(dog, "never at the dogs");
+            s.Run(4); Assert.True(!(mama.Errand is Rage) && !s.Pets.Any(p => p.Errand is Dodge), "and then it's over");
+            foreach (DesktopPet p in s.Pets.Where(p => p.Info.IsPerson)) Assert.True(p.Pos.X > 0 && p.Pos.X < s.Shore.Width, p.Info.Id + " is still on the screen");
+        }
+
+        [Test]
+        public static void PapaPranksSomebody()
+        {
+            var s = Everybody(); bool began = false, boo = false;
+            for (int i = 0; i < 300 && !began; i++) { began = Family.Prank(s.Ctx(), s.Pets, true); if (!began) s.Run(0.5); }
+            Assert.True(began, "he has an idea"); s.Run(30, () => boo |= s.Get<DesktopPet>("papa").SpeechLine == "BOO!!"); Assert.True(boo, "BOO!!");
+        }
+
+        [Test]
+        public static void TheBusComesForArpitAndOnlyForHim()
+        {
+            var s = Everybody(); DesktopPet him = s.Get<DesktopPet>("arpit");
+            Assert.False(Family.CallBus(s.Get<DesktopPet>("papa"), s.Ctx(), s.Pets), "not for Papa");
+            Assert.True(Family.CallBus(him, s.Ctx(), s.Pets), "for Arpit"); var ride = (BusRide)him.Errand; double start = him.Pos.Y, high = 0; bool waved = false, seen = false;
+            s.Run(0.1); Assert.True(ride.Left < 0, "it comes in from the side");
+            s.Run(12, () => { if (him.Done) return; high = Math.Max(high, him.Pos.Y - start); waved |= s.Pets.Any(p => p.Errand is Wave); seen |= ride.Left > 0 && ride.Left + BusRide.W < s.Shore.Width; });
+            Assert.True(him.Done, "he's gone"); Assert.True(high > 40, "up he went: " + high); Assert.True(waved, "they wave"); Assert.True(seen, "she can see all of it");
+            // From under water, with a dive or a party in the middle of it, and from a swim off the beach.
+            foreach (string how in new[] { "under", "dive", "surface", "party" })
+            {
+                s = Everybody(); if (how == "under" || how == "surface") { s.Shore.SetUnderwater(true); s.Run(12); }
+                him = s.Get<DesktopPet>("arpit"); Assert.True(Family.CallBus(him, s.Ctx(), s.Pets), how); s.Run(1);
+                if (how == "dive") s.Shore.SetUnderwater(true); else if (how == "surface") s.Shore.SetUnderwater(false); else if (how == "party") s.World.PartyRequested = true;
+                s.Run(2); Assert.True(him.Errand is BusRide, how + ": still waiting for it");
+                s.Run(8); Assert.True(him.Done, how + ": he's gone");
+            }
+        }
+
+        [Test]
+        public static void SixPeopleFitBesideFiveAnimals()
+        {
+            var st = new AppState(); var m = new SelectModel(st);
+            foreach (string id in new[] { "olly", "quacky", "zorro", "bruno", "atlas", "arpita", "manny", "arpit", "antra", "mama", "papa" }) Assert.Equal(BringOutResult.Ok, m.BringOut(id), id);
+            Assert.Equal(BringOutResult.Full, m.BringOut("sheldon")); st.Sanitize(); Assert.Equal(11, st.Out.Count);
+        }
     }
 }
