@@ -21,3 +21,4 @@ Everything Claude pushed to `main` by itself, newest first. Each push republishe
 | 2026-12-16 18:23 | 0c6f211 | LIVE: 4 seasons and 17 holidays on the island and in the cottage, following her computer's date |
 | 2026-12-16 18:34 | e172c53 | LIVE: Quacky's original built-in lines, and room in the locked cottage file for the private ones (they start working after the next lock) |
 | 2026-12-16 18:37 | 70ba470 | LIVE: the cottage locked again by you, now with Quacky's private lines |
+| 2026-12-16 19:47 | 1015066 | LIVE (you asked for this one): Inky, Boop and Teddy redrawn at true scale with real movement, and Arpita rides Teddy |
