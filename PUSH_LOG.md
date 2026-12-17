@@ -18,3 +18,4 @@ Everything Claude pushed to `main` by itself, newest first. Each push republishe
 | 2026-12-16 14:58 | 3eecf52 | On the branch cottage-memories (not live yet): inside the cottage, with dated photos, a letter and special days, and the Cottage Maker tool. No photos or letter included |
 | 2026-12-16 17:26 | d49e9fb | On the branch cottage-memories (not live yet): the People page now has 12 places, ten of them open |
 | 2026-12-16 17:36 | c83537b | LIVE: the cottage (photos, letter and special days, all locked with your phrase) and the 12 places on the People page |
+| 2026-12-16 18:23 | 0c6f211 | LIVE: 4 seasons and 17 holidays on the island and in the cottage, following her computer's date |
