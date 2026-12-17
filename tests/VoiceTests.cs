@@ -17,6 +17,24 @@ namespace ArpitaTests
             string root = d?.FullName ?? Directory.GetCurrentDirectory();
             return Path.Combine(root, "src", "App", "Art", file);
         }
+        [Test]
+        public static void QuackySaysEveryPrivateLineBeforeRepeatingOne()
+        {
+            LoadLines();
+            string[] own = Enumerable.Range(1, 12).Select(i => "Private " + i).ToArray();
+            Personality.SetOwn("quacky", own);
+            string before = null;
+            for (int round = 0; round < 20; round++)
+            {
+                var said = own.Select(_ => Personality.NextOwn("quacky")).ToArray();
+                Assert.Equal(12, said.Distinct().Count());
+                Assert.True(said[0] != before, "the same line twice in a row"); before = said[11];
+            }
+            Assert.True(Personality.NextOwn("olly") == null);
+            Personality.SetOwn("quacky", null);
+            Assert.True(Personality.NextOwn("quacky") == null);
+        }
+
         private static void LoadLines() => Personality.Load(File.ReadAllText(Art("personality.json")));
 
         [Test]

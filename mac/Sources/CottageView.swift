@@ -8,7 +8,7 @@ import SwiftUI
 /// Opens the pack in the app, and remembers the key once she has typed the phrase.
 final class CottageVault: ObservableObject {
     static let shared = CottageVault()
-    @Published var opened: CottagePack?
+    @Published var opened: CottagePack? { didSet { for (id, l) in opened?.lines ?? [:] { Personality.own[id] = l; Personality.bags[id] = nil } } }
     private let pack = Res.data("art/cottage.bin")
     var hasPack: Bool { pack != nil }
     private static var file: URL {

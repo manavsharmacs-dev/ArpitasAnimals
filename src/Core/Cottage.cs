@@ -51,13 +51,15 @@ namespace ArpitaCore
     /// tools/cottage-maker; mac/Sources/Cottage.swift reads and writes the same format:
     ///   "AACOTT1\n", rounds (4 bytes, big end first), salt 16, iv 16, AES-256-CBC data, HMAC-SHA256 of all that 32.
     ///   key = PBKDF2-SHA256(phrase, salt, rounds); the two keys used are HMAC(key, "enc") and HMAC(key, "mac").
-    ///   data = length of the json (4 bytes), the json {letter, days, photos:[{taken, size}]}, the photos one after another.
+    ///   data = length of the json (4 bytes), the json {letter, days, lines, photos:[{taken, size}]}, the photos one after another.
     /// </summary>
     public sealed class CottagePack
     {
         public readonly List<CottagePhoto> Photos = new List<CottagePhoto>();
         public readonly List<SpecialDay> Days = new List<SpecialDay>();
         public string Letter = "";
+        /// <summary>Lines only she should see, by who says them (Quacky's, from his first app).</summary>
+        public readonly Dictionary<string, List<string>> Lines = new Dictionary<string, List<string>>();
 
         private static readonly byte[] Magic = Encoding.ASCII.GetBytes("AACOTT1\n");
         public const int Rounds = 600000;
@@ -103,6 +105,7 @@ namespace ArpitaCore
                 int n = Int(data, 0), at = 4 + n;
                 var o = Json.Obj(Json.Parse(Encoding.UTF8.GetString(data, 4, n)));
                 var p = new CottagePack { Letter = Json.Str(Json.Get(o, "letter")) ?? "" };
+                foreach (var who in Json.Obj(Json.Get(o, "lines")) ?? new Dictionary<string, object>()) p.Lines[who.Key] = Json.Arr(who.Value).Select(Json.Str).Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
                 foreach (object d in Json.Arr(Json.Get(o, "days")) ?? new List<object>())
                     if (Day(Json.Str(Json.Get(Json.Obj(d), "date"))) is DateTime when) p.Days.Add(new SpecialDay { Kind = Json.Str(Json.Get(Json.Obj(d), "kind")), Name = Json.Str(Json.Get(Json.Obj(d), "name")), Date = when });
                 foreach (object f in Json.Arr(Json.Get(o, "photos")) ?? new List<object>())

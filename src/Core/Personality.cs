@@ -164,8 +164,32 @@ namespace ArpitaCore
 
         public static double SecondsFor(string line) => Math.Max(2.2, Math.Min(11, 1.2 + (line ?? "").Length * 0.055));
 
+        // Lines that aren't in the app's files: they come out of the cottage when it's unlocked (CottagePack.Lines).
+        private static readonly Dictionary<string, string[]> own = new Dictionary<string, string[]>();
+        private static readonly Dictionary<string, Queue<string>> bags = new Dictionary<string, Queue<string>>();
+        private static readonly Dictionary<string, string> lastOwn = new Dictionary<string, string>();
+        public static void SetOwn(string id, IEnumerable<string> lines)
+        {
+            string[] l = lines?.Distinct().ToArray() ?? new string[0];
+            if (l.Length > 0) own[id] = l; else own.Remove(id);
+            bags.Remove(id);
+        }
+        /// <summary>The next of them, in a shuffled order that goes through every one before it starts again. Null if there are none.</summary>
+        public static string NextOwn(string id)
+        {
+            if (!own.TryGetValue(id, out string[] lines)) return null;
+            if (!bags.TryGetValue(id, out Queue<string> bag) || bag.Count == 0)
+            {
+                var next = lines.OrderBy(_ => Rng.Source.Next()).ToList();
+                if (next.Count > 1 && lastOwn.TryGetValue(id, out string before) && next[0] == before) { next.RemoveAt(0); next.Add(before); }
+                bags[id] = bag = new Queue<string>(next);
+            }
+            return lastOwn[id] = bag.Dequeue();
+        }
+
         private string Pick(string id, string kind)
         {
+            if (kind == "idle" && Rng.Chance(0.75) && NextOwn(id) is string mine) return mine;
             if (!All.TryGetValue(id, out Persona p) || !p.Lines.TryGetValue(kind, out string[] lines) || lines.Length == 0) return null;
             last.TryGetValue(id + kind, out string before);
             var fresh = lines.Length > 1 ? lines.Where(l => l != before).ToArray() : lines;
@@ -196,6 +220,7 @@ namespace ArpitaCore
         /// <summary>Tells her something it found online (or one of its own remarks if there's nothing yet).</summary>
         public bool TellFound(DesktopPet p)
         {
+            if (NextOwn(p.Info.Id) is string mine) { p.Say(mine, SecondsFor(mine)); hush = Math.Max(hush, SecondsFor(mine) + 3); return true; }
             Fact f = p.Info.Id == "sprout" && Forecast?.Say() is string w ? new Fact { Text = w, LeadIn = "Frog forecast:" } : Feeds?.Take(p.Info.Id);
             if (f == null) { string own = Pick(p.Info.Id, "idle"); if (own == null) return false; p.Say(own, SecondsFor(own)); return true; }
             double secs = SecondsFor(f.Text) + 2;

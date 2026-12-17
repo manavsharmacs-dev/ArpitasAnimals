@@ -78,7 +78,19 @@ final class Personality {
     static var isNight: Bool { Season.isNight }
 
     static func seconds(_ line: String) -> Double { clamp(1.2 + Double(line.count) * 0.055, 2.2, 11) }
+    /// Lines that aren't in the app's files: they come out of the cottage when it's unlocked.
+    static var own: [String: [String]] = [:], bags: [String: [String]] = [:]
+    /// The next of them, in a shuffled order that goes through every one before it starts again.
+    static func nextOwn(_ id: String) -> String? {
+        guard let lines = own[id], !lines.isEmpty else { return nil }
+        var bag = bags[id] ?? []
+        if bag.isEmpty { bag = lines.shuffled(); if lines.count > 1, bag[0] == lastOwn[id] { bag.append(bag.removeFirst()) } }
+        let l = bag.removeFirst(); bags[id] = bag; lastOwn[id] = l
+        return l
+    }
+    private static var lastOwn: [String: String] = [:]
     private func pick(_ id: String, _ kind: String) -> String? {
+        if kind == "idle", chance(0.75), let mine = Personality.nextOwn(id) { return mine }
         guard let lines = Personality.all[id]?.lines[kind], !lines.isEmpty else { return nil }
         let l = lines.filter { lines.count == 1 || $0 != last[id + kind] }.randomElement()!
         last[id + kind] = l
@@ -94,6 +106,7 @@ final class Personality {
     func clicked(_ p: Pet) { if !(p is DogPet) && p.speech == nil && chance(0.6) { speak(p, "click") } }
     /// Something it found online, or a remark of its own if there's nothing yet.
     func tellFound(_ p: Pet) {
+        if let mine = Personality.nextOwn(p.info.id) { let s = Personality.seconds(mine); p.say(mine, s); hush = max(hush, s + 3); return }
         let f = p.info.id == "sprout" ? Outside.shared.now?.say().map { (text: $0, head: Optional("Frog forecast:")) } : feeds.take(p.info.id), text = f?.text ?? pick(p.info.id, "idle") ?? "…", s = Personality.seconds(text) + 2
         p.say(text, s, head: f?.head); hush = max(hush, s + 4)
     }

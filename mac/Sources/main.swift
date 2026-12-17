@@ -332,11 +332,11 @@ if CommandLine.arguments.contains("--selftest") {
     // Loads every animal's art and behaviour data, runs each for a simulated minute, and reports.
     var ok = true
     // The cottage: opens the same made-up pack as tests/CottageTests.cs, only with its phrase, and one it locked itself.
-    let sample = Data(base64Encoded: "QUFDT1RUMQoAAAPoc3Nzc3Nzc3Nzc3Nzc3Nzc2lpaWlpaWlpaWlpaWlpaWlOP2vPrBdIMxfU7adbSARX45cHBmFJR/87J1scz4IJFRc0ma4EbicxIdgEP90kFje/Rac2LQY1MwuS53K9alC0CIHqpup40gWql/9kJbf+jPQNS8EjgxuQ9TCj/rFikObv+/c+mlEpjqGNbh3ePUqX4XSAQELljZm6HaHoZE0O6Nby/1z4+vxH5QAYXtF7QBZChX7VAalNivYcDFClTXVaTmHC4g12OXOxWDwxaosmYan9TN/tF18F3MKDzhHLI7jWtWOoBhImDS/ZN262913JgUme29Ka9HwEF5VSjRM7gBVVdIb2fysH/i0OfHbLRMBGm1sOJ1xs1+aDToczkZV0G0jBR2LGW225J084O+uNx+Un93s6HpJ/LjZ2oSImxBN8KZY/SttbLBp61VwiOBBQlnZDBhxAex0HNs54AnPM5w==")!
+    let sample = Data(base64Encoded: "QUFDT1RUMQoAAAPoc3Nzc3Nzc3Nzc3Nzc3Nzc2lpaWlpaWlpaWlpaWlpaWkcpkJzwP1SLEXawMFaY6zoK+TtjviNphvcsAX+Qf5epxc5wU8GxwyD2p5hFtHjSVE/Jod4cExxGaYCgf9chh1nBCu4wvAgcds+3kE+cNDiF3gqsXxaLqlG6pj1i+5AgDk22/fOVouC+GdCl4gpopRmjUMekClahMtbpIfJtpzHnvledmIpWRN0ACAcWs+QEKSfUMsBDmc8Yq6SN9cJK7EUMnQH6VXIT009ezFYbxJJ4hEb/wZdaQ6XFqXL1UYZc8hEk7PXMHJVuQwLvZWe0NE3Z7ldeiaFOL32X6E67HxFmz8wxeuvIZ39rghVteaVJ9fgmNOqZ8w2FGLuxuDk1pWklzKxWq4WfOC1SXr0NKUidqYMQt7bF+RHmQS3Gl9HY+DGPR0vaBcTNQy9D7r0ILHWq8hZsCdFOkjQV1HuirsJ/GnCYtU0NP4o3rqhS8pmi6I64d8TLM3EuIzr5WUaNXRD5T1oJT7b7TOooGdM28CzPsDNl/yS53F1s9zAhmnoo04=")!
     let found = CottagePack.open(sample, CottagePack.key(sample, "  Purple otter, LANTERN   soup! ")), dec = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 16, hour: 22))!
     let mine = found?.sealed("purple otter lantern soup").flatMap { CottagePack.open($0, CottagePack.key($0, "Purple Otter Lantern Soup")) }
     let cottage = found?.letter == "Hi \u{2764} there" && found?.photos.map { String(decoding: $0.jpeg, as: UTF8.self) } == ["one", "three"] && CottagePack.label(found?.photos[0].taken) == "August 21, 2025"
-        && found?.coming(dec).map { "\($0.name) \($0.daysLeft(dec))" } == ["Your birthday 4", "Our anniversary 74"] && mine?.photos.count == 2 && mine?.letter == found?.letter
+        && found?.coming(dec).map { "\($0.name) \($0.daysLeft(dec))" } == ["Your birthday 4", "Our anniversary 74"] && mine?.lines["quacky"] == ["Quack one", "Quack two", "Quack three"] && mine?.photos.count == 2 && mine?.letter == found?.letter
         && CottagePack.open(sample, CottagePack.key(sample, "purple otter lantern soap")) == nil
     print("\(cottage ? "ok " : "BAD") cottage"); ok = ok && cottage
     print("roster: \(Roster.all.count) animals, registry: \(Registry.all.count) specs")

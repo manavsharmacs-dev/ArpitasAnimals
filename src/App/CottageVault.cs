@@ -17,7 +17,12 @@ namespace ArpitaApp
         private static byte[] pack;
         private static bool looked;
 
-        public static CottagePack Opened { get; private set; }
+        private static CottagePack opened;
+        public static CottagePack Opened
+        {
+            get => opened;
+            private set { opened = value; if (value != null) foreach (var who in value.Lines) Personality.SetOwn(who.Key, who.Value); }
+        }
         public static bool HasPack => Pack != null;
         private static byte[] Pack
         {

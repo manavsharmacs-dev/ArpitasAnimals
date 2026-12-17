@@ -35,6 +35,8 @@ struct SpecialDay {
 
 struct CottagePack {
     var photos: [CottagePhoto] = [], days: [SpecialDay] = [], letter = ""
+    /// Lines only she should see, by who says them (Quacky's, from his first app).
+    var lines: [String: [String]] = [:]
 
     static let magic = Data("AACOTT1\n".utf8), rounds = 600_000
 
@@ -88,6 +90,7 @@ struct CottagePack {
         guard let o = try? JSONSerialization.jsonObject(with: part(data, 4, n)) as? [String: Any] else { return nil }
         var p = CottagePack(), at = 4 + n
         p.letter = o["letter"] as? String ?? ""
+        p.lines = o["lines"] as? [String: [String]] ?? [:]
         for d in o["days"] as? [[String: Any]] ?? [] { if let when = day(d["date"] as? String) { p.days.append(SpecialDay(kind: d["kind"] as? String ?? "", name: d["name"] as? String ?? "", date: when)) } }
         for f in o["photos"] as? [[String: Any]] ?? [] {
             let size = (f["size"] as? NSNumber)?.intValue ?? 0
@@ -98,7 +101,7 @@ struct CottagePack {
 
     /// Locks it with the phrase.
     func sealed(_ phrase: String) -> Data? {
-        let o: [String: Any] = ["letter": letter, "days": days.map { ["kind": $0.kind, "name": $0.name, "date": CottagePack.text($0.date)] },
+        let o: [String: Any] = ["letter": letter, "lines": lines, "days": days.map { ["kind": $0.kind, "name": $0.name, "date": CottagePack.text($0.date)] },
                                 "photos": photos.map { p -> [String: Any] in var f: [String: Any] = ["size": p.jpeg.count]; if let t = p.taken { f["taken"] = CottagePack.text(t) }; return f }]
         guard let json = try? JSONSerialization.data(withJSONObject: o) else { return nil }
         var data = CottagePack.bytes(json.count) + json

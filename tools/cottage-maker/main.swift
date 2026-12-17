@@ -45,6 +45,7 @@ final class Maker: ObservableObject {
     static let kinds = [("anniversary", "Our anniversary"), ("met", "The day we met"), ("birthday-her", "Your birthday"), ("birthday-him", "Manav's birthday")]
     @Published var shots: [Shot] = []
     @Published var letter = ""
+    @Published var quacky = ""      // one line each, kept in quacky.txt
     @Published var days: [String: Date] = [:]
     @Published var status = ""
     @Published var good = false
@@ -58,6 +59,7 @@ final class Maker: ObservableObject {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let o = (try? Data(contentsOf: draft)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
         letter = o["letter"] as? String ?? ""
+        quacky = (try? String(contentsOf: dir.appendingPathComponent("quacky.txt"), encoding: .utf8)) ?? ""
         days = (o["days"] as? [String: String] ?? [:]).compactMapValues(calendarDay)
         let saved = o["photos"] as? [[String: Any]] ?? [], order = saved.compactMap { $0["file"] as? String }
         let files = ((try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).filter { ["jpg", "jpeg", "png", "heic", "tif", "tiff", "webp"].contains($0.pathExtension.lowercased()) }
@@ -87,6 +89,7 @@ final class Maker: ObservableObject {
             if s.dated { o["date"] = dayText(s.date) }
             return o
         }
+        try? quacky.write(to: dir.appendingPathComponent("quacky.txt"), atomically: true, encoding: .utf8)
         let o: [String: Any] = ["letter": letter, "days": days.mapValues(dayText), "photos": photos]
         if let d = try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys]) { try? d.write(to: draft, options: .atomic) }
     }
@@ -109,14 +112,15 @@ final class Maker: ObservableObject {
     func lock(_ phrase: String, to out: URL, _ done: @escaping () -> Void = {}) {
         save(); busy = true; status = "Locking…"; good = false
         let use = shots.filter(\.use), text = letter.trimmingCharacters(in: .whitespacesAndNewlines), dir = dir
+        var seen = Set<String>(); let quacks = quacky.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && seen.insert($0).inserted }
         let when = Maker.kinds.compactMap { k in self.days[k.0].flatMap { d in CottagePack.day(dayText(d)).map { SpecialDay(kind: k.0, name: k.1, date: $0) } } }
         DispatchQueue.global(qos: .userInitiated).async {
-            var p = CottagePack(); p.letter = text; p.days = when
+            var p = CottagePack(); p.letter = text; p.days = when; if !quacks.isEmpty { p.lines["quacky"] = quacks }
             for s in use { if let j = clean(dir.appendingPathComponent(s.id)) { p.photos.append(CottagePhoto(jpeg: j, taken: s.dated ? CottagePack.day(dayText(s.date)) : nil)) } }
             var say = "Something went wrong, nothing was changed.", ok = false
             // Opens it again with the phrase before it counts.
-            if let d = p.sealed(phrase), let back = CottagePack.open(d, CottagePack.key(d, phrase)), back.photos.count == use.count, back.letter == text {
-                do { try d.write(to: out, options: .atomic); ok = true; say = "Locked: \(use.count) photos, \(text.isEmpty ? "no letter yet" : "the letter"), \(when.count) dates (\(d.count / 1024) KB). Tell Claude it's locked and it goes out with the next update." }
+            if let d = p.sealed(phrase), let back = CottagePack.open(d, CottagePack.key(d, phrase)), back.photos.count == use.count, back.letter == text, back.lines["quacky"] ?? [] == quacks {
+                do { try d.write(to: out, options: .atomic); ok = true; say = "Locked: \(use.count) photos, \(text.isEmpty ? "no letter yet" : "the letter"), \(when.count) dates, \(quacks.count) Quacky lines (\(d.count / 1024) KB). Tell Claude it's locked and it goes out with the next update." }
                 catch { say = "Couldn't save it: \(error.localizedDescription)" }
             }
             DispatchQueue.main.async { self.busy = false; self.good = ok; self.status = say; done() }
@@ -148,7 +152,10 @@ struct MakerView: View {
             }.padding().frame(minWidth: 470)
             VStack(alignment: .leading, spacing: 10) {
                 Text("Your letter").font(.title2.bold())
-                TextEditor(text: $m.letter).font(.custom("Noteworthy-Light", size: 17)).frame(minHeight: 190).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.4)))
+                TextEditor(text: $m.letter).font(.custom("Noteworthy-Light", size: 17)).frame(minHeight: 150).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.4)))
+                Text("Quacky's private lines").font(.title2.bold())
+                Text("One on each line. He only says these once the cottage has been unlocked.").font(.callout).foregroundColor(.secondary)
+                TextEditor(text: $m.quacky).font(.system(size: 13)).frame(minHeight: 130).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.4)))
                 Text("Special days").font(.title2.bold())
                 ForEach(Maker.kinds, id: \.0) { k in
                     HStack {
@@ -171,8 +178,8 @@ struct MakerView: View {
                 Text(m.status).foregroundColor(m.good ? .green : .red).fixedSize(horizontal: false, vertical: true)
             }.padding().frame(minWidth: 400)
         }
-        .textFieldStyle(.roundedBorder).frame(minWidth: 960, minHeight: 680)
-        .onChange(of: m.letter) { _ in m.save() }.onChange(of: m.shots) { _ in m.save() }.onChange(of: m.days) { _ in m.save() }
+        .textFieldStyle(.roundedBorder).frame(minWidth: 960, minHeight: 780)
+        .onChange(of: m.letter) { _ in m.save() }.onChange(of: m.quacky) { _ in m.save() }.onChange(of: m.shots) { _ in m.save() }.onChange(of: m.days) { _ in m.save() }
     }
     private func row(_ s: Binding<Shot>) -> some View {
         HStack(spacing: 12) {
@@ -201,7 +208,7 @@ if args.count > 3, args[1] == "--test" {      // --test <folder> <out> [picture]
     while !over { RunLoop.main.run(until: Date().addingTimeInterval(0.05)) }
     print(m.status)
     if args.count > 4 {
-        let v = NSHostingView(rootView: MakerView(m: m)); v.frame = NSRect(x: 0, y: 0, width: 1040, height: 760)
+        let v = NSHostingView(rootView: MakerView(m: m)); v.frame = NSRect(x: 0, y: 0, width: 1040, height: 860)
         let w = NSWindow(contentRect: v.frame, styleMask: [.borderless], backing: .buffered, defer: false); w.contentView = v
         RunLoop.main.run(until: Date().addingTimeInterval(1))
         if let r = v.bitmapImageRepForCachingDisplay(in: v.bounds) { v.cacheDisplay(in: v.bounds, to: r); try? r.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: args[4])) }
@@ -214,7 +221,7 @@ let bar = NSMenu(), first = NSMenuItem(), edit = NSMenuItem(), firstMenu = NSMen
 firstMenu.addItem(withTitle: "Quit Cottage Maker", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 for (t, a, k) in [("Undo", "undo:", "z"), ("Cut", "cut:", "x"), ("Copy", "copy:", "c"), ("Paste", "paste:", "v"), ("Select All", "selectAll:", "a")] { editMenu.addItem(withTitle: t, action: Selector((a)), keyEquivalent: k) }
 first.submenu = firstMenu; edit.submenu = editMenu; bar.addItem(first); bar.addItem(edit); app.mainMenu = bar
-let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 760), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1040, height: 860), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
 window.title = "Cottage Maker"; window.appearance = NSAppearance(named: .aqua); window.contentView = NSHostingView(rootView: MakerView(m: Maker(folder))); window.center(); window.makeKeyAndOrderFront(nil)
 app.activate(ignoringOtherApps: true)
 app.run()
