@@ -1,5 +1,7 @@
 # Mancade Visual Spec
 
+> Game sprite sizes and file names are now defined by [asset-manifest.md](asset-manifest.md), which replaces the early sprite tables in section 6 where they differ (the games load one static image per character).
+
 **Status:** design spec plus rough P0 placeholder sprites in `src/App/Art/mancade/`. Sprite sizes, palettes and file names here are the source of truth for `sprite-manifest.json`.
 
 ## 0. Existing art and conventions
