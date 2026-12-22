@@ -43,7 +43,7 @@ returns focus to the cottage if it is still visible. The cottage stays open.
   ask Codex to change shared interfaces or catalog registration.
 
 Work on separate branches. Communicate contract changes before dependent edits.
-The initial catalog reserves Flappy Quacky, Banana Drop and Whack-a-Papa;
+The playable catalog includes Floppy Cow, Banana Drop and Whack-a-Papa;
 unimplemented games remain unavailable until their modules are integrated.
 No production deployment is authorized. Windows CI must pass before release.
 
@@ -58,9 +58,7 @@ Pause, focus loss and restart clear pending clicks.
 
 ## Host presentation handoff for Claude and Grok
 
-All 15 PNGs in [Claude’s manifest](design/asset-manifest.md) ship as embedded
-resources. The six game sprites each contain one frame. Keep these names and
-dimensions for compatible art updates.
+The host loads the cow, reeds and game-state sprites from [the final manifest](design/sprite-manifest.json). Floppy Cow retains the original `flappy-quacky` catalog ID so saved best scores and instruction preferences carry over.
 
 * Use Segoe UI via `Theme.F`. The host draws MANCADE over the cabinet marquee.
   Claude can leave the centre of the red marquee clear in future revisions.

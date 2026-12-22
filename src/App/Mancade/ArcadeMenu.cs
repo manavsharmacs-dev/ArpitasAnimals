@@ -99,7 +99,7 @@ namespace ArpitaApp.Mancade
                 if (focused && nopeLeft > 0) r.X += (float)Math.Sin(nopeLeft / 0.15 * Math.PI * 2) * 4;
                 NineSlice(g, r, locked ? 3 : !focused ? 0 : pressLeft > 0 ? 2 : 1);
                 if (focused && locked) using (var pen = new Pen(Theme.Crimson, 3)) g.DrawRectangle(pen, r.X, r.Y, r.Width, r.Height);
-                string key = locked ? "padlock" : entry.Id == "banana-drop" ? "banana" : entry.Id == "whack-a-papa" ? "papa" : "quacky";
+                string key = locked ? "padlock" : entry.Id == "banana-drop" ? "banana" : entry.Id == "whack-a-papa" ? "papa" : "arpa";
                 Image thumbnail = assets.Load(key);
                 if (thumbnail != null)
                 {
@@ -126,7 +126,7 @@ namespace ArpitaApp.Mancade
             if (state == ScreenState.Help)
             {
                 string hint = entries[selected].Id == "banana-drop" ? "← →  Catch bananas and dodge coconuts" :
-                    entries[selected].Id == "whack-a-papa" ? "← → + Space or click Papa’s lane" : "Space or Enter to flap through the reeds";
+                    entries[selected].Id == "whack-a-papa" ? "← → + Space or click Papa’s lane" : "Space or Enter to fly Arpa through the reeds";
                 Label(g, hint, new RectangleF(122, 117, 396, 34), 16, Theme.Cream);
             }
             if (state == ScreenState.Results)

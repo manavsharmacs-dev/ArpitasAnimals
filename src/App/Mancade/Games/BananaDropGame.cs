@@ -6,8 +6,12 @@ namespace ArpitaApp.Mancade
 {
     internal sealed class BananaDropGame : IArcadeGame
     {
+        private const double CatchPoseSeconds = 0.25;
+
         private readonly BananaDropSim sim = new BananaDropSim();
         private ArcadeAssets assets;
+        private int lastScore;
+        private double catchLeft;
 
         public bool Finished => sim.Finished;
         public ArcadeResult Result => new ArcadeResult(BananaDropSim.GameId, sim.Score);
@@ -16,16 +20,28 @@ namespace ArpitaApp.Mancade
         {
             this.assets = assets;
             sim.Reset();
+            lastScore = 0;
+            catchLeft = 0;
         }
 
-        public void Update(double seconds, ArcadeInput input) => sim.Update(seconds, input);
+        public void Update(double seconds, ArcadeInput input)
+        {
+            sim.Update(seconds, input);
+            double dt = Math.Min(MancadeMath.MaxDt, Math.Max(0, seconds));
+            if (sim.Score > lastScore) catchLeft = CatchPoseSeconds;
+            else if (catchLeft > 0) catchLeft = Math.Max(0, catchLeft - dt);
+            lastScore = sim.Score;
+        }
 
         public void Render(Graphics g)
         {
             using (var bg = new SolidBrush(Color.FromArgb(210, 170, 95)))
                 g.FillRectangle(bg, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
+
+            // Feet end at OllyY+8. Keep OllyY / hit boxes; raise the visual ground to meet him.
+            float groundY = (float)(sim.OllyY + 8);
             using (var ground = new SolidBrush(Color.FromArgb(120, 90, 50)))
-                g.FillRectangle(ground, 0, MancadeMath.PlayH - 24, MancadeMath.LogicW, 24);
+                g.FillRectangle(ground, 0, groundY, MancadeMath.LogicW, MancadeMath.PlayH - groundY);
 
             for (int i = 0; i < sim.ObjectCount; i++)
             {
@@ -42,7 +58,8 @@ namespace ArpitaApp.Mancade
                 }
             }
 
-            Image olly = assets != null ? assets.Load("olly") : null;
+            string pose = sim.IFrames > 0 ? "olly-hurt" : catchLeft > 0 ? "olly-catch" : "olly";
+            Image olly = assets != null ? assets.Load(pose) : null;
             float ox = (float)(sim.OllyX - 28), oy = (float)(sim.OllyY - 56);
             if (olly != null) g.DrawImage(olly, ox, oy, 56, 64);
             else

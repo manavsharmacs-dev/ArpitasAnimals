@@ -71,3 +71,5 @@ The art integration includes all six game images from Claude’s commit 08acfdb.
 The Windows host uses the cabinet animation sheets, six selection cards, motion
 preference and pause, help and results panels. See docs/mancade/architecture.md
 for asset and sound decisions.
+
+Floppy Cow replaces Flappy Quacky in the first playable slot. Existing best scores carry forward via the original catalog ID. The host uses Arpa on the card, and the three games load the final sprite variants.

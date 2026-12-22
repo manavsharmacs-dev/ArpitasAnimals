@@ -5,9 +5,9 @@ Visual design for the Mancade arcade: the cabinet in the cottage, the six-slot m
 | File | What it is |
 |---|---|
 | [VISUAL_SPEC.md](VISUAL_SPEC.md) | Cabinet, menu states, sprite and animation tables, palette, type, transitions, asset priorities, open questions |
-| [asset-manifest.md](asset-manifest.md) | Every shipped PNG: size, frames, load name, game, what it replaces, integration notes |
-| [previews/](previews/) | Magnified sprite sheet and mock-ups of the three games with the new art |
+| [sprite-manifest.json](sprite-manifest.json) | **Final manifest**: every shipped PNG with load name, cell size, frames, timing, draw position, gameplay state, and integration notes |
+| [previews/](previews/) | 640 x 360 mock-ups of each game state and a magnified sprite sheet |
 
 Art lives in `src/App/Art/mancade/` (embedded by `ArpitasAnimals.csproj`, loaded by name through `ArcadeAssets`). Regenerate from the repo root with `python3 tools/mancade_art.py` (cabinet and UI) and `python3 tools/mancade_game_art.py` (game sprites and previews); both use only the standard library.
 
-**Status:** the six game sprites replace the placeholders in all three games. Cabinet, hearts, padlock and card frame exist as placeholders the host does not use yet. Animation frames, reeds, backgrounds and the font are still to draw.
+**Status:** The game renderers use the state variants, reeds and holes. The selection card for Floppy Cow shows Arpa.

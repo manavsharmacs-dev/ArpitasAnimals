@@ -114,7 +114,8 @@ internal static class Program
     {
         using (var assets = new ArcadeAssets())
             foreach (string key in new[] { "cabinet-idle", "cabinet-glow", "cabinet-hover", "cabinet-activated",
-                                           "quacky", "olly", "banana", "coconut", "papa", "mama", "cabinet-return", "heart-full", "heart-empty", "padlock", "card-9slice" })
+                                           "arpa", "arpa-down", "arpa-hit", "reed-body", "reed-cap-top", "reed-cap-bottom",
+                                           "olly-catch", "olly-hurt", "mama-bonked", "papa-bonked", "hole-back", "hole-front", "olly", "banana", "coconut", "papa", "mama", "cabinet-return", "heart-full", "heart-empty", "padlock", "card-9slice" })
                 Check(assets.Load(key) != null, "Embedded Mancade art " + key);
     }
 
@@ -166,6 +167,7 @@ internal static class Program
     private static void CheckCatalog()
     {
         string[] ids = { "flappy-quacky", "banana-drop", "whack-a-papa" };
+        Check(ArcadeCatalog.Entries[0].Name == "Floppy Cow", "Floppy Cow replaces Flappy Quacky");
         Check(ArcadeCatalog.Entries.Count == 6, "Six menu slots");
         var stored = new ArpitaCore.AppState();
         var prefs = new ArcadePreferences(stored.SettingsFor("arcade"));
@@ -194,6 +196,7 @@ internal static class Program
                 Tap(window, Keys.Enter);
                 var gameField = typeof(ArcadeWindow).GetField("game", BindingFlags.Instance | BindingFlags.NonPublic);
                 var first = (IArcadeGame)gameField.GetValue(window);
+                if (i == 0) Check(first is FloppyCowGame, "Factory creates Floppy Cow");
                 Check(first != null && first.Result.GameId == entry.Id, "Started " + entry.Id);
                 Tap(window, Keys.P);
                 Check(State(window) == "Paused", "Pause " + entry.Id);

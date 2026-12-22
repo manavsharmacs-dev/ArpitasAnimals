@@ -1,9 +1,12 @@
-# Game 1 — Flappy Quacky
+# Game 1 — Floppy Cow
 
-**Game id:** `flappy-quacky` (catalog)
-**Class:** `FlappyQuackyGame : IArcadeGame`
-**Character:** Quacky (duck)
-**Fantasy:** Guide Quacky through gaps in reeds by flapping. Short, bouncy, fair.
+**Game id:** `flappy-quacky` (catalog; kept so existing local best scores still load)
+**Display title:** Floppy Cow
+**Class:** `FloppyCowGame : IArcadeGame`
+**Character:** Arpa (cow)
+
+Codex: please confirm whether to keep `flappy-quacky` or migrate saved scores to `floppy-cow`. Until then the id stays `flappy-quacky`.
+**Fantasy:** Guide Arpa through gaps in reeds by flapping. Short, bouncy, fair.
 
 Logical playfield (Codex): **640 × 400**. Tuning tables below are in those units.
 
@@ -12,17 +15,17 @@ Logical playfield (Codex): **640 × 400**. Tuning tables below are in those unit
 ## 1. Core gameplay loop
 
 ```
-Ready: Quacky bobbing mid-left; reeds frozen off-screen or first pair staged.
+Ready: Arpa bobbing mid-left; reeds frozen off-screen or first pair staged.
   └─ PrimaryAction (press) → Playing; apply first flap; start scroll.
 
 Playing each tick:
   1. Integrate gravity into vertical velocity; clamp max fall speed.
   2. On PrimaryAction press → set flap velocity (edge-triggered; no hold boost).
-  3. Move Quacky vertically; keep X fixed in world (camera/world scrolls).
+  3. Move Arpa vertically; keep X fixed in world (camera/world scrolls).
   4. Scroll reeds left at current scroll speed.
   5. Spawn next reed pair when spacing elapsed (fair gap rules).
-  6. Score +1 when Quacky’s X crosses a reed pair’s X (once per pair).
-  7. Collide Quacky’s hitbox vs reed AABBs and ceiling/floor; → GameOver.
+  6. Score +1 when Arpa’s X crosses a reed pair’s X (once per pair).
+  7. Collide Arpa’s hitbox vs reed AABBs and ceiling/floor; → GameOver.
   8. Advance difficulty from score / elapsed time.
 
 GameOver: freeze scroll; play hit reaction; await Restart/Confirm.
@@ -75,7 +78,7 @@ Host pause: `Update` not called; no game-side Pause state required.
 
 | Event | Score |
 |-------|-------|
-| Pass a reed pair (Quacky X ≥ pair X, once) | **+1** |
+| Pass a reed pair (Arpa X ≥ pair X, once) | **+1** |
 | Collision / bounds | GameOver (no score change) |
 
 - Score never decreases.
@@ -102,7 +105,7 @@ Interpolation: when crossing tier boundaries, lerp over **1.5 s** or next 2 spaw
 
 **Hard caps (fairness):**
 
-- `GapHeight >= 95` always (Quacky hitbox height 28 + margin at 640×400).
+- `GapHeight >= 95` always (Arpa hitbox height 28 + margin at 640×400).
 - Consecutive gap centers differ by at most `MaxGapCenterDelta = 88` px (player can reach with ≤2 flaps).
 - First pair spawns at `x = Width + 40` with `gapCenterY = playfieldCenterY` (dead center).
 - Second pair: gap center within ±38 of first.
@@ -114,7 +117,7 @@ Scroll speed increases with tier; gap shrinks slowly; never below floor.
 
 ## 6. Collision logic
 
-**Quacky hitbox:** AABB centered on body, **inset** from sprite:
+**Arpa hitbox:** AABB centered on body, **inset** from sprite:
 
 - Design size: sprite ~48×40 → hitbox **36 × 28** (generous; beak/tail fluff ignored).
 
@@ -132,7 +135,7 @@ Scroll speed increases with tier; gap shrinks slowly; never below floor.
 
 **Test:** AABB intersection only (no pixel-perfect). On overlap → GameOver immediately; stop velocity.
 
-**Edge fairness:** if Quacky is fully inside the gap band and only overlaps reed by ≤1 px due to float error, treat as miss (epsilon `0.5` px inflate gap or deflate hitbox). Prefer deflating hitbox.
+**Edge fairness:** if Arpa is fully inside the gap band and only overlaps reed by ≤1 px due to float error, treat as miss (epsilon `0.5` px inflate gap or deflate hitbox). Prefer deflating hitbox.
 
 ---
 
@@ -143,7 +146,7 @@ Scroll speed increases with tier; gap shrinks slowly; never below floor.
 **Finished behavior:**
 
 1. Set `Finished`; zero scroll; draw hit pose.
-2. Quacky brief tumble/fall (optional 0.4 s settle) then freeze rendering pose.
+2. Arpa brief tumble/fall (optional 0.4 s settle) then freeze rendering pose.
 3. `Result = new ArcadeResult("flappy-quacky", score)`.
 4. Host shows results and may construct a new instance for restart (factory).
 
@@ -151,13 +154,13 @@ Scroll speed increases with tier; gap shrinks slowly; never below floor.
 
 ## 8. Configurable parameters
 
-All in `FlappyQuackyConfig` (defaults at **640 × 400**):
+All in `FloppyCowConfig` (defaults at **640 × 400**):
 
 | Constant | Default | Notes |
 |----------|---------|-------|
 | `LogicWidth` / `LogicHeight` | 640 / 400 | Codex logical size |
-| `QuackySpawnX` | 160 | |
-| `QuackySpawnY` | 200 | center |
+| `CowSpawnX` | 160 | |
+| `CowSpawnY` | 200 | center |
 | `HitboxW` / `HitboxH` | 36 / 28 | |
 | `Gravity` | 1200 px/s² | strong arcade gravity |
 | `FlapVelocity` | −340 px/s | y-down: negative = up |
@@ -191,7 +194,7 @@ Vertical displacement per flap ≈ `FlapVelocity² / (2*Gravity)` ≈ 40 px — 
 | FQ-A4 | Seeded spawn | Same seed → identical gap centers / spacings |
 | FQ-A5 | Pass pair | Score +1 once; second Update no double count |
 | FQ-A6 | Hitbox vs reed | Known overlapping AABBs → GameOver |
-| FQ-A7 | Gap clearance | Quacky fully in gap, reeds beside → no GameOver |
+| FQ-A7 | Gap clearance | Arpa fully in gap, reeds beside → no GameOver |
 | FQ-A8 | Consecutive gap delta | Generator never exceeds MaxGapCenterDelta |
 | FQ-A9 | Gap floor | GapHeight never < 95 |
 | FQ-A10 | dt spike | dt=0.2 clamped; no tunneling through reed (optional sweep or smaller MaxDt) |
@@ -204,7 +207,7 @@ Vertical displacement per flap ≈ `FlapVelocity² / (2*Gravity)` ≈ 40 px — 
 2. First 3 gaps are teachable without memorization.
 3. Death feels fair (visible overlap).
 4. Restart is one press; second run starts immediately.
-5. Pause/resume does not teleport Quacky.
+5. Pause/resume does not teleport Arpa.
 6. High score appears via host HUD after beat previous.
 
 ---
@@ -220,4 +223,4 @@ Vertical displacement per flap ≈ `FlapVelocity² / (2*Gravity)` ≈ 40 px — 
 | Catalog `Create` factory registration | Ask Codex to wire |
 | Claude art under `src/App/Art/mancade/` | Sprites |
 
-**Art needs (Claude):** Quacky idle/flap/hit; reed top/bottom caps; parallax water/sky; +1 popup optional.
+**Art needs (Claude):** Arpa idle/flap/hit; reed top/bottom caps; parallax water/sky; +1 popup optional.

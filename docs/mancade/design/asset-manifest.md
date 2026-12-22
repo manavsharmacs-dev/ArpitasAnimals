@@ -1,3 +1,5 @@
+> Historical static-sprite handoff. Use [the final manifest](sprite-manifest.json) for the current Floppy Cow lineup and asset names.
+
 # Mancade asset manifest
 
 Every file is a flat PNG in `src/App/Art/mancade/`, embedded as `ArpitasAnimals.Art.mancade.<name>.png` and loaded with `ArcadeAssets.Load("<name>")`. Art is authored at 1 art pixel = 2 logical units; the games stretch each image to the rectangle in "Drawn at", which is an exact 2x, so pixels stay square. Regenerate with `python3 tools/mancade_game_art.py` (cabinet and UI pieces: `python3 tools/mancade_art.py`).

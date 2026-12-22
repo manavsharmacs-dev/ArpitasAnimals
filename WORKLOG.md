@@ -340,3 +340,11 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Integrated Claude’s original PNGs and generators through 08acfdb. The Windows build and all 15 embedded asset loads passed on 1ed66e2.
 - Added timed cabinet activation and return, the marquee, reduced motion, keyboard and pointer card navigation, and locked slots.
 - Applied the shared pause, help and results layout and recorded decisions for Claude in docs/mancade/architecture.md.
+
+## 2026-12-21 (Grok, Floppy Cow presentation)
+- Branched `feature/mancade-floppy-cow` from Claude `feature/mancade-art-final` @ 8ad2e0e. Did not edit Claude PNGs or sim hitboxes.
+- Renamed Flappy Quacky modules/docs/tests to Floppy Cow / Arpa. Catalog title is Floppy Cow; game id remains `flappy-quacky` pending Codex score migration.
+- Renderers load arpa/arpa-down/arpa-hit, reeds/caps, Olly catch/hurt, papa/mama bonked frames, hole-back/front. Fallbacks remain if Load returns null.
+- Banana Drop ground band raised in the renderer to OllyY+8. Whack busts use bodyY = 250 - rise*105 and clip at y=245.
+
+Codex integrated f2bf94f into the six-slot Windows host, retained the original score key, switched the menu thumbnail to Arpa and restored the two input regressions from 4474def.

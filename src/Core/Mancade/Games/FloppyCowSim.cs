@@ -3,8 +3,8 @@ using ArpitaApp.Mancade;
 
 namespace ArpitaCore.Mancade
 {
-    /// <summary>Pure Flappy Quacky simulation. Logical 640×360 playfield (host HUD below).</summary>
-    internal sealed class FlappyQuackySim
+    /// <summary>Pure Floppy Cow simulation. Logical 640×360 playfield (host HUD below).</summary>
+    internal sealed class FloppyCowSim
     {
         public const string GameId = "flappy-quacky";
         public const double Gravity = 1200, FlapVelocity = -340, MaxFall = 520;
@@ -28,20 +28,20 @@ namespace ArpitaCore.Mancade
         private double spawnDist, tierBlend, readyT;
         private int tierFrom, tierTo;
         public Phase State { get; private set; }
-        public double QuackyX { get; private set; } = SpawnX;
-        public double QuackyY { get; private set; } = SpawnY;
+        public double CowX { get; private set; } = SpawnX;
+        public double CowY { get; private set; } = SpawnY;
         public double Vy { get; private set; }
         public int Score { get; private set; }
         public int PairCount => pairCount;
         public ReedPair PairAt(int i) => pairs[i];
         public bool Finished => State == Phase.Finished;
 
-        public FlappyQuackySim(Random rng = null) { this.rng = rng ?? new Random(); }
+        public FloppyCowSim(Random rng = null) { this.rng = rng ?? new Random(); }
 
         public void Reset()
         {
             State = Phase.Ready;
-            QuackyX = SpawnX; QuackyY = SpawnY; Vy = 0; Score = 0;
+            CowX = SpawnX; CowY = SpawnY; Vy = 0; Score = 0;
             pairCount = 0; nextId = 1; spawnDist = 0; readyT = 0;
             tierFrom = tierTo = 0; tierBlend = 1;
         }
@@ -53,7 +53,7 @@ namespace ArpitaCore.Mancade
             if (State == Phase.Ready)
             {
                 readyT += dt;
-                QuackyY = SpawnY + Math.Sin(readyT * Math.PI * 2 * 1.2) * 8;
+                CowY = SpawnY + Math.Sin(readyT * Math.PI * 2 * 1.2) * 8;
                 if ((input.Pressed & ArcadeAction.Primary) != 0)
                 {
                     State = Phase.Playing;
@@ -67,7 +67,7 @@ namespace ArpitaCore.Mancade
 
             if ((input.Pressed & ArcadeAction.Primary) != 0) Flap();
             Vy = Math.Min(MaxFall, Vy + Gravity * dt);
-            QuackyY += Vy * dt;
+            CowY += Vy * dt;
 
             if (tierBlend < 1) tierBlend = Math.Min(1, tierBlend + dt / 1.5);
             double speed = MancadeMath.Lerp(TierScroll(tierFrom), TierScroll(tierTo), MancadeMath.Smoothstep(tierBlend));
@@ -120,7 +120,7 @@ namespace ArpitaCore.Mancade
             for (int i = 0; i < pairCount; i++)
             {
                 if (pairs[i].Scored) continue;
-                if (QuackyX >= pairs[i].X + ReedW * 0.5)
+                if (CowX >= pairs[i].X + ReedW * 0.5)
                 {
                     pairs[i].Scored = true;
                     Score++;
@@ -132,7 +132,7 @@ namespace ArpitaCore.Mancade
 
         private bool HitsAnything()
         {
-            double hx = QuackyX - HitW * 0.5, hy = QuackyY - HitH * 0.5;
+            double hx = CowX - HitW * 0.5, hy = CowY - HitH * 0.5;
             if (hy < 0 || hy + HitH > MancadeMath.PlayH) return true;
             for (int i = 0; i < pairCount; i++)
             {
@@ -174,7 +174,7 @@ namespace ArpitaCore.Mancade
         /// <summary>Test helper: force a playing state with known pair geometry.</summary>
         public void DebugSetPlaying(double y, double vy, ReedPair pair)
         {
-            State = Phase.Playing; QuackyY = y; Vy = vy; Score = 0;
+            State = Phase.Playing; CowY = y; Vy = vy; Score = 0;
             pairs[0] = pair; pairCount = 1; nextId = pair.Id + 1;
         }
     }
