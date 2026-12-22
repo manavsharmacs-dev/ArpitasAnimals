@@ -1,10 +1,11 @@
 # Game 1 — Flappy Quacky
 
-**Game id:** `mancade.flappy_quacky`  
+**Game id:** `flappy-quacky` (catalog)  
+**Class:** `FlappyQuackyGame : IArcadeGame`  
 **Character:** Quacky (duck)  
 **Fantasy:** Guide Quacky through gaps in reeds by flapping. Short, bouncy, fair.
 
-Design resolution: **480 × 320**. All positions scale with `scale = playfield.Width / 480`.
+Logical playfield (Codex): **640 × 400**. Tuning tables below are in those units.
 
 ---
 
@@ -34,27 +35,24 @@ Restart: full reset → Ready (or immediate Playing if Codex prefers).
 
 ## 2. Input actions
 
-| Action | Phase | Effect |
-|--------|-------|--------|
-| `PrimaryAction` | Press | Flap (set `vy = FlapVelocity`). In Ready, also starts run. In GameOver, Restart. |
-| `PrimaryAction` | Hold/Release | Ignored for physics (no continuous thrust). |
-| `Pause` | Press | Toggle pause while Playing. |
-| `Confirm` | Press | Restart from GameOver; same as PrimaryAction on GameOver. |
-| `Back` | Press | Exit to arcade menu (host); game Cleanup. |
+| `ArcadeAction` | Phase | Effect |
+|----------------|-------|--------|
+| `Primary` | `Pressed` | Flap (set `vy = FlapVelocity`). In Ready, also starts run. |
+| `Primary` | `Held` | Ignored for physics (no continuous thrust). |
 
-Unused: Move\*, SecondaryAction.
+Unused: `Up`/`Down`/`Left`/`Right`/`Secondary`.
 
-Keyboard accessibility: Space / Enter flap; P pause; Esc back (host).
+Pause, Escape, restart-via-new-instance: **host**. When `Finished`, expose `Result`; host shows results and may `Create()` again.
 
 ---
 
 ## 3. State model
 
 ```
-enum FqState { Ready, Playing, Paused, GameOver }
+enum FqState { Ready, Playing, Finished }
 
-Fields (logical, design res):
-  double quackyX = 120;          // fixed
+Fields (logical 640×400):
+  double quackyX = 160;          // fixed
   double quackyY;                // center of body
   double vy;
   double scrollSpeed;
@@ -69,7 +67,7 @@ Fields (logical, design res):
 
 `ReedPair`: `id`, `x`, `gapCenterY`, `gapHeight`, `passed`, top/bottom AABBs derived each frame.
 
-Pause: freeze `Update` simulation; retain fields; Resume continues.
+Host pause: `Update` not called; no game-side Pause state required.
 
 ---
 
@@ -94,21 +92,21 @@ Difficulty tier from `score` (pairs passed):
 
 | Tier | Score range | ScrollSpeed (px/s) | GapHeight (px) | Vertical gap-center jitter (±px) |
 |------|-------------|--------------------|----------------|----------------------------------|
-| Learn | 0–2 | 90 | 110 | 40 |
-| Ease | 3–6 | 105 | 100 | 55 |
-| Mid | 7–12 | 120 | 90 | 70 |
-| Firm | 13–20 | 135 | 82 | 80 |
-| Peak | 21+ | 150 | 76 | 90 |
+| Learn | 0–2 | 120 | 138 | 50 |
+| Ease | 3–6 | 140 | 125 | 70 |
+| Mid | 7–12 | 160 | 112 | 88 |
+| Firm | 13–20 | 180 | 102 | 100 |
+| Peak | 21+ | 200 | 95 | 112 |
 
 Interpolation: when crossing tier boundaries, lerp over **1.5 s** or next 2 spawns (whichever longer) so speed/gap don’t jump mid-pipe.
 
 **Hard caps (fairness):**
 
-- `GapHeight >= 76` always (Quacky hitbox height 28 + margin).
-- Consecutive gap centers differ by at most `MaxGapCenterDelta = 70` px (player can reach with ≤2 flaps).
+- `GapHeight >= 95` always (Quacky hitbox height 28 + margin at 640×400).
+- Consecutive gap centers differ by at most `MaxGapCenterDelta = 88` px (player can reach with ≤2 flaps).
 - First pair spawns at `x = Width + 40` with `gapCenterY = playfieldCenterY` (dead center).
-- Second pair: gap center within ±30 of first.
-- No overlapping pairs; min horizontal spacing `PairSpacing = 180` px (design), slightly decreasing to **160** at Peak only.
+- Second pair: gap center within ±38 of first.
+- No overlapping pairs; min horizontal spacing `PairSpacing = 240` px, slightly decreasing to **214** at Peak only.
 
 Scroll speed increases with tier; gap shrinks slowly; never below floor.
 
@@ -118,13 +116,13 @@ Scroll speed increases with tier; gap shrinks slowly; never below floor.
 
 **Quacky hitbox:** AABB centered on body, **inset** from sprite:
 
-- Design size: sprite ~36×32 → hitbox **28 × 22** (generous; beak/tail fluff ignored).
+- Design size: sprite ~48×40 → hitbox **36 × 28** (generous; beak/tail fluff ignored).
 
 **Reeds:** each pair = top column + bottom column.
 
 - Gap is empty band `[gapCenterY - gapHeight/2, gapCenterY + gapHeight/2]`.
 - Top reed: `y=0 … gapTop`; bottom: `gapBottom … Height`.
-- Reed width: **52** px; slight visual overhang OK; collision width **48**.
+- Reed width: **64** px; slight visual overhang OK; collision width **60**.
 
 **World bounds:**
 
@@ -142,41 +140,37 @@ Scroll speed increases with tier; gap shrinks slowly; never below floor.
 
 **Failure:** any reed/bounds collision → `GameOver`.
 
-**GameOver behavior:**
+**Finished behavior:**
 
-1. Set state; zero scroll; play `hit` / `game_over` hooks.
-2. Quacky brief tumble/fall animation (Claude); simulation may settle y with gravity for 0.4 s then freeze.
-3. `PrimaryAction` or `Confirm` → `Restart()`.
-
-**Restart:**
-
-- Score = 0; clear pairs; reset quackyY to center; vy = 0; tier Learn; seed optional retain or reseed.
-- Return to Ready (bob) until first flap, **or** auto-Playing — prefer Ready so accidental double-tap doesn’t skip.
+1. Set `Finished`; zero scroll; draw hit pose.
+2. Quacky brief tumble/fall (optional 0.4 s settle) then freeze rendering pose.
+3. `Result = new ArcadeResult("flappy-quacky", score)`.
+4. Host shows results and may construct a new instance for restart (factory).
 
 ---
 
 ## 8. Configurable parameters
 
-All in `FlappyQuackyConfig` (defaults at design resolution 480×320):
+All in `FlappyQuackyConfig` (defaults at **640 × 400**):
 
 | Constant | Default | Notes |
 |----------|---------|-------|
-| `DesignWidth` / `DesignHeight` | 480 / 320 | |
-| `QuackySpawnX` | 120 | |
-| `QuackySpawnY` | 160 | center |
-| `HitboxW` / `HitboxH` | 28 / 22 | |
-| `Gravity` | 980 px/s² | strong arcade gravity |
-| `FlapVelocity` | −280 px/s | y-down: negative = up |
-| `MaxFallSpeed` | 420 px/s | |
-| `ReedWidth` | 48 | collision |
-| `PairSpacingMin` | 160 | |
-| `PairSpacingDefault` | 180 | |
-| `GapHeightLearn…Peak` | 110…76 | see table |
-| `ScrollLearn…Peak` | 90…150 | |
-| `MaxGapCenterDelta` | 70 | consecutive pairs |
+| `LogicWidth` / `LogicHeight` | 640 / 400 | Codex logical size |
+| `QuackySpawnX` | 160 | |
+| `QuackySpawnY` | 200 | center |
+| `HitboxW` / `HitboxH` | 36 / 28 | |
+| `Gravity` | 1200 px/s² | strong arcade gravity |
+| `FlapVelocity` | −340 px/s | y-down: negative = up |
+| `MaxFallSpeed` | 520 px/s | |
+| `ReedWidth` | 60 | collision |
+| `PairSpacingMin` | 214 | |
+| `PairSpacingDefault` | 240 | |
+| `GapHeightLearn…Peak` | 138…95 | see table |
+| `ScrollLearn…Peak` | 120…200 | |
+| `MaxGapCenterDelta` | 88 | consecutive pairs |
 | `FirstGapCenterJitter` | 0 | forced center |
 | `MaxDt` | 0.05 | |
-| `ReadyBobAmplitude` | 6 | cosmetic |
+| `ReadyBobAmplitude` | 8 | cosmetic |
 | `ReadyBobHz` | 1.2 | |
 
 **Flap physics note:** edge-triggered velocity set (not impulse-add) so spam flaps have predictable apex — classic Flappy feel, easy to learn.
@@ -191,15 +185,15 @@ Vertical displacement per flap ≈ `FlapVelocity² / (2*Gravity)` ≈ 40 px — 
 
 | Id | Scenario | Expect |
 |----|----------|--------|
-| FQ-A1 | Start → PrimaryAction | Enter Playing; vy = FlapVelocity |
-| FQ-A2 | Restart after GameOver | Score 0; Ready; no leftover pairs |
-| FQ-A3 | Pause mid-air | Position frozen across Updates; Resume continues motion |
+| FQ-A1 | Start → Primary Pressed | Enter Playing; vy = FlapVelocity |
+| FQ-A2 | New instance after Finished | Score 0; Ready; no leftover pairs |
+| FQ-A3 | Host skips Update (pause) | Position unchanged when Updates resume |
 | FQ-A4 | Seeded spawn | Same seed → identical gap centers / spacings |
 | FQ-A5 | Pass pair | Score +1 once; second Update no double count |
 | FQ-A6 | Hitbox vs reed | Known overlapping AABBs → GameOver |
 | FQ-A7 | Gap clearance | Quacky fully in gap, reeds beside → no GameOver |
 | FQ-A8 | Consecutive gap delta | Generator never exceeds MaxGapCenterDelta |
-| FQ-A9 | Gap floor | GapHeight never < 76 |
+| FQ-A9 | Gap floor | GapHeight never < 95 |
 | FQ-A10 | dt spike | dt=0.2 clamped; no tunneling through reed (optional sweep or smaller MaxDt) |
 | FQ-A11 | Gravity integrate | vy increases by Gravity*safeDt; y updates |
 | FQ-A12 | Tier lerp | At score 3, speed between Learn and Ease during transition |
@@ -219,13 +213,11 @@ Vertical displacement per flap ≈ `FlapVelocity² / (2*Gravity)` ≈ 40 px — 
 
 | Dependency | Use |
 |------------|-----|
-| Game interface + host Update/Render loop | Lifecycle |
-| Action routing for PrimaryAction/Pause/Confirm/Back | Input |
-| Playfield size + scale | Layout |
-| Score submit `mancade.flappy_quacky` | Persistence |
-| SFX/anim hooks or DrawSprite API | Feedback (Claude assets: flap, reed, splash/hit, bg layers) |
-| dt clamp policy | Stability |
-
-**Codex bug-report candidates:** if host delivers held PrimaryAction as repeated presses without edge detection, request Press/Release phases.
+| `IArcadeGame` + host Update/Render | Lifecycle |
+| `ArcadeInput.Pressed` contains `Primary` | Flap edge |
+| Logical 640×400 `Graphics` | Layout / draw |
+| `ArcadeResult("flappy-quacky", score)` | Host local high score |
+| Catalog `Create` factory registration | Ask Codex to wire |
+| Claude art under `src/App/Art/mancade/` | Sprites |
 
 **Art needs (Claude):** Quacky idle/flap/hit; reed top/bottom caps; parallax water/sky; +1 popup optional.

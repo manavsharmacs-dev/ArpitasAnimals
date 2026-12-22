@@ -1,136 +1,78 @@
-# Provisional Codex Engine Contract Assumptions
+# Binding notes against Codex’s published Mancade contract
 
-> **Status:** ASSUMPTIONS — replace with Codex’s published contract when available.  
-> Games must compile against the **published** names/signatures. If Codex differs, Grok adapts game modules only; do not fork a parallel engine.
+> **Source of truth:** [`architecture.md`](architecture.md) + [`src/App/Mancade/ArcadeGame.cs`](../../src/App/Mancade/ArcadeGame.cs) on `feature/mancade-foundation` (merged into this branch).  
+> Older provisional assumptions below are **retired** where they conflict.
 
-## 1. Proposed module layout
+## Published contract (summary)
 
-```
-src/
-  Mancade/
-    Contract/          # thin wrappers / aliases if Codex publishes elsewhere — prefer Codex types
-    Games/
-      FlappyQuacky/
-      BananaDrop/
-      WhackAPapa/
-    Shared/            # game-local helpers only (AABB, seeded RNG wrapper) — no host UI
-tests/
-  Mancade/
-    FlappyQuackyTests.cs
-    BananaDropTests.cs
-    WhackAPapaTests.cs
-```
+| Item | Codex value |
+|------|-------------|
+| Interface | `ArpitaApp.Mancade.IArcadeGame` |
+| Lifecycle | `Initialize()` → `Update(seconds, ArcadeInput)` → `Render(Graphics)` → `Dispose()` |
+| Finished | `bool Finished` + `ArcadeResult Result` (`GameId`, nonnegative `Score`) |
+| Input | `ArcadeInput { Held, Pressed }` over `ArcadeAction` flags: `Up Down Left Right Primary Secondary` |
+| Pause / reset | **Host-owned.** Games do not implement Pause/Resume/Restart methods. Restart = new factory instance. |
+| Logical size | **640 × 400**; host letterboxes + nearest-neighbor scale |
+| Drawing | `System.Drawing.Graphics` in logical coords; do not dispose shared images |
+| Persistence | Host stores local best scores after completion from `ArcadeResult` |
+| Catalog ids | `flappy-quacky`, `banana-drop`, `whack-a-papa` |
+| Game modules | `src/App/Mancade/Games/` |
+| Tests | `tests/Mancade/` |
+| Registration | Factories via catalog; **ask Codex** to wire `ArcadeEntry.Create` / catalog changes |
 
-Exact paths follow Codex’s choice. Grok will not create a second host loop.
-
-## 2. Required game lifecycle interface
-
-Games expose a single class implementing Codex’s game interface. Expected capabilities:
-
-| Capability | Purpose |
-|------------|---------|
-| `Initialize(IGameContext ctx)` | Bind playfield size, assets hooks, score reporter, RNG seed |
-| `Update(double dt)` | Simulate; `dt` in seconds, clamped by host (e.g. 0…0.05) |
-| `Render(IGameRenderer r)` | Issue draw commands / sprite requests — **no** WinForms controls inside games |
-| `Pause()` / `Resume()` | Freeze/unfreeze simulation clock; retain state |
-| `Restart()` | Full reset to Ready/Playing without reallocating pools if possible |
-| `HandleAction(GameAction action, ActionPhase phase)` | Press / Hold / Release |
-| `GetScore()` / score events | Current run score for HUD + high-score submit |
-| `IsGameOver` / `OnGameOver` | Terminal state signal |
-| `Dispose()` / `Cleanup()` | Deterministic teardown |
-
-### Suggested state enum (game-local, mirrored in HUD)
+## Grok implementation layout
 
 ```
-Ready → Playing → Paused → Playing
-                 ↘ GameOver → Ready (via Restart / Confirm)
+src/App/Mancade/
+  ArcadeGame.cs              # Codex — do not edit without ask
+  Games/
+    FlappyQuackyGame.cs
+    BananaDropGame.cs
+    WhackAPapaGame.cs
+    Shared/                  # optional AABB/pool helpers local to games
+tests/Mancade/
+  FlappyQuackyTests.cs
+  BananaDropTests.cs
+  WhackAPapaTests.cs
 ```
 
-`Ready` may be a 1-beat countdown or immediate play on first `PrimaryAction` — per-game choice documented below.
+## Input mapping used by gameplay specs
 
-## 3. Abstract input actions
+| Spec language | `ArcadeAction` |
+|---------------|----------------|
+| MoveUp | `Up` |
+| MoveDown | `Down` |
+| MoveLeft | `Left` |
+| MoveRight | `Right` |
+| PrimaryAction | `Primary` |
+| SecondaryAction | `Secondary` |
 
-Games **only** consume these actions (device mapping is Codex):
+- **Press** = bit set in `input.Pressed` this frame.  
+- **Hold** = bit set in `input.Held`.  
+- Host clears holds on focus loss. Escape / Back / menu navigation stay in the host.
 
-| Action | Typical keyboard | Typical mouse | DualSense (future) |
-|--------|------------------|---------------|--------------------|
-| `MoveLeft` | A / ← | — | D-pad / stick left |
-| `MoveRight` | D / → | — | D-pad / stick right |
-| `MoveUp` | W / ↑ | — | D-pad / stick up |
-| `MoveDown` | S / ↓ | — | D-pad / stick down |
-| `PrimaryAction` | Space / Enter | LMB | × / R2 |
-| `SecondaryAction` | Shift | RMB | ○ |
-| `Confirm` | Enter | LMB on UI | × |
-| `Back` | Esc | — | ○ / Options back |
-| `Pause` | P / Esc* | — | Options |
+Whack-a-Papa mouse: until Codex exposes pointer→lane, games may hit-test in `Update` only if Codex later adds pointer to `ArcadeInput`. **v1 keyboard:** `Left`/`Right` change focus lane; `Primary` bonks. Request for Codex: optional lane/pointer fields or a host-side click→`Primary` on focused lane.
 
-\*Esc routing: Codex decides Pause vs Back when paused/menu. Games treat `Pause` as toggle request while `Playing`/`Paused`.
+## Timing
 
-**Pointer:** For Whack-a-Papa, Codex may also deliver `PointerDown(x,y)` / lane hit tests. Games should accept **either** lane actions (`MoveLeft`/`MoveRight`/`PrimaryAction` on focused lane) **or** pointer hits mapped by Codex to a lane index via `HitLane(int)` if provided. Prefer a `BonkLane(int lane)` method on the game if Codex supplies pointer→lane.
+- `seconds` is elapsed time; games clamp internally (`MaxDt = 0.05`) if host does not.
+- Host skips `Update` while paused — games simply are not called.
 
-## 4. Timing model
+## Scoring
 
-- Host calls `Update(dt)` with real elapsed seconds.
-- Games must tolerate variable `dt` (30–120 Hz targets, hitch spikes).
-- Clamp internal integration: `safeDt = Min(dt, MaxDelta)` with `MaxDelta = 1/20` (0.05 s) default.
-- No `Thread.Sleep` in games; no background workers; no unbounded `new` in hot paths (pool obstacles/objects).
+- Expose live score via fields for HUD if Codex later asks; **required** path is `Finished == true` and `Result` with catalog `GameId` and `Score >= 0`.
+- Do not touch filesystem or network.
 
-## 5. Coordinate space
+## Still ask Codex before changing
 
-- Logical playfield: origin **top-left**, **y-down**, units = logical pixels (match GDI+/sprite sheets Claude delivers).
-- Default logical size request: **480 × 320** (scales with host). Games read `ctx.Width` / `ctx.Height` and scale params from design resolution.
-- Collision uses AABB in logical space. Hitboxes inset from art bounds for fairness (per-game).
+1. Catalog `Create` factory registration for each game.
+2. Any addition to `ArcadeInput` (pointer, lane index).
+3. Shared HUD hooks beyond `Graphics` drawing inside the game.
+4. Asset loading helper for Claude’s `src/App/Art/mancade/` images.
 
-> Note: Desktop pets use y-up in OllyCore. Mancade playfields are independent and y-down unless Codex mandates otherwise. **Follow Codex.** Specs below assume y-down.
+## Retired assumptions
 
-## 6. Scoring & high scores
-
-- Games maintain `int Score` (≥ 0 unless a game explicitly allows negative — Whack-a-Papa floor is 0).
-- On GameOver, call Codex reporter once: `ctx.Scores.Submit(gameId, score)`.
-- Games do **not** read/write disk.
-- New high-score presentation is Claude/Codex HUD.
-
-Game ids (stable strings):
-
-- `mancade.flappy_quacky`
-- `mancade.banana_drop`
-- `mancade.whack_a_papa`
-
-## 7. Presentation hooks (Claude / Codex)
-
-Games raise lightweight events; they do not load PNGs themselves if Codex provides an asset service:
-
-| Hook | Examples |
-|------|----------|
-| `PlaySfx(string id)` | `flap`, `pass`, `bonk`, `miss`, `banana`, `coconut`, `game_over`, `ui_confirm` |
-| `PlayAnim(string actor, string clip)` | Quacky `flap`/`hit`, Olly `catch`/`ouch`, Papa `pop`/`bonked`, Mama `pop`/`oops` |
-| `FlashFeedback(FeedbackKind)` | Score+ popup, penalty flash, heart |
-
-If Codex instead requires games to call `renderer.DrawSprite(...)`, games will do that with asset ids from Claude’s manifest.
-
-## 8. Fairness utilities (game-local)
-
-Shared helpers living under Grok modules (not engine):
-
-- `Aabb.Intersects`
-- `ObjectPool<T>`
-- `SeededRandom` (or wrap `OllyCore.Rng` with injectable `Random` for tests)
-- Difficulty lerp helpers: `Lerp(a,b,t)`, `Smoothstep`
-
-## 9. Open questions for Codex (blocking implementation)
-
-1. Exact interface type name and namespace (`IMancadeGame`?).
-2. y-up vs y-down playfield.
-3. Whether pointer hits are remapped to lanes before reaching games.
-4. Score submit API + whether score can update live each point.
-5. Asset/draw API vs event hooks.
-6. Pause ownership (host vs game).
-7. Max `dt` clamp responsibility.
-8. Assembly / csproj placement for game modules.
-
-## 10. Change-request protocol
-
-If an engine gap blocks fairness or input abstraction, Grok files a short report:
-
-- Title, repro steps, expected vs actual, proposed interface delta, non-goals.
-- No unilateral engine edits.
+- Custom `IGameContext`, game-owned Pause/Resume/Restart APIs.
+- Design resolution 480×320 → use **640×400** (scale prior tables by `640/480` and `400/320`, or keep ratios from center).
+- Game ids `mancade.flappy_quacky` → use **`flappy-quacky`** (etc.).
+- Confirm/Back/Pause as game actions → host concerns.

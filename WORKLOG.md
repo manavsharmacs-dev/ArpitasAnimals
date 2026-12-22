@@ -337,3 +337,8 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Codex has not published the shared game interface yet — no game C# modules implemented. No engine/cottage/score-persistence files touched.
 - Decisions: design resolution 480×320 y-down (assumption); abstract actions only; fairness caps documented (gap floors, coconut escape columns, 3-lane Whack layout); Mama longer active window + never dual-Mama.
 - Validation: documentation-only; no code/tests run.
+
+## 2026-12-21 (Grok, connected to GitHub Mancade foundation)
+- Confirmed origin `https://github.com/manavsharmacs-dev/ArpitasAnimals`; fetched `origin/feature/mancade-foundation` (Codex `IArcadeGame` contract).
+- Merged foundation into `feature/mancade-gameplay`; retargeted gameplay specs to published API (640×400, `ArcadeAction`/`ArcadeInput`, host-owned pause/restart, catalog ids `flappy-quacky` / `banana-drop` / `whack-a-papa`).
+- Note: `gh` CLI tokens in keyring are invalid; git HTTPS fetch/ls-remote works.

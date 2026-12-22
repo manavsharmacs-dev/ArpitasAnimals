@@ -7,13 +7,13 @@ Applies to all three games once implemented against Codex’s contract.
 | Id | Case | Steps | Pass criteria |
 |----|------|-------|---------------|
 | L1 | Initialize | Construct + Initialize | No throw; Ready; score 0 |
-| L2 | Start | PrimaryAction/Confirm | Enter Playing |
-| L3 | Pause | Pause during Playing | Simulation frozen ≥3 Update frames |
-| L4 | Resume | Resume | Motion/timers continue without jump > epsilon |
-| L5 | Restart | From Playing and from GameOver | Identical to fresh Initialize gameplay fields |
-| L6 | GameOver transition | Force fail condition | IsGameOver; score submit once |
+| L2 | Start | Primary Pressed | Enter Playing |
+| L3 | Pause | Host skips Update ≥3 frames | Simulation frozen |
+| L4 | Resume | Host resumes Update | Motion/timers continue without jump > epsilon |
+| L5 | Restart | New factory instance | Identical to fresh Initialize gameplay fields |
+| L6 | Finished | Force fail condition | `Finished`; `Result.GameId` + `Score`; host persists once |
 | L7 | Cleanup | Dispose twice | Idempotent; no leak of pooled objects |
-| L8 | Repeated sessions | Restart 50× seeded | Stable score distributions; no alloc blow-up in pools |
+| L8 | Repeated sessions | 50× new instances seeded | Stable score distributions; no alloc blow-up in pools |
 
 ## B. Timing / frame variability
 

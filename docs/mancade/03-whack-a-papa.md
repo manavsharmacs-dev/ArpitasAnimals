@@ -1,10 +1,11 @@
 # Game 3 — Whack-a-Papa
 
-**Game id:** `mancade.whack_a_papa`  
+**Game id:** `whack-a-papa` (catalog)  
+**Class:** `WhackAPapaGame : IArcadeGame`  
 **Characters:** Papa Soni (prankster target), Mama Soni (do-not-bonk)  
 **Fantasy:** Papa pops up to prank you; bonk Papa for points. Hit Mama and you lose points — playful, affectionate, never mean.
 
-Design resolution: **480 × 320**.  
+Logical playfield (Codex): **640 × 400**.  
 **Layout:** **3 lanes** (Left / Center / Right) — DualSense- and keyboard-friendly.
 
 ---
@@ -37,29 +38,21 @@ GameOver → show score → Restart.
 
 ### Lane selection + bonk (keyboard / DualSense)
 
-| Action | Effect |
-|--------|--------|
-| `MoveLeft` | Focus lane = max(0, focus−1) |
-| `MoveRight` | Focus lane = min(2, focus+1) |
-| `PrimaryAction` | Bonk focused lane |
-| `MoveDown` / `MoveUp` | Optional: also cycle lanes (if Codex maps stick) |
+| `ArcadeAction` | Effect |
+|----------------|--------|
+| `Left` Pressed | Focus lane = max(0, focus−1) |
+| `Right` Pressed | Focus lane = min(2, focus+1) |
+| `Primary` Pressed | Bonk focused lane; Ready → Playing |
+| `Up` / `Down` Pressed | Optional: also cycle lanes |
 
 Default focus: Center (1).
 
-### Pointer / mouse (Codex maps to lane)
+### Pointer / mouse
 
-| Host event | Game API |
-|------------|----------|
-| Click/tap in lane i hit region | `BonkLane(i)` |
+Published `ArcadeInput` has no pointer yet. **v1 = keyboard/actions only.**  
+Interface request for Codex: host click → focus lane + synthesize `Primary` Pressed, **or** extend input. Until then, internal `BonkLane(int)` stays private/testable.
 
-Games implement `BonkLane(int lane)` publicly so Codex can route mouse/touch/future DualSense touchpad without game changes.
-
-| Meta | Effect |
-|------|--------|
-| `Pause` | Toggle |
-| `Confirm` | Start / Restart |
-| `Back` | Exit menu |
-| `SecondaryAction` | Unused (reserve: “tease” emote later) |
+Pause / Escape / restart-new-instance: **host**.
 
 **Accessibility:** keyboard-only fully playable; focus highlight visible (Claude).
 
@@ -68,7 +61,7 @@ Games implement `BonkLane(int lane)` publicly so Codex can route mouse/touch/fut
 ## 3. State model
 
 ```
-enum WpState { Ready, Playing, Paused, GameOver }
+enum WpState { Ready, Playing, Finished }
 enum LanePhase { Hidden, Rising, Active, Falling, Bonked }
 enum Who { None, Papa, Mama }
 
@@ -168,15 +161,15 @@ BonkLane(i):
   else: miss sfx
 ```
 
-Mouse: Codex maps click Y/X to lane rects:
+Future mouse lane rects (640×400), for when Codex adds pointer routing:
 
-| Lane | X range (design) |
-|------|------------------|
-| 0 | 40–160 |
-| 1 | 180–300 |
-| 2 | 320–440 |
+| Lane | X range |
+|------|---------|
+| 0 | 40–200 |
+| 1 | 220–420 |
+| 2 | 440–600 |
 
-Hole Y band ~ 120–280. Clicks outside → ignore.
+Hole Y band ~ 140–340. Clicks outside → ignore.
 
 ---
 
@@ -189,7 +182,9 @@ Hole Y band ~ 120–280. Clicks outside → ignore.
 
 Whichever first. Reaching time with high score is the “good” ending; miss limit is the “Papa got away” ending — both show playful copy (Claude).
 
-**Restart:** zero score/hits/misses/elapsed; clear lanes Hidden; focus Center; Ready.
+**Finished:** `Result = new ArcadeResult("whack-a-papa", score)`.
+
+**Restart:** host constructs a new instance via catalog factory.
 
 ---
 
@@ -226,18 +221,18 @@ Whichever first. Reaching time with high score is the “good” ending; miss li
 
 | Id | Scenario | Expect |
 |----|----------|--------|
-| WP-A1 | Start / Restart | Clean lanes; score 0; focus 1 |
+| WP-A1 | New instance | Clean lanes; score 0; focus 1 |
 | WP-A2 | Bonk Papa Active | +2; phase Bonked |
 | WP-A3 | Bonk Mama Active | score decreases by 3, floor 0 |
 | WP-A4 | Bonk empty | score unchanged |
 | WP-A5 | Double bonk same pop | only first counts |
 | WP-A6 | Papa expire | papaMisses+1; no score change |
-| WP-A7 | MissLimit | GameOver |
-| WP-A8 | Round timer | elapsed≥60 → GameOver |
+| WP-A7 | MissLimit | Finished + Result |
+| WP-A8 | Round timer | elapsed≥60 → Finished |
 | WP-A9 | First 3 spawns | Papa only; max 1 active |
 | WP-A10 | Never two Mamas | invariant under 1000 seeded spawns |
-| WP-A11 | MoveLeft/Right focus | wraps not; clamps 0..2 |
-| WP-A12 | Pause mid-Active | phaseT frozen |
+| WP-A11 | Left/Right Pressed focus | clamps 0..2 |
+| WP-A12 | Host skips Update | phaseT frozen |
 | WP-A13 | Late Papa bonus | Active time left <30% → +3 |
 | WP-A14 | Rising early bonk | phaseT ratio <0.5 → miss |
 
@@ -256,11 +251,10 @@ Whichever first. Reaching time with high score is the “good” ending; miss li
 
 | Dependency | Use |
 |------------|-----|
-| Action routing + optional `BonkLane` pointer bridge | Input |
-| Timer display / hearts-or-miss icons | HUD |
-| Score submit | High scores |
-| Event hooks: `papa_pop`, `mama_pop`, `bonk_hit`, `mama_oops`, `papa_miss`, `game_over` | Audio/VFX |
-| Art: Papa pop/bonked; Mama pop/oops; 3 hole frames; focus bracket | Claude |
-| Lane hit rects shared with Claude layout | Alignment |
+| `ArcadeInput` Left/Right/Primary | Focus + bonk |
+| `ArcadeResult("whack-a-papa", score)` | Host high score |
+| Catalog factory registration | Ask Codex |
+| Claude art under `src/App/Art/mancade/` | Presentation |
+| Optional pointer→lane (not in v1 contract) | Mouse accessibility |
 
-**Interface change request (recommended):** publish `void BonkLane(int laneIndex)` on the game interface or a `ILaneTargetGame` optional facet so mouse/gamepad share one path.
+**Interface change request (recommended):** host maps clicks to focused lane + `Primary` Pressed, or extend `ArcadeInput` — do not fork input inside the game.

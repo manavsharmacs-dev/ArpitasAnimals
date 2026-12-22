@@ -1,10 +1,11 @@
 # Game 2 — Banana Drop
 
-**Game id:** `mancade.banana_drop`  
+**Game id:** `banana-drop` (catalog)  
+**Class:** `BananaDropGame : IArcadeGame`  
 **Character:** Olly (orangutan)  
 **Fantasy:** Catch falling bananas; dodge coconuts. Fast lateral movement, clear feedback.
 
-Design resolution: **480 × 320**.
+Logical playfield (Codex): **640 × 400**.
 
 ---
 
@@ -35,28 +36,23 @@ GameOver → Restart/Confirm → Ready.
 
 ## 2. Input actions
 
-| Action | Phase | Effect |
-|--------|-------|--------|
-| `MoveLeft` | Hold | Move Olly left at `MoveSpeed`. |
-| `MoveRight` | Hold | Move Olly right at `MoveSpeed`. |
-| Both held | Hold | Net zero (cancel). |
-| `PrimaryAction` | Press | Ready → start; GameOver → Restart. (No in-run attack.) |
-| `Pause` | Press | Toggle pause. |
-| `Confirm` | Press | Restart from GameOver. |
-| `Back` | Press | Exit to menu (host). |
+| `ArcadeAction` | Phase | Effect |
+|----------------|-------|--------|
+| `Left` | `Held` | Move Olly left at `MoveSpeed`. |
+| `Right` | `Held` | Move Olly right at `MoveSpeed`. |
+| Both held | `Held` | Net zero (cancel). |
+| `Primary` | `Pressed` | Ready → Playing. (No in-run attack.) |
 
-Optional future: `SecondaryAction` unused.
-
-Keyboard: A/D or arrows; Space start/restart.
+Pause / restart-new-instance / Escape: **host**. On lives out → `Finished` + `ArcadeResult("banana-drop", score)`.
 
 ---
 
 ## 3. State model
 
 ```
-enum BdState { Ready, Playing, Paused, GameOver }
+enum BdState { Ready, Playing, Finished }
 
-Fields:
+Fields (logical 640×400):
   double ollyX;              // center feet / body
   double ollyY;              // fixed ground Y
   int score;
@@ -66,8 +62,9 @@ Fields:
   List/Pool<Falling> objects;
   Random rng;
   BdState state;
-  bool leftHeld, rightHeld;
 ```
+
+Movement uses `input.Held` Left/Right each Update (no stored bools required).
 
 `Falling`: `Kind { Banana, Coconut }`, `x`, `y`, `vy`, `radius`/`aabb`, `alive`.
 
@@ -122,8 +119,8 @@ Then apply **fairness filters** (section 6) which may force banana.
 
 | Constant | Default |
 |----------|---------|
-| `MoveSpeed` | 220 px/s |
-| Olly half-width (clamp) | 28 px from edges |
+| `MoveSpeed` | 290 px/s |
+| Olly half-width (clamp) | 36 px from edges |
 
 Olly must cross full width in ≤ ~2.0 s so he can react to telegraphs.
 
@@ -144,10 +141,10 @@ Olly must cross full width in ≤ ~2.0 s so he can react to telegraphs.
 
 Before accepting a spawn at column `x`:
 
-1. **Lane model:** discretize into **5 columns** at x = {80, 160, 240, 320, 400} (± jitter 12 px). Prefer columns for readability; DualSense later can snap.
+1. **Lane model:** discretize into **5 columns** at x = {96, 208, 320, 432, 544} (± jitter 16 px). Prefer columns for readability; DualSense later can snap.
 2. **Coconut telegraph:** never spawn coconut in the same column as another coconut already in the top 40% of the screen if Olly cannot vacate in time.
 3. **Escape rule:** at least **2 of 5** columns must remain “safe” for the next `ReactionWindow` seconds, where safe means no coconut whose ETA to hurt-box Y is < `ReactionWindow`.
-   - `ReactionWindow = (playfieldWidth / MoveSpeed) * 0.45` ≈ **0.9 s** at defaults — time to move ~half width.
+   - `ReactionWindow = (playfieldWidth / MoveSpeed) * 0.45` ≈ **1.0 s** at defaults — time to move ~half width.
 4. **No triple coconut:** never have 3+ live coconuts simultaneously until score ≥ 25; until then max **2**.
 5. **Opening gift:** first **4** spawns are bananas (forced).
 6. **Pity banana:** after 2 consecutive coconut spawns, next must be banana.
@@ -164,9 +161,9 @@ If a rolled coconut fails filters → spawn banana instead (don’t reroll forev
 
 ## 7. Failure and restart
 
-**GameOver:** freeze spawns/motion (or let objects finish falling cosmetically for 0.3 s); show score; await Confirm/PrimaryAction.
+**Finished:** freeze spawns/motion (optional 0.3 s cosmetic settle); set `Result = new ArcadeResult("banana-drop", score)`.
 
-**Restart:** clear pool; score 0; lives = 3; difficultyT = 0; ollyX = center; i-frames 0; Ready.
+**Restart:** host constructs a new `BananaDropGame` via catalog factory.
 
 ---
 
@@ -177,14 +174,14 @@ If a rolled coconut fails filters → spawn banana instead (don’t reroll forev
 | Constant | Default | Notes |
 |----------|---------|-------|
 | `LivesStart` | 3 | |
-| `MoveSpeed` | 220 | px/s |
-| `OllyCatchW/H` | 56 / 28 | |
-| `OllyHurtW/H` | 40 / 48 | |
-| `BananaRadius` | 12 | |
-| `CoconutRadius` | 14 | |
+| `MoveSpeed` | 290 | px/s |
+| `OllyCatchW/H` | 72 / 36 | |
+| `OllyHurtW/H` | 52 / 60 | |
+| `BananaRadius` | 16 | |
+| `CoconutRadius` | 18 | |
 | `SpawnIntervalStart/End` | 1.10 / 0.55 | s |
-| `BananaSpeedStart/End` | 90 / 160 | |
-| `CoconutSpeedStart/End` | 110 / 190 | |
+| `BananaSpeedStart/End` | 120 / 210 | |
+| `CoconutSpeedStart/End` | 145 / 250 | |
 | `CoconutProbStart/End` | 0.18 / 0.38 | |
 | `MaxConcurrentStart/End` | 4 / 7 | |
 | `MaxCoconutsEarly` | 2 | until score 25 |
@@ -204,17 +201,17 @@ If a rolled coconut fails filters → spawn banana instead (don’t reroll forev
 | Id | Scenario | Expect |
 |----|----------|--------|
 | BD-A1 | Start / Restart | Clean state; 3 lives; empty pool |
-| BD-A2 | Hold MoveLeft | ollyX decreases at MoveSpeed * dt; clamps at margin |
-| BD-A3 | Opposite holds | No drift |
+| BD-A2 | Held Left | ollyX decreases at MoveSpeed * dt; clamps at margin |
+| BD-A3 | Left+Right Held | No drift |
 | BD-A4 | Banana overlap catch box | +1; object removed |
 | BD-A5 | Coconut overlap hurt | lives−1; i-frames on |
 | BD-A6 | Coconut during i-frames | No second life loss |
 | BD-A7 | First 4 spawns | All bananas (seeded) |
 | BD-A8 | Fairness escape rule | Generator never leaves <2 safe columns |
 | BD-A9 | Pity banana | After 2 coconuts, next banana |
-| BD-A10 | Pause/resume | Positions & timers frozen/restored |
+| BD-A10 | Host skips Update | Positions & timers unchanged |
 | BD-A11 | dt variability | Same seed + fixed dt steps vs halved steps ≈ equal positions within epsilon |
-| BD-A12 | Lives 0 | GameOver; further hits ignored |
+| BD-A12 | Lives 0 | Finished; Result.Score set; further hits ignored |
 | BD-A13 | Banana ground miss | Despawn; lives unchanged |
 
 ### Manual
@@ -231,11 +228,10 @@ If a rolled coconut fails filters → spawn banana instead (don’t reroll forev
 
 | Dependency | Use |
 |------------|-----|
-| Hold-capable MoveLeft/MoveRight | Continuous strafe |
-| Press/Release phases | Held flags |
-| Score + optional lives HUD binding | Presentation |
-| SFX: `banana_catch`, `coconut_hit`, `miss_thud`, `game_over` | Feedback |
-| Sprites: Olly walk/idle/catch/ouch; banana; coconut | Claude |
-| Game id submit | High scores |
+| `ArcadeInput.Held` Left/Right | Continuous strafe |
+| `ArcadeInput.Pressed` Primary | Start from Ready |
+| `ArcadeResult("banana-drop", score)` | Host high score |
+| Catalog factory registration | Ask Codex |
+| Claude art / optional host mute audio | Presentation |
 
-**Interface request if missing:** held-action state must be edge-stable across focus loss (clear holds on Pause/Back).
+**Confirmed by Codex architecture:** host clears held actions on focus loss.

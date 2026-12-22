@@ -3,7 +3,7 @@
 **Owner:** Senior Gameplay Engineer (Grok)  
 **Platform:** Windows · C# WinForms · .NET Framework 4.8  
 **Branch:** `feature/mancade-gameplay`  
-**Status:** Specs ready. Implementation blocked on Codex publishing the shared game interface contract.
+**Status:** Specs ready against Codex’s published `IArcadeGame` contract (`feature/mancade-foundation` merged). Implementation next.
 
 ## Games (approved)
 
@@ -19,7 +19,8 @@ Future slots (Claude menu only; **do not implement**): Fetch Frenzy, Memory Paws
 
 | File | Contents |
 |------|----------|
-| [00-engine-contract-assumptions.md](00-engine-contract-assumptions.md) | Provisional Codex interface, input actions, timing, scores, ownership boundaries |
+| [architecture.md](architecture.md) | **Codex** published Windows host contract |
+| [00-engine-contract-assumptions.md](00-engine-contract-assumptions.md) | Grok binding notes vs published `IArcadeGame` |
 | [01-flappy-quacky.md](01-flappy-quacky.md) | Full Flappy Quacky design |
 | [02-banana-drop.md](02-banana-drop.md) | Full Banana Drop design |
 | [03-whack-a-papa.md](03-whack-a-papa.md) | Full Whack-a-Papa design |
