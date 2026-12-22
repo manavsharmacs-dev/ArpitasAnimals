@@ -13,7 +13,7 @@
 ## 1. Pixel scaling
 - The host contract (`docs/mancade/architecture.md`) renders games into **640 x 400 logical units**, letterboxed with nearest-neighbour scaling. The bottom **40 logical units are reserved for host controls**.
 - Arcade art is authored on a **320 x 200 art-pixel canvas drawn at exactly 2x**. Usable play area: 320 x 180 art px; the bottom 20 art px belong to the host. Never draw at a fractional scale.
-- Exception, matching the gameplay specs: Quacky (16 x 16) is drawn at **3x** (48 x 48 logical; the Flappy spec assumes ~48 x 40). Characters only, never background tiles.
+- Exception, matching the gameplay specs: Quacky (16 x 16) is drawn at **3x** (48 x 48 logical; the Floppy Cow spec assumes ~48 x 40). Characters only, never background tiles.
 - Cottage-room art (the cabinet) is drawn at 4x by `CottageUi` into its 960 x 600 view.
 - Safe margin 8 art px on all sides.
 
@@ -25,9 +25,9 @@ New arcade-only (all warm, no pure black/white):
 | ScreenNight | #2A1830 | cabinet screen / menu bg |
 | ScreenMid | #4A2850 | menu panels |
 | Glow | #FF9EC0 | cabinet glow, selection ring |
-| ReedGreen | #5E9E5A | Flappy reeds (mid) |
+| ReedGreen | #5E9E5A | Floppy Cow reeds (mid) |
 | ReedDark | #3C6E44 | reed shade |
-| WaterBlue | #8CC8E0 | Flappy bg, hole highlights |
+| WaterBlue | #8CC8E0 | Floppy Cow bg, hole highlights |
 | Coconut | #7A4A2E | coconut base |
 Max 16 colors per sprite, 1px #3a2630 (the cottage outline colour, NOT Theme.Ink) outline on characters only; props get a darker-shade outline.
 
@@ -80,7 +80,9 @@ No flashing >2 Hz anywhere, no full-screen white flashes. Focus must be visible 
 ## 6. Sprites and animations — first three games
 Standard: one strip PNG per clip + the shared `sprite-manifest.json`. Reused existing art is marked REUSE; NEW means to draw.
 
-### Floppy Cow (formerly Floppy Cow; play area 320 x 180, scrolls left)
+### Floppy Cow (formerly Flappy Quacky; play area 320 x 180, scrolls left)
+The hero is now **Arpa the cow** (`arpa`, `arpa-down`, `arpa-hit`, 24 x 20 art px, see `sprite-manifest.json`). The Quacky rows below are the superseded first design; the reed, background and score-feedback rows still apply.
+
 | asset | size | frames | notes |
 |---|---|---|---|
 | quacky fly | 16x16 | 4 @0.09s | REUSE `quacky/fly.png`, drawn 3x |
@@ -148,7 +150,7 @@ P0, still to draw (unblocks the games):
 3. Olly catch (3), hurt (3), coconut (2), hole back/front (2), mallet (4)
 4. Papa and Mama busts, 10 cells each, new art (the existing sheets are 120 x 112, `fine:2`, too big)
 
-P1: backgrounds (3 Flappy layers, 1 Banana, 1 Whack), golden banana, hit star, score FX.
+P1: backgrounds (3 Floppy Cow layers, 1 Banana, 1 Whack), golden banana, hit star, score FX.
 P2: menu thumbnails (6, one in-game frame each), cottage ambient behaviours, banana spin.
 
 Roughly 70 new frames plus 6 backgrounds; everything else is reused.
