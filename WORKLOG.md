@@ -320,3 +320,35 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Fixed: Inky's cave was never drawn in the Windows app and sat behind the club; fireflies and ink showed up underwater; Inky sank while hiding; a Windows trim was refused while Arpita was busy cuddling; hats went on Boop's back and Teddy's antlers (a picture can now say where its hat goes: "crowns" in its json).
 - Added for the three: homes, favourite treats, chat, a trick each, morning and snow lines, four conversations.
 - Checks: 121 tests, the real exe under Wine (ride, trim, regrowth, ink, cave, latch, hiding, looks, Christmas hats, picker); Mac `--selftest` and `--worldtest`. Not tried on a real Windows PC.
+
+## 2026-12-21 (Grok, Mancade game modules)
+- Merged latest `feature/mancade-foundation` (host window, scores, input hardening).
+- Implemented pure sims in `src/Core/Mancade/Games/` (FlappyQuacky, BananaDrop, WhackAPapa) + App `IArcadeGame` wrappers in `src/App/Mancade/Games/` with placeholder GDI art (Claude assets optional via ArcadeAssets).
+- Wired `ArcadeCatalog` Create factories for all three catalog ids.
+- Added gameplay tests under `tests/Mancade/`.
+- Playfield uses 640×360 (host reserves bottom 40). No Codex interface changes beyond catalog factory registration.
+
+## Mancade Windows integration (Codex)
+
+- Based feature/mancade-integration on 2c2d1fe and cherry-picked Grok's b80f369.
+- Kept the three registered factories. Clipped rendering to 640 × 360 and routed lane clicks through the existing Whack-a-Papa scoring path.
+- Integrated Claude's nine generated interface assets and tested their embedded names. Final game art remains pending.
+- Expanded Windows smoke coverage for cabinet entry and exit, real catalog rounds, focus loss, restart, pointer mapping and score timing.
+
+## Mancade art and presentation integration
+
+- Integrated Claude’s original PNGs and generators through 08acfdb. The Windows build and all 15 embedded asset loads passed on 1ed66e2.
+- Added timed cabinet activation and return, the marquee, reduced motion, keyboard and pointer card navigation, and locked slots.
+- Applied the shared pause, help and results layout and recorded decisions for Claude in docs/mancade/architecture.md.
+
+## 2026-12-21 (Grok, Floppy Cow presentation)
+- Branched `feature/mancade-floppy-cow` from Claude `feature/mancade-art-final` @ 8ad2e0e. Did not edit Claude PNGs or sim hitboxes.
+- Renamed Flappy Quacky modules/docs/tests to Floppy Cow / Arpa. Catalog title is Floppy Cow; game id remains `flappy-quacky` pending Codex score migration.
+- Renderers load arpa/arpa-down/arpa-hit, reeds/caps, Olly catch/hurt, papa/mama bonked frames, hole-back/front. Fallbacks remain if Load returns null.
+- Banana Drop ground band raised in the renderer to OllyY+8. Whack busts use bodyY = 250 - rise*105 and clip at y=245.
+
+Codex integrated f2bf94f into the six-slot Windows host, retained the original score key, switched the menu thumbnail to Arpa and restored the two input regressions from 4474def.
+
+## Mancade Windows release checks
+
+Added a repeated cabinet visit test for modal focus, return focus, window bounds and GUI resources. Added entrance timing checks and captures of the live WinForms renderer at five client sizes. The release handoff covers the remaining physical desktop playthrough and rollback.

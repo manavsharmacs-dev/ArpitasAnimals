@@ -153,7 +153,7 @@ namespace ArpitaApp
         {
             if (engine.Underwater) engine.ToggleUnderwater();
             treats.Hide(); panelWin.Hide();
-            if (cottage == null) cottage = new CottageWindow(art, icon, () => engine.MoonUp, () => engine.World.Look);
+            if (cottage == null) cottage = new CottageWindow(art, icon, () => engine.MoonUp, () => engine.World.Look, new Mancade.ArcadePreferences(state.SettingsFor("arcade"), SaveSoon));
             cottage.Open();
         }
 
@@ -355,6 +355,7 @@ namespace ArpitaApp
             dock.Dispose();
             mainWin.Dispose();
             panelWin.Dispose();
+            cottage?.Dispose();
             art.Dispose();
             Log.Write("Quit");
             ExitThread();
