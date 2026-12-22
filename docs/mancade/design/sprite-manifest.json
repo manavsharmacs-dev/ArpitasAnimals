@@ -492,6 +492,114 @@
    },
    "use": "Collision / GameOver, held",
    "anchor": "top-left of the 48x40 rect; body centre = hitbox centre (36x28)"
+  },
+  "floppy-bg": {
+   "loadName": "floppy-bg",
+   "file": "src/App/Art/mancade/floppy-bg.png",
+   "cell": [
+    320,
+    180
+   ],
+   "frames": 1,
+   "timing": "static",
+   "drawnAtLogical": {
+    "size": [
+     640,
+     360
+    ],
+    "topLeft": "(0, 0)"
+   },
+   "use": "Floppy Cow backdrop: pond sky, clouds, hills, far reeds, water band from y=324"
+  },
+  "banana-bg": {
+   "loadName": "banana-bg",
+   "file": "src/App/Art/mancade/banana-bg.png",
+   "cell": [
+    320,
+    180
+   ],
+   "frames": 1,
+   "timing": "static",
+   "drawnAtLogical": {
+    "size": [
+     640,
+     360
+    ],
+    "topLeft": "(0, 0)"
+   },
+   "use": "Banana Drop jungle backdrop; ground starts at y=318 to meet Olly (OllyY+8)"
+  },
+  "whack-bg": {
+   "loadName": "whack-bg",
+   "file": "src/App/Art/mancade/whack-bg.png",
+   "cell": [
+    320,
+    180
+   ],
+   "frames": 1,
+   "timing": "static",
+   "drawnAtLogical": {
+    "size": [
+     640,
+     360
+    ],
+    "topLeft": "(0, 0)"
+   },
+   "use": "Whack-a-Papa garden: fence, hedge, mown lawn"
+  },
+  "thumb-floppy-cow": {
+   "loadName": "thumb-floppy-cow",
+   "file": "src/App/Art/mancade/thumb-floppy-cow.png",
+   "cell": [
+    80,
+    30
+   ],
+   "frames": 1,
+   "timing": "static",
+   "drawnAtLogical": {
+    "size": [
+     160,
+     60
+    ],
+    "topLeft": "(card.X+8, card.Y+4)"
+   },
+   "use": "Menu card art for Floppy Cow (entry id flappy-quacky keeps its old id for saved scores)"
+  },
+  "thumb-banana-drop": {
+   "loadName": "thumb-banana-drop",
+   "file": "src/App/Art/mancade/thumb-banana-drop.png",
+   "cell": [
+    80,
+    30
+   ],
+   "frames": 1,
+   "timing": "static",
+   "drawnAtLogical": {
+    "size": [
+     160,
+     60
+    ],
+    "topLeft": "(card.X+8, card.Y+4)"
+   },
+   "use": "Menu card art for Banana Drop"
+  },
+  "thumb-whack-a-papa": {
+   "loadName": "thumb-whack-a-papa",
+   "file": "src/App/Art/mancade/thumb-whack-a-papa.png",
+   "cell": [
+    80,
+    30
+   ],
+   "frames": 1,
+   "timing": "static",
+   "drawnAtLogical": {
+    "size": [
+     160,
+     60
+    ],
+    "topLeft": "(card.X+8, card.Y+4)"
+   },
+   "use": "Menu card art for Whack-a-Papa"
   }
  },
  "layers": {
@@ -586,7 +694,9 @@
   },
   "flappy": "Floppy Cow: sprite = Vy < 0 ? arpa : arpa-down; on collision / GameOver use arpa-hit; draw reed-body tiles then reed-cap-*. quacky* are deprecated.",
   "bananaDrop": "olly normally; olly-catch for 0.25 s after a catch; olly-hurt while invulnerable",
-  "fallback": "Load() may return null; keep the placeholder drawing as the fallback"
+  "fallback": "Load() may return null; keep the placeholder drawing as the fallback",
+  "backgrounds": "All three renderers draw floppy-bg / banana-bg / whack-bg first and fall back to the flat fills when Load() returns null.",
+  "menuThumbs": "ArcadeMenu draws thumb-* for unlocked cards (160x60 at card.X+8, card.Y+4) and falls back to the character sprite; locked cards keep the padlock."
  },
  "likeness": {
   "rule": "Every game sprite follows the existing character art (palette sampled from it, same hair, glasses, clothing and markings). The only deliberate departures are game poses: Olly with arms raised, Arpa with tiny wings, Mama holding her velna.",
