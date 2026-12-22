@@ -23,11 +23,11 @@ def line(im, pts, c):
 # ---- palette: sampled from the existing Quacky / Olly / Mama / Papa / banana art ----
 GRN=C('#1f8a50'); GRNL=C('#46b878'); WHT=C('#f4f2ea'); GRY=C('#b8b8b0'); GRYD=C('#8c8c86'); CHEST=C('#8a4a2a'); TAILD=C('#4a3a38')
 BILL=C('#f0b820'); BILLD=C('#c98a10'); BLK=C('#2a1a1e')
-ORG=C('#c8601c'); ORGD=C('#a04a14'); ORGH=C('#e07a30'); TAN=C('#e8b27c'); FOOT=C('#6a3a1c')
+ORG=C('#b04c1a'); ORGD=C('#803010'); ORGH=C('#d66c2c'); TAN=C('#f0be8a'); TANS=C('#e2a670'); FOOT=C('#60341e'); OLLYL=C('#3b1a0a')
 BAN=C('#f6d24a'); BANL=C('#fff0a0'); BAND=C('#d8a820'); BANT=C('#6a4a20')
 COC=C('#7a4a2e'); COCL=C('#a06a44'); COCD=C('#4e2e1c')
-SKIN=C('#d9a070'); SKIND=C('#b8805a'); HAIRP=C('#2a2024'); SHIRT=C('#b8935a'); SHIRTD=C('#8f6f3c'); SHIRTL=C('#d2b078')
-HAIRM=C('#6a3c26'); HAIRML=C('#8e5a3a'); PINK=C('#d8708a'); PINKD=C('#b04a6a'); PINKL=C('#f0a0b4'); PINKT=C('#e87a8a'); GOLD=C('#e0a93c'); RED=C('#d8384c')
+SKIN=C('#d9955a'); SKIND=C('#b5743e'); HAIRP=C('#201615'); SHIRT=C('#c9a064'); SHIRTD=C('#9c7a46'); SHIRTL=C('#e0c088'); TEE=C('#302b31'); AMBER=C('#f0c878'); AMBF=C('#6a4020'); PL=C('#201615'); BEARD=C('#251a18')
+HAIRM=C('#3a2018'); HAIRML=C('#8a5030'); HAIRMH=C('#a8683c'); PINK=C('#ad535c'); PINKD=C('#8a3c48'); PINKL=C('#e28288'); PINKM=C('#ca6b72'); LIP=C('#b8404a'); PINKT=C('#e87a8a'); GOLD=C('#e0a93c'); RED=C('#d8384c')
 WOODP=C('#d9b878'); WOODD=C('#a07a40'); FRAME=C('#3a2a30')
 
 def quacky(v='up'):  # 24x20, faces right. v: up (wing raised), down (wing lowered), hit (stunned)
@@ -52,31 +52,31 @@ def quacky(v='up'):  # 24x20, faces right. v: up (wing raised), down (wing lower
         im.px(19, 5, BLK); im.px(18, 4, WHT)
     outline(im); return im
 
-def olly(v='idle'):  # 28x32, arms up to catch. v: idle, catch (happy), hurt (bonked)
+def olly(v='idle'):  # 28x32, arms up to catch. v: idle, catch (happy), hurt (bonked). Shaggy red-brown fur like the original.
     im = Img(28, 32)
     ell(im, 4.5, 10, 3, 8, ORG); ell(im, 23.5, 10, 3, 8, ORG)                           # raised arms
-    for x, y in [(3,3),(4,3),(23,3),(24,3)]: im.px(x, y, TAN)                          # hands
-    ell(im, 14, 22, 10.5, 9, ORG); ell(im, 14, 24, 6.5, 6, TAN)                         # body, belly
+    for x, y in [(3,3),(4,3),(23,3),(24,3)]: im.px(x, y, TANS)                          # hands
+    ell(im, 14, 22, 10.5, 9, ORG); ell(im, 14, 24, 6.5, 6, TANS)                         # body, belly
+    for x, y in [(7,18),(8,22),(6,25),(20,19),(21,23),(19,27),(10,29),(17,29),(3,8),(24,12)]: im.px(x, y, ORGD)   # fur shading
     ell(im, 8, 30, 4, 2, FOOT); ell(im, 20, 30, 4, 2, FOOT)                             # feet
     ell(im, 14, 11, 8, 7.5, ORG)                                                        # head
-    for x in range(8, 21, 3): im.px(x, 3, ORGD); im.px(x, 2, ORGH)                      # hair tufts
-    ell(im, 14, 13, 5.8, 4.8, TAN)                                                      # face
-    for ex in (11, 17): im.px(ex, 11, BLK); im.px(ex, 12, BLK); im.px(ex+1 if ex==11 else ex-1, 11, WHT) if False else None
-    im.px(11, 11, BLK); im.px(17, 11, BLK); im.px(11, 12, BLK); im.px(17, 12, BLK)
-    line(im, [(12,15),(13,16),(14,16),(15,16),(16,15)], ORGD)                          # smile
-    line(im, [(13,13),(15,13)], ORGD)
-    for y in range(4, 16): im.px(7, y, ORGH) if y % 3 == 0 else None
+    for x in range(7, 22, 2): im.px(x, 3, ORGH); im.px(x, 2, ORGD) if x % 4 == 1 else None   # shaggy crown
+    for x, y in [(6,6),(7,5),(21,5),(22,6),(5,11),(23,11)]: im.px(x, y, ORGH)           # fur tufts at the sides
+    ell(im, 14, 13, 5.8, 4.8, TAN)                                                      # face disc
+    for x, y in [(9,10),(10,9),(11,9),(17,9),(18,9),(19,10)]: im.px(x, y, ORGD)         # brow ridge
+    for ex in (11, 17): im.px(ex, 11, BLK); im.px(ex, 12, BLK); im.px(ex+1, 11, WHT) if ex == 17 else im.px(ex-1, 11, WHT)
+    line(im, [(12,15),(13,16),(14,16),(15,16),(16,15)], ORGD); line(im, [(13,13),(15,13)], ORGD)
     if v == 'catch':
-        for x, y in [(10,10),(11,11),(12,10),(16,10),(17,11),(18,10)]: im.px(x, y, BLK)  # happy closed eyes
+        for x, y in [(10,10),(11,11),(12,10),(16,10),(17,11),(18,10)]: im.px(x, y, BLK)
         for x in range(12, 17): im.px(x, 15, TAN)
-        ell(im, 14, 16, 2.6, 1.8, ORGD); im.px(14, 17, PINKT)                           # big open grin
-        for x, y in [(2,1),(25,1),(1,4),(26,4)]: im.px(x, y, BAN)                       # sparkle
+        ell(im, 14, 16, 2.6, 1.8, ORGD); im.px(14, 17, PINKT)
+        for x, y in [(2,1),(25,1),(1,4),(26,4)]: im.px(x, y, BAN)
     elif v == 'hurt':
-        for x, y in [(10,10),(12,10),(11,11),(10,12),(12,12),(16,10),(18,10),(17,11),(16,12),(18,12)]: im.px(x, y, BLK)  # X eyes
+        for x, y in [(10,10),(12,10),(11,11),(10,12),(12,12),(16,10),(18,10),(17,11),(16,12),(18,12)]: im.px(x, y, BLK)
         for x in range(12, 17): im.px(x, 16, TAN)
-        line(im, [(12,16),(13,15),(14,16),(15,15),(16,16)], ORGD)                      # wobbly mouth
-        for x, y in [(6,0),(14,0),(21,0),(10,1),(18,1)]: im.px(x, y, BAN)               # stars
-    outline(im); return im
+        line(im, [(12,16),(13,15),(14,16),(15,15),(16,16)], ORGD)
+        for x, y in [(6,0),(14,0),(21,0),(10,1),(18,1)]: im.px(x, y, BAN)
+    outline(im, OLLYL); return im
 
 def banana():  # 16x16: fat crescent, stem top-right; bright yellow so it never reads as a coconut
     im = Img(16, 16)
@@ -108,66 +108,92 @@ def glasses(im, y, x0=11, x1=23):
         im.px(x+2, y+2, BLK) if False else im.px(x+1, y+2, BLK) if False else None
     for x in range(x0+4, x1): im.px(x, y+1, FRAME)
 
-def papa(v='idle'):  # v: idle, bonked  # 40x50 bust: short dark hair, full beard, glasses, tan shirt, cheeky lopsided grin
+def papa(v='idle'):  # 40x50 bust: styled short hair, trimmed beard, amber glasses, tan jacket over a dark tee, cheeky smirk
     im = Img(40, 50)
-    ell(im, 20, 44, 17, 10, SHIRT); im.rect(3, 44, 34, 6, SHIRT)                          # shoulders
-    im.rect(17, 31, 7, 6, SKIN)                                                           # neck
-    for x in range(15, 26): im.px(x, 35, SHIRTL)                                          # collar
-    im.rect(17, 36, 1, 6, SHIRTD); im.rect(22, 36, 1, 6, SHIRTD)
-    for x, y in [(8,44),(9,44),(30,44),(31,44)]: im.px(x, y, SHIRTD)
-    ell(im, 20, 17, 9.5, 11, SKIN); ell(im, 10, 18, 1.8, 2.6, SKIN); ell(im, 30, 18, 1.8, 2.6, SKIN)   # head, ears
-    ell(im, 20, 8, 10, 5.5, HAIRP); im.rect(10, 8, 2, 7, HAIRP); im.rect(28, 8, 2, 7, HAIRP)           # hair
-    ell(im, 20, 26, 9.5, 6, HAIRP)                                                                      # beard
-    for x in range(11, 29): im.px(x, 21, HAIRP) if x < 13 or x > 26 else None                         # sideburns
-    glasses(im, 13, 11, 22)
-    im.px(13, 15, BLK); im.px(14, 15, BLK); im.px(24, 15, BLK); im.px(25, 15, BLK)                     # eyes
-    line(im, [(12,11),(13,11),(14,11)], HAIRP); line(im, [(23,10),(24,10),(25,10),(26,9)], HAIRP)    # one brow raised
-    for x in range(16, 25): im.px(x, 25, WHT)                                                           # big grin
-    for x in range(15, 26): im.px(x, 24, BLK)
-    for x in range(16, 25): im.px(x, 26, BLK)
-    im.px(26, 23, BLK); im.px(27, 22, BLK)                                                              # smirk lifts on one side
-    im.px(20, 19, SKIND); im.px(21, 19, SKIND); im.px(20, 20, SKIND)                                    # nose
+    ell(im, 20, 44, 17, 10, SHIRT); im.rect(3, 44, 34, 6, SHIRT)                          # jacket shoulders
+    im.rect(15, 33, 10, 17, TEE)                                                           # dark tee under the open jacket
+    for y in range(33, 50):                                                                # jacket fronts open in a V
+        o = max(0, (y - 33) // 5)
+        im.rect(12 + 0, y, 3 - 0, 1, SHIRT); im.rect(25, y, 3, 1, SHIRT)
+    for x, y in [(13,34),(14,35),(15,36),(25,34),(26,35),(24,36)]: im.px(x, y, SHIRTL)    # collar flaps
+    for x in range(9, 15): im.px(x, 43, SHIRTD)                                            # pocket flaps
+    for x in range(26, 32): im.px(x, 43, SHIRTD)
+    im.rect(17, 30, 6, 4, SKIN)                                                            # neck
+    ell(im, 20, 17, 8.8, 10.2, SKIN); ell(im, 10.5, 18, 1.6, 2.4, SKIN); ell(im, 29.5, 18, 1.6, 2.4, SKIN)  # head, ears
+    for y in range(20, 30):                                                                # trimmed beard hugging the jaw
+        for x in range(10, 31):
+            inner = ((x + .5 - 20) / 6.4) ** 2 + ((y + .5 - 19) / 8.2) ** 2 <= 1
+            outer = ((x + .5 - 20) / 9.4) ** 2 + ((y + .5 - 19) / 11) ** 2 <= 1
+            if outer and not inner: im.px(x, y, BEARD)
+    for x in range(15, 26): im.px(x, 22, BEARD)                                            # moustache
+    ell(im, 20, 8, 9.2, 4.6, HAIRP); im.rect(11, 8, 2, 4, HAIRP); im.rect(27, 8, 2, 4, HAIRP)   # short sides
+    for x, y in [(19,3),(20,3),(21,3),(22,3),(23,4),(18,4)]: im.px(x, y, HAIRP)           # quiff
+    for fx in (12, 23):                                                                    # amber round glasses
+        for dx in range(5): im.px(fx+dx, 12, AMBF); im.px(fx+dx, 16, AMBF)
+        for dy in range(5): im.px(fx, 12+dy, AMBF); im.px(fx+4, 12+dy, AMBF)
+        for dx in range(1, 4):
+            for dy in range(1, 4): im.px(fx+dx, 12+dy, AMBER)
+        im.px(fx+1, 13, WHT)
+    for x in range(17, 23): im.px(x, 13, AMBF)
+    im.px(14, 14, BLK); im.px(14, 15, BLK); im.px(25, 14, BLK); im.px(25, 15, BLK)          # eyes behind the lenses
+    line(im, [(12,10),(13,10),(14,10)], HAIRP); line(im, [(24,9),(25,9),(26,9),(27,8)], HAIRP)   # one brow raised
+    for x in range(16, 25): im.px(x, 24, WHT)                                              # grin
+    for x in range(15, 26): im.px(x, 23, BLK) if x in (15, 25) else None
+    for x in range(16, 25): im.px(x, 25, SKIND)
+    im.px(26, 23, BLK); im.px(27, 22, BLK)                                                 # smirk lifts on one side
+    im.px(20, 19, SKIND); im.px(21, 19, SKIND); im.px(20, 20, SKIND)                       # nose
     if v == 'bonked':
-        for ex in (13, 24):                                                                # spiral eyes
+        for ex in (13, 24):
             for x, y in [(ex,14),(ex+1,14),(ex+2,15),(ex+1,16),(ex,16),(ex,15)]: im.px(x, y, BLK)
-        for x in range(15, 26): im.px(x, 24, BLK); im.px(x, 25, C('#b83a4a')) if 17 <= x <= 23 else None   # wobbly open mouth
-        for x, y in [(8,2),(20,0),(32,2),(14,1),(26,1)]: im.px(x, y, BAN); im.px(x, y+1, BAN)             # stars
-    outline(im); return im
+        for x in range(16, 25): im.px(x, 24, BLK); im.px(x, 25, C('#b83a4a')) if 17 <= x <= 23 else None
+        for x, y in [(8,2),(20,0),(32,2),(14,1),(26,1)]: im.px(x, y, BAN); im.px(x, y+1, BAN)
+    outline(im, PL); return im
 
-def mama(v='idle'):  # v: idle, bonked (cross: Mama is NOT a target)  # 40x50 bust: long wavy hair, pink kurta, jhumka, bindi, heart badge, velna (rolling pin)
+def mama(v='idle'):  # 40x50 bust: long wavy hair with highlights, side part, big jhumkas, red lips, rose kurta with gold embroidery, velna
+    import math
     im = Img(40, 50)
-    ell(im, 19, 14, 17, 13, HAIRM); im.rect(2, 14, 7, 36, HAIRM); im.rect(30, 14, 7, 36, HAIRM)    # long hair frame
-    for y in range(20, 50, 4): im.px(3, y, HAIRML); im.px(4, y+1, HAIRML); im.px(34, y, HAIRML); im.px(35, y+1, HAIRML)
-    ell(im, 20, 46, 14, 9, PINK); im.rect(7, 46, 26, 4, PINK)                                        # kurta
-    for x in range(14, 27): im.px(x, 38, GOLD)                                                       # gold neckline trim
-    for y in range(38, 46): im.px(20, y, GOLD)
-    for x, y in [(11,44),(30,44),(14,48),(26,48)]: im.px(x, y, PINKD)
-    ell(im, 20, 22, 8.5, 10, SKIN)                                                                   # face
-    ell(im, 20, 9, 10.5, 4.5, HAIRM); im.rect(9, 9, 3, 15, HAIRM); im.rect(28, 9, 3, 15, HAIRM)          # fringe and sides
-    for x in range(13, 24): im.px(x, 12, HAIRML) if x % 3 == 0 else None
-    glasses(im, 16, 12, 23)
+    ell(im, 20, 46, 14, 9, PINK); im.rect(7, 46, 26, 4, PINK)                                         # kurta
+    for x in range(13, 28): im.px(x, 38, GOLD)
+    for y in range(38, 47): im.px(20, y, GOLD)
+    for x, y in [(10,44),(12,47),(28,44),(30,47),(15,42),(25,42),(17,45),(23,45),(14,48),(26,48)]: im.px(x, y, GOLD)   # embroidery dots
+    for x, y in [(9,42),(31,42),(13,45),(27,45)]: im.px(x, y, PINKL)                              # kurta highlights
+    for y in range(8, 50):                                                                         # long wavy hair: wide on the left, over the shoulder on the right
+        wl = 2 + int(round(1.6 * math.sin(y / 2.6)))
+        wr = 36 - int(round(1.6 * math.sin(y / 2.6 + 1)))
+        t = max(0.0, min(1.0, (y - 14) / 34.0))                                                 # dark roots fading to caramel ends, smooth
+        col = tuple(int(HAIRM[k] + (HAIRMH[k] - HAIRM[k]) * t * 0.85) for k in range(3)) + (255,)
+        for x in range(wl, 13): im.px(x, y, col)
+        for x in range(27, min(wr, 33) + 1): im.px(x, y, col) if y < 30 else None
+    ell(im, 20, 10, 10.5, 7, HAIRM)
+    for y in range(12, 50, 3):                                                                     # wave highlights
+        wl = 2 + int(round(1.6 * math.sin(y / 2.6)))
+        im.px(wl + 2, y, HAIRMH); im.px(wl + 3, y + 1, HAIRMH); im.px(wl + 1, y + 1, HAIRMH); im.px(wl + 4, y + 2, HAIRML)
+    for y in range(12, 30, 3): im.px(31, y, HAIRMH); im.px(32, y + 1, HAIRML)
+    ell(im, 20, 22, 8.2, 9.6, SKIN)                                                                # face
+    ell(im, 17, 8, 7, 4.5, HAIRM); ell(im, 25, 9.5, 7, 5, HAIRM)                                    # side-parted fringe sweeping right
+    for x in range(14, 27): im.px(x, 6, HAIRML) if x % 3 == 0 else None
+    for fx in (12, 22):                                                                            # gold-brown glasses
+        for dx in range(6): im.px(fx+dx, 16, AMBF); im.px(fx+dx, 20, AMBF)
+        for dy in range(5): im.px(fx, 16+dy, AMBF); im.px(fx+5, 16+dy, AMBF)
+        for dx in range(1, 5):
+            for dy in range(1, 4): im.px(fx+dx, 16+dy, C('#f4dcc0'))
+    for x in range(18, 22): im.px(x, 17, AMBF)
     im.px(14, 18, BLK); im.px(15, 18, BLK); im.px(25, 18, BLK); im.px(26, 18, BLK)
-    im.px(20, 13, RED)                                                                               # bindi
-    for x in (13, 14, 26, 27): im.px(x, 23, PINKL)                                                   # blush
-    line(im, [(17,26),(18,27),(19,27),(20,27),(21,27),(22,27),(23,26)], PINKD)                      # warm smile
-    for y in (26, 27, 28): im.px(8, y, GOLD); im.px(32, y, GOLD)                                     # jhumka earrings
-    im.px(8, 29, GOLD); im.px(32, 29, GOLD)
-    for dy in range(18):                                                                             # velna (rolling pin), held upright
-        im.px(34, 28 + dy, WOODP); im.px(35, 28 + dy, WOODD)
-    im.rect(33, 26, 4, 2, WOODD); im.rect(33, 46, 4, 2, WOODD)
+    im.px(20, 13, RED)                                                                             # bindi
+    for x in (13, 14, 26, 27): im.px(x, 23, PINKL)                                                 # blush
+    line(im, [(17,26),(18,27),(19,27),(20,27),(21,27),(22,27),(23,26)], LIP)                       # warm smile, red lips
+    for x in range(18, 23): im.px(x, 28, LIP) if x in (19, 20, 21) else None
+    for ex in (10, 30):                                                                            # large gold jhumkas
+        im.px(ex, 24, GOLD); im.rect(ex - 1, 25, 3, 2, GOLD); im.rect(ex - 1, 27, 3, 2, GOLD); im.px(ex, 29, GOLD)
+        im.px(ex, 26, C('#f4d070'))
     if v == 'bonked':
-        for x, y in [(14,18),(15,18),(13,17),(14,17)]: im.px(x, y, BLK)
-        for x, y in [(25,18),(26,18),(27,17),(26,17)]: im.px(x, y, BLK)
-        for x, y in [(12,15),(13,14),(14,14),(15,13),(24,13),(25,14),(26,14),(27,15)]: im.px(x, y, BLK)  # angry brows
-        line(im, [(17,27),(18,26),(19,26),(20,26),(21,26),(22,26),(23,27)], PINKD)                       # frown
+        for x, y in [(14,18),(15,18),(13,17),(14,17),(25,18),(26,18),(27,17),(26,17)]: im.px(x, y, BLK)
+        for x, y in [(12,15),(13,14),(14,14),(15,13),(24,13),(25,14),(26,14),(27,15)]: im.px(x, y, BLK)   # angry brows
+        line(im, [(17,28),(18,27),(19,27),(20,27),(21,27),(22,27),(23,28)], LIP)                        # frown
         for x in (13, 14, 26, 27): im.px(x, 23, RED)
-    outline(im)
-    # pink heart clip in her hair: visible from the first pixel of the rise
-    for x, y in [(24,1),(25,0),(26,1),(27,0),(28,1),(25,2),(26,2),(27,2),(26,3)]: im.px(x, y, PINKL if (x, y) in [(25,0),(24,1)] else RED)
-    # floating heart badge so Mama is identifiable even in silhouette-blind situations; drawn after outline, sits above the hair
-    for dx, dy in [(0,1),(1,0),(2,0),(3,1),(4,0),(5,0),(6,1),(0,2),(1,2),(2,2),(3,2),(4,2),(5,2),(6,2),(1,3),(2,3),(3,3),(4,3),(5,3),(2,4),(3,4),(4,4),(3,5)]:
-        pass
-    return im
+    for dy in range(18): im.px(34, 28 + dy, WOODP); im.px(35, 28 + dy, WOODD)                      # velna, held upright (game prop)
+    im.rect(33, 26, 4, 2, WOODD); im.rect(33, 46, 4, 2, WOODD)
+    outline(im, PL); return im
 
 REEDD=C('#1f5a35'); REED=C('#2f7a45'); REEDL=C('#5ab06a'); REEDLIP=C('#3a9a52')
 def reed_body():  # 30x8, tiles vertically (period 8): three stalks with a leaf node
@@ -202,30 +228,31 @@ def hole_front():  # 60x18 front lip, drawn after the sprite to hide the cut edg
     return im
 
 COW=C('#e6e1d9'); COWD=C('#c9c3bb'); COWB=C('#2a2224'); COWP=C('#ecaab2'); COWPL=C('#f6c4ca'); HORN=C('#d8c090'); WING=C('#fcfbf7')
-def arpa(v='up'):  # 24x20, faces right: Arpa the cow with little wings and a floppy ear. v: up, down, hit
-    im = Img(24, 20)
-    ell(im, 10.5, 10.5, 8, 4.8, COW)                                              # body
-    ell(im, 8, 8.5, 2.6, 2, COWB); ell(im, 13, 12, 2.2, 1.6, COWB); ell(im, 5, 12, 1.5, 1.4, COWB)   # patches
-    for x, y in [(6,14),(8,15),(13,15),(15,14)]: im.rect(x, y, 2, 3, COW); im.rect(x, y + 3, 2, 1, COWB)  # tucked legs, dark hooves
-    line(im, [(2,7),(2,8),(2,9),(3,10),(3,11)], COWD); line(im, [(2,12),(3,12),(2,13)], COWB)   # tail with a black tuft
-    ell(im, 18.5, 8, 4, 3.6, COW); ell(im, 17.5, 6.2, 2, 1.6, COWB)                # head, eye patch
-    ell(im, 21.4, 10, 2.6, 2.1, COWP); im.px(22, 9, COWB); im.px(22, 10, COWPL)     # pink muzzle and nostril
-    line(im, [(17,3),(17,2),(18,2)], HORN); line(im, [(20,3),(21,2)], HORN)          # horns
-    ell(im, 15.2, 8.2, 1.6, 1.1, COWP); im.px(14, 9, COWP)                           # floppy ear, drooping
+def arpa(v='up'):  # 24x20, faces right: Arpa the cow, long low Holstein body, slim legs, floppy ear, little wings. v: up, down, hit
+    im = Img(24, 20); OL = C('#1c1a1c')
+    ell(im, 11.5, 10, 9.5, 4, COW)
+    for x in range(5, 19): im.px(x, 13, COWD)                                        # long body, thin shade along the belly
+    ell(im, 8, 8, 3, 2.2, COWB); ell(im, 14, 11, 2.8, 1.8, COWB); ell(im, 4.5, 11, 1.6, 1.5, COWB); ell(im, 12, 7.5, 2, 1.2, COWB)   # big patches
+    for x, y in [(5,13),(8,14),(14,14),(17,13)]: im.rect(x, y, 1, 4, COWD); im.px(x, y + 4, COWB); im.px(x + 1, y + 4, COWB)       # slim legs, dark hooves
+    line(im, [(2,8),(1,9),(1,10),(2,11),(2,12)], COWD); line(im, [(2,13),(1,13),(2,14),(1,14)], COWB)       # tail with black tuft
+    ell(im, 19.5, 8, 3.6, 3.2, COW); ell(im, 18.5, 6.6, 1.8, 1.4, COWB)             # head with an eye patch
+    ell(im, 22, 9.8, 2.2, 1.8, COWP); im.px(22, 9, COWB); im.px(22, 10, COWPL)       # pink muzzle, nostril
+    line(im, [(18,4),(18,3)], HORN); line(im, [(21,4),(21,3)], HORN)                  # horns
+    ell(im, 16.4, 7.8, 1.5, 1.0, COWP); im.px(15, 8, COWP); im.px(15, 9, COWPL)       # floppy ear
     if v == 'hit':
-        for x, y in [(18,5),(20,5),(19,6),(18,7),(20,7)]: im.px(x, y, COWB)           # X eye
-        im.px(22, 12, COWP); im.px(22, 13, COWP); im.px(23, 13, COWPL)                # tongue out
-        for x, y in [(2,3),(6,1),(21,15),(12,0),(0,8)]: im.px(x, y, WING); im.px(x + 1, y, COWD)   # stars of fluff
+        for x, y in [(19,5),(21,5),(20,6),(19,7),(21,7)]: im.px(x, y, COWB)
+        im.px(22, 11, COWP); im.px(22, 12, COWP); im.px(23, 12, COWPL)
+        for x, y in [(2,3),(6,1),(21,16),(12,0),(0,8)]: im.px(x, y, WING); im.px(x + 1, y, COWD)
     else:
-        im.px(19, 6, COWB); im.px(20, 6, COWB); im.px(19, 5, WING)                    # eye with a glint
+        im.px(20, 6, COWB); im.px(21, 6, COWB); im.px(20, 5, WING)
     if v == 'down':
-        ell(im, 8.5, 14, 4.2, 2.2, WING)
-        for x, y in [(4,15),(6,16),(8,16),(10,16)]: im.px(x, y, COWD)                  # feather tips, swept down
+        ell(im, 8.5, 12.5, 4.2, 2.0, WING)
+        for x, y in [(4,14),(6,15),(8,15),(10,15)]: im.px(x, y, COWD)
     else:
-        ell(im, 7.5, 5.5, 2.8, 4, WING)
-        for x, y in [(5,8),(6,9),(8,9),(9,8)]: im.px(x, y, COWD)                         # feather tips, raised
-        im.px(5, 2, T); im.px(10, 2, T)
-    outline(im); return im
+        ell(im, 8, 4.5, 3.2, 3.6, WING); ell(im, 6.5, 5.5, 1.6, 2.4, WING)
+        for x, y in [(6,7),(8,8),(10,7),(7,4),(9,4)]: im.px(x, y, COWD)
+        for x, y in [(5,2),(10,3)]: im.px(x, y, T)
+    outline(im, OL); return im
 
 SPRITES = {
     'quacky': lambda: quacky('up'), 'quacky-down': lambda: quacky('down'), 'quacky-hit': lambda: quacky('hit'),
