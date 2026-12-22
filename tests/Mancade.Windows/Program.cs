@@ -117,7 +117,7 @@ internal static class Program
         using (var assets = new ArcadeAssets())
             foreach (string key in new[] { "cabinet-idle", "cabinet-glow", "cabinet-hover", "cabinet-activated",
                                            "arpa", "arpa-down", "arpa-hit", "reed-body", "reed-cap-top", "reed-cap-bottom",
-                                           "olly-catch", "olly-hurt", "mama-bonked", "papa-bonked", "hole-back", "hole-front", "olly", "banana", "coconut", "papa", "mama", "cabinet-return", "heart-full", "heart-empty", "padlock", "floppy-bg", "banana-bg", "whack-bg", "thumb-floppy-cow", "thumb-banana-drop", "thumb-whack-a-papa", "card-9slice" })
+                                           "olly-catch", "olly-hurt", "mama-bonked", "papa-bonked", "hole-back", "hole-front", "olly", "banana", "coconut", "papa", "mama", "cabinet-return", "heart-full", "heart-empty", "padlock", "floppy-bg", "banana-bg", "whack-bg", "thumb-floppy-cow", "thumb-banana-drop", "thumb-whack-a-papa","fetch-bg","memory-bg","conga-bg","fetch-bruno","fetch-bruno-carry","fetch-ball","conga-cow","conga-calf","pad-up","pad-up-lit","pad-left","pad-left-lit","pad-right","pad-right-lit","pad-down","pad-down-lit","thumb-fetch-frenzy","thumb-memory-paws","thumb-cow-conga", "card-9slice" })
                 Check(assets.Load(key) != null, "Embedded Mancade art " + key);
     }
 
@@ -196,7 +196,7 @@ internal static class Program
 
     private static void CheckCatalog()
     {
-        string[] ids = { "flappy-quacky", "banana-drop", "whack-a-papa" };
+        string[] ids = { "flappy-quacky", "banana-drop", "whack-a-papa", "fetch-frenzy", "memory-paws", "cow-conga" };
         Check(ArcadeCatalog.Entries[0].Name == "Floppy Cow", "Floppy Cow replaces Flappy Quacky");
         Check(ArcadeCatalog.Entries.Count == 6, "Six menu slots");
         var stored = new ArpitaCore.AppState();
@@ -232,14 +232,6 @@ internal static class Program
                 Capture(window, "menu", true);
             }
             window.ClientSize = originalSize;
-            Tap(window, Keys.Down);
-            for (int i = 3; i < 6; i++)
-            {
-                Check(ArcadeCatalog.Entries[i].Create == null, "Locked catalog slot");
-                Tap(window, Keys.Enter);
-                Check(State(window) == "Menu", "Locked card stays on menu");
-                Tap(window, Keys.Tab);
-            }
             for (int i = 0; i < ids.Length; i++)
             {
                 var entry = ArcadeCatalog.Entries[i];

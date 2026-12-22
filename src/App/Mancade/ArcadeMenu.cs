@@ -100,7 +100,7 @@ namespace ArpitaApp.Mancade
                 NineSlice(g, r, locked ? 3 : !focused ? 0 : pressLeft > 0 ? 2 : 1);
                 if (focused && locked) using (var pen = new Pen(Theme.Crimson, 3)) g.DrawRectangle(pen, r.X, r.Y, r.Width, r.Height);
                 string key = locked ? "padlock" : entry.Id == "banana-drop" ? "banana" : entry.Id == "whack-a-papa" ? "papa" : "arpa";
-                Image card = locked ? null : assets.Load(entry.Id == "banana-drop" ? "thumb-banana-drop" : entry.Id == "whack-a-papa" ? "thumb-whack-a-papa" : "thumb-floppy-cow");
+                Image card = locked ? null : assets.Load(ThumbFor(entry.Id));
                 Image thumbnail = card != null ? null : assets.Load(key);
                 if (card != null) g.DrawImage(card, new RectangleF(r.X + 8, r.Y + 4, 160, 60));
                 else if (thumbnail != null)
@@ -117,6 +117,32 @@ namespace ArpitaApp.Mancade
                 Label(g, "Best  " + scores.Best(entries[selected].Id), new RectangleF(420, 300, 180, 40), 18, Theme.Gold);
         }
 
+        private static string ThumbFor(string id)
+        {
+            switch (id)
+            {
+                case "banana-drop": return "thumb-banana-drop";
+                case "whack-a-papa": return "thumb-whack-a-papa";
+                case "fetch-frenzy": return "thumb-fetch-frenzy";
+                case "memory-paws": return "thumb-memory-paws";
+                case "cow-conga": return "thumb-cow-conga";
+                default: return "thumb-floppy-cow";
+            }
+        }
+
+        private static string HintFor(string id)
+        {
+            switch (id)
+            {
+                case "banana-drop": return "← →  Catch bananas and dodge coconuts";
+                case "whack-a-papa": return "← → + Space or click Papa’s lane";
+                case "fetch-frenzy": return "Arrows move, Space dashes. Fetch the balls!";
+                case "memory-paws": return "Watch the paws, then repeat them";
+                case "cow-conga": return "Steer Arpa, rescue calves, mind the line";
+                default: return "Space or Enter to fly Arpa through the reeds";
+            }
+        }
+
         private void DrawOverlay(Graphics g)
         {
             using (var shade = new SolidBrush(Color.FromArgb(140, 30, 14, 38))) g.FillRectangle(shade, 0, 0, W, 360);
@@ -127,8 +153,7 @@ namespace ArpitaApp.Mancade
             Label(g, title, new RectangleF(120, 70, 400, 44), 24, newBest && state == ScreenState.Results ? Theme.Gold : Theme.Cream);
             if (state == ScreenState.Help)
             {
-                string hint = entries[selected].Id == "banana-drop" ? "← →  Catch bananas and dodge coconuts" :
-                    entries[selected].Id == "whack-a-papa" ? "← → + Space or click Papa’s lane" : "Space or Enter to fly Arpa through the reeds";
+                string hint = HintFor(entries[selected].Id);
                 Label(g, hint, new RectangleF(122, 117, 396, 34), 16, Theme.Cream);
             }
             if (state == ScreenState.Results)
