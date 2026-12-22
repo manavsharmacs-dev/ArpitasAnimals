@@ -348,3 +348,7 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Banana Drop ground band raised in the renderer to OllyY+8. Whack busts use bodyY = 250 - rise*105 and clip at y=245.
 
 Codex integrated f2bf94f into the six-slot Windows host, retained the original score key, switched the menu thumbnail to Arpa and restored the two input regressions from 4474def.
+
+## Mancade Windows release checks
+
+Added a repeated cabinet visit test for modal focus, return focus, window bounds and GUI resources. Added entrance timing checks and captures of the live WinForms renderer at five client sizes. The release handoff covers the remaining physical desktop playthrough and rollback.

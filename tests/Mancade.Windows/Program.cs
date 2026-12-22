@@ -1,7 +1,9 @@
 using System;
 using System.Diagnostics;
 using System.Drawing;
+using System.IO;
 using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 using ArpitaApp.Mancade;
@@ -133,28 +135,56 @@ internal static class Program
             var bounds = cottage.Bounds;
             var cabinet = new PointF(Cabinet.Bounds.X + 20, Cabinet.Bounds.Y + 20);
             Check(ui.Clickable(cabinet), "Unlocked cabinet hit area");
-            bool entered = false;
-            using (var closeDialog = new System.Windows.Forms.Timer { Interval = 25 })
+            using (var process = Process.GetCurrentProcess())
             {
-                closeDialog.Tick += (sender, args) =>
+                int baselineGdi = 0, baselineUser = 0;
+                for (int visit = 0; visit < 15; visit++)
                 {
-                    foreach (Form form in Application.OpenForms)
+                    VisitCabinet(cottage, ui, cabinet);
+                    Check(cottage.ContainsFocus && cottage.Visible && cottage.Enabled && cottage.Bounds == bounds &&
+                          ui.Showing == ArpitaApp.CottageUi.Page.Room, "Return keyboard focus to the same cottage");
+                    if (visit == 0) ui.Preferences.Set("reducedMotion", true);
+                    if (visit == 2)
                     {
-                        if (!(form is ArcadeWindow arcade)) continue;
-                        entered = arcade.Owner == cottage;
-                        closeDialog.Stop();
-                        arcade.HandleKey(Keys.Escape);
-                        break;
+                        baselineGdi = GetGuiResources(process.Handle, 0);
+                        baselineUser = GetGuiResources(process.Handle, 1);
                     }
-                };
-                closeDialog.Start();
-                ui.MouseDown(cabinet);
-                ui.MouseUp(cabinet);
-                PumpUntil(() => !closeDialog.Enabled && ui.CabinetClip == "return");
+                }
+                int gdi = GetGuiResources(process.Handle, 0), user = GetGuiResources(process.Handle, 1);
+                Console.WriteLine($"Cabinet visits: 15. GDI objects {baselineGdi} -> {gdi}, USER objects {baselineUser} -> {user}.");
+                Check(baselineGdi > 0 && baselineUser > 0 && gdi > 0 && user > 0 &&
+                      gdi <= baselineGdi + 6 && user <= baselineUser + 6, "Repeated visits release Windows GUI resources");
             }
-            Check(entered && cottage.Visible && cottage.Enabled && cottage.Bounds == bounds && ui.Showing == ArpitaApp.CottageUi.Page.Room,
-                  "Return to the same unlocked cottage");
         }
+    }
+
+    [DllImport("user32.dll")]
+    private static extern int GetGuiResources(IntPtr process, int flag);
+
+    private static void VisitCabinet(ArpitaApp.CottageWindow cottage, ArpitaApp.CottageUi ui, PointF cabinet)
+    {
+        bool entered = false;
+        var elapsed = Stopwatch.StartNew();
+        using (var closeDialog = new System.Windows.Forms.Timer { Interval = 25 })
+        {
+            closeDialog.Tick += (sender, args) =>
+            {
+                foreach (Form form in Application.OpenForms)
+                {
+                    if (!(form is ArcadeWindow arcade)) continue;
+                    if (State(arcade) != "Menu" && elapsed.ElapsedMilliseconds < 6000) break;
+                    entered = State(arcade) == "Menu" && arcade.Owner == cottage && arcade.ContainsFocus;
+                    closeDialog.Stop();
+                    if (entered) arcade.HandleKey(Keys.Escape); else arcade.Close();
+                    break;
+                }
+            };
+            closeDialog.Start();
+            ui.MouseDown(cabinet);
+            ui.MouseUp(cabinet);
+            PumpUntil(() => !closeDialog.Enabled && ui.CabinetClip == "return");
+        }
+        Check(entered, "Owned arcade receives keyboard focus");
     }
 
     private static void Tap(ArcadeWindow window, Keys key)
@@ -174,7 +204,14 @@ internal static class Program
         using (var window = new ArcadeWindow(SystemIcons.Application, scores: new ArcadeScores(), save: scores => { }, preferences: prefs))
         {
             window.Show();
-            PumpUntil(() => State(window) == "Menu");
+            if (!prefs.Reduced)
+            {
+                for (int frame = 0; frame < 9; frame++) window.AdvanceFrame(0.05);
+                Check(State(window) == "Entering", "Entrance still fading at 450 ms");
+                window.AdvanceFrame(0.03);
+                window.AdvanceFrame(0.03);
+            }
+            Check(State(window) == "Menu", "Menu available after entrance or immediately with reduced motion");
             Tap(window, Keys.M);
             Tap(window, Keys.T);
             Check(new ArcadePreferences(ArpitaCore.AppState.FromJson(stored.ToJson()).SettingsFor("arcade")).Reduced, "Reduced motion persists");
@@ -185,6 +222,13 @@ internal static class Program
             int y = (int)((window.ClientSize.Height - 400 * scale) / 2 + 112 * scale);
             typeof(ArcadeWindow).GetMethod("OnMouseMove", BindingFlags.Instance | BindingFlags.NonPublic)
                 .Invoke(window, new object[] { new MouseEventArgs(MouseButtons.None, 0, x, y, 0) });
+            var originalSize = window.ClientSize;
+            foreach (var size in new[] { new Size(640, 400), new Size(800, 500), new Size(960, 720), new Size(1280, 800), new Size(960, 500) })
+            {
+                window.ClientSize = size;
+                Capture(window, "menu", true);
+            }
+            window.ClientSize = originalSize;
             Tap(window, Keys.Down);
             for (int i = 3; i < 6; i++)
             {
@@ -205,8 +249,10 @@ internal static class Program
                 var first = (IArcadeGame)gameField.GetValue(window);
                 if (i == 0) Check(first is FloppyCowGame, "Factory creates Floppy Cow");
                 Check(first != null && first.Result.GameId == entry.Id, "Started " + entry.Id);
+                Capture(window, entry.Name);
                 Tap(window, Keys.P);
                 Check(State(window) == "Paused", "Pause " + entry.Id);
+                if (i == 0) Capture(window, "pause");
                 Tap(window, Keys.P);
                 Check(State(window) == "Playing", "Resume " + entry.Id);
                 Tap(window, Keys.P);
@@ -230,11 +276,41 @@ internal static class Program
                 }
                 for (int frame = 0; frame < 100000 && State(window) == "Playing"; frame++) window.AdvanceFrame(0.05);
                 Check(State(window) == "Results", "Round completed " + entry.Id);
+                if (i == 0) Capture(window, "results");
                 Tap(window, Keys.Escape);
                 Check(State(window) == "Menu", "Results to menu " + entry.Id);
             }
             Tap(window, Keys.Escape);
             Check(!window.Visible, "Exit");
+        }
+    }
+
+    private static void Capture(ArcadeWindow window, string name, bool checkMenu = false)
+    {
+        string dir = Environment.GetEnvironmentVariable("MANCADE_REVIEW_DIR");
+        if (!checkMenu && string.IsNullOrEmpty(dir)) return;
+        var size = window.ClientSize;
+        using (var image = new Bitmap(size.Width, size.Height))
+        using (var graphics = Graphics.FromImage(image))
+        using (var paint = new PaintEventArgs(graphics, window.ClientRectangle))
+        {
+            typeof(ArcadeWindow).GetMethod("OnPaint", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(window, new object[] { paint });
+            if (checkMenu)
+            {
+                float scale = Math.Min(size.Width / 640f, size.Height / 400f);
+                int left = (int)((size.Width - 640 * scale) / 2), top = (int)((size.Height - 400 * scale) / 2);
+                if (left > 0 || top > 0)
+                    Check(image.GetPixel(0, 0).ToArgb() == Color.FromArgb(19, 14, 28).ToArgb(), "Letterbox " + size);
+                // Sample inside the Exit button, clear of its border and text.
+                Check(image.GetPixel(left + (int)(535 * scale), top + (int)(367 * scale)).ToArgb() ==
+                      Color.FromArgb(52, 38, 72).ToArgb(), "Visible host controls " + size);
+            }
+            if (!string.IsNullOrEmpty(dir))
+            {
+                Directory.CreateDirectory(dir);
+                image.Save(Path.Combine(dir, $"{name}-{size.Width}x{size.Height}.png"), System.Drawing.Imaging.ImageFormat.Png);
+            }
         }
     }
 

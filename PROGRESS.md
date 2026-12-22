@@ -73,3 +73,5 @@ preference and pause, help and results panels. See docs/mancade/architecture.md
 for asset and sound decisions.
 
 Floppy Cow replaces Flappy Quacky in the first playable slot. Existing best scores carry forward via the original catalog ID. The host uses Arpa on the card, and the three games load the final sprite variants.
+
+Windows release checks and the final desktop checklist are documented in [the release handoff](docs/mancade/release.md). The integration PR requires owner approval before publication.
