@@ -202,5 +202,121 @@ namespace ArpitaTests
             }
             Assert.True(sim.Score >= 1);
         }
+
+
+        [Test]
+        public static void CongaBuffersTwoQuickTurns()
+        {
+            var sim = new CowCongaSim(new Random(8)); sim.Reset();
+            sim.Update(0.016, Press(ArcadeAction.Primary));
+            int y0 = sim.CowY(0);
+            sim.Update(0.001, Press(ArcadeAction.Up));
+            sim.Update(0.001, Press(ArcadeAction.Left));      // both inside the same step
+            int x0 = sim.CowX(0);
+            for (int i = 0; i < 12; i++) sim.Update(0.05, None);
+            Assert.True(sim.CowY(0) < y0, "first turn lost");
+            Assert.True(sim.CowX(0) < x0 || sim.Finished, "second turn lost");
+        }
+
+        [Test]
+        public static void FetchJumpTappedJustBeforeLandingStillJumps()
+        {
+            var sim = new FetchFrenzySim(new Random(9)); sim.Reset();
+            sim.Update(0.016, Press(ArcadeAction.Primary));
+            for (int i = 0; i < 200 && !sim.OnGround; i++) sim.Update(0.016, None);
+            for (int i = 0; i < 200 && sim.FeetY < FetchFrenzySim.GroundY - 6; i++) sim.Update(0.004, None);   // nearly down
+            // tap while still in the air
+            while (!sim.OnGround && sim.FeetY < FetchFrenzySim.GroundY - 4) sim.Update(0.004, None);
+            sim.Update(0.002, Press(ArcadeAction.Primary));
+            for (int i = 0; i < 6; i++) sim.Update(0.016, None);
+            Assert.True(sim.FeetY < FetchFrenzySim.GroundY, "buffered jump was dropped");
+        }
+
+        [Test]
+        public static void MemoryCursorMovesWhileMismatchShows()
+        {
+            var sim = Dealt(0, false, 6);
+            int b = -1;
+            for (int i = 1; i < sim.CardCount; i++) if (sim.FaceAt(i) != sim.FaceAt(0)) { b = i; break; }
+            Flip(sim, 0); Flip(sim, b);
+            int before = sim.Cursor;
+            sim.Update(0.016, Press(sim.Cursor % sim.Cols < sim.Cols - 1 ? ArcadeAction.Right : ArcadeAction.Left));
+            Assert.True(sim.Cursor != before, "cursor frozen during mismatch");
+            Assert.Equal(1, sim.Moves);
+        }
+
+        // ---- Fuzz: random inputs and awkward frame times must never throw or break invariants ----
+        private static ArcadeInput Rand(Random r)
+        {
+            ArcadeAction held = ArcadeAction.None, pressed = ArcadeAction.None;
+            foreach (ArcadeAction a in new[] { ArcadeAction.Up, ArcadeAction.Down, ArcadeAction.Left, ArcadeAction.Right, ArcadeAction.Primary, ArcadeAction.Secondary })
+            {
+                if (r.NextDouble() < 0.25) held |= a;
+                if (r.NextDouble() < 0.08) pressed |= a;
+            }
+            return new ArcadeInput(held, pressed, r.NextDouble() < 0.02 ? (int?)r.Next(3) : null);
+        }
+        private static double RandDt(Random r)
+        {
+            double x = r.NextDouble();
+            return x < 0.02 ? 0 : x < 0.04 ? -0.5 : x < 0.06 ? 3.0 : 0.004 + r.NextDouble() * 0.04;
+        }
+
+        [Test]
+        public static void FuzzAllSixGamesNeverThrowOrBreakInvariants()
+        {
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                var r = new Random(seed);
+                var fetch = new FetchFrenzySim(new Random(seed)); fetch.Reset();
+                var mem = new MemoryPawsSim(new Random(seed)); mem.Reset();
+                var conga = new CowCongaSim(new Random(seed)); conga.Reset();
+                var cow = new FloppyCowSim(new Random(seed)); cow.Reset();
+                var banana = new BananaDropSim(new Random(seed)); banana.Reset();
+                var whack = new WhackAPapaSim(new Random(seed)); whack.Reset();
+                int lastFetch = 0;
+                for (int f = 0; f < 6000; f++)
+                {
+                    double dt = RandDt(r);
+                    fetch.Update(dt, Rand(r)); mem.Update(dt, Rand(r)); conga.Update(dt, Rand(r));
+                    cow.Update(dt, Rand(r)); banana.Update(dt, Rand(r)); whack.Update(dt, Rand(r));
+
+                    Assert.True(fetch.FeetY <= FetchFrenzySim.GroundY + 1e-9, "fetch below ground");
+                    Assert.True(fetch.Lives >= 0 && fetch.Lives <= 3, "fetch lives");
+                    Assert.True(fetch.Score >= lastFetch, "fetch score went down"); lastFetch = fetch.Score;
+                    int alive = 0; for (int i = 0; i < fetch.ItemCount; i++) if (fetch.ItemAt(i).Alive) alive++;
+                    Assert.True(alive <= FetchFrenzySim.MaxItems, "fetch items");
+
+                    if (mem.State != MemoryPawsSim.Phase.Setup)
+                    {
+                        int up = 0, matched = 0;
+                        for (int i = 0; i < mem.CardCount; i++)
+                        {
+                            if (mem.StateAt(i) == MemoryPawsSim.CardState.Up) up++;
+                            if (mem.StateAt(i) == MemoryPawsSim.CardState.Matched) matched++;
+                        }
+                        Assert.True(up <= 2, "memory more than two cards up");
+                        Assert.Equal(mem.PairsFound * 2, matched);
+                        Assert.True(mem.Cursor >= 0 && mem.Cursor < mem.CardCount, "memory cursor");
+                        Assert.True(mem.Moves >= mem.PairsFound, "memory moves");
+                        Assert.True(mem.Score >= 0, "memory score");
+                    }
+
+                    Assert.Equal(1 + conga.Score, conga.Length);
+                    for (int i = 0; i < conga.Length; i++)
+                    {
+                        Assert.True(conga.CowX(i) >= 0 && conga.CowX(i) < CowCongaSim.Cols && conga.CowY(i) >= 0 && conga.CowY(i) < CowCongaSim.Rows, "conga off grid");
+                        Assert.True(conga.PickupX != conga.CowX(i) || conga.PickupY != conga.CowY(i) || conga.Finished, "pickup under a cow");
+                        for (int j = i + 1; j < conga.Length; j++) Assert.False(conga.CowX(i) == conga.CowX(j) && conga.CowY(i) == conga.CowY(j), "conga overlap");
+                    }
+                    if (fetch.Finished) { fetch.Reset(); lastFetch = 0; }
+                    if (mem.Finished) mem.Reset();
+                    if (conga.Finished) conga.Reset();
+                    if (cow.Finished) cow.Reset();
+                    if (banana.Finished) banana.Reset();
+                    if (whack.Finished) whack.Reset();
+                }
+            }
+        }
     }
 }

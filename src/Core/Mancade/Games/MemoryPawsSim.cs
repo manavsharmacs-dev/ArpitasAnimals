@@ -83,7 +83,6 @@ namespace ArpitaCore.Mancade
             {
                 resolveLeft -= dt;
                 if (resolveLeft <= 0) Resolve();
-                return;
             }
             int c = Cursor % Cols, r = Cursor / Cols;
             if ((p & ArcadeAction.Left) != 0) c = Math.Max(0, c - 1);
@@ -91,7 +90,7 @@ namespace ArpitaCore.Mancade
             if ((p & ArcadeAction.Up) != 0) r = Math.Max(0, r - 1);
             if ((p & ArcadeAction.Down) != 0) r = Math.Min(Rows - 1, r + 1);
             Cursor = r * Cols + c;
-            if ((p & ArcadeAction.Primary) != 0 && states[Cursor] == CardState.Down) Flip(Cursor);
+            if ((p & ArcadeAction.Primary) != 0 && resolveLeft <= 0 && State == Phase.Playing && states[Cursor] == CardState.Down) Flip(Cursor);
         }
 
         public void ClickCard(int index) { if (State == Phase.Playing && resolveLeft <= 0 && index >= 0 && index < faces.Length) { Cursor = index; if (states[index] == CardState.Down) Flip(index); } }

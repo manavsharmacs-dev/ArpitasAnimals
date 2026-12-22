@@ -136,9 +136,9 @@ namespace ArpitaApp.Mancade
             {
                 case "banana-drop": return "← →  Catch bananas and dodge coconuts";
                 case "whack-a-papa": return "← → + Space or click Papa’s lane";
-                case "fetch-frenzy": return "Run Bruno and Zorro: jump crabs, grab balls";
+                case "fetch-frenzy": return "Jump crabs, grab balls, switch dogs";
                 case "memory-paws": return "Flip cards and match the pairs";
-                case "cow-conga": return "Lead Arpa’s conga line, avoid walls and the line";
+                case "cow-conga": return "Collect pets for Arpa’s conga line";
                 default: return "Space or Enter to fly Arpa through the reeds";
             }
         }

@@ -15,8 +15,8 @@ namespace ArpitaCore.Mancade
         private readonly List<int> bodyX = new List<int>(), bodyY = new List<int>(), bodyWho = new List<int>();   // index 0 = Arpa
         private readonly List<int> bag = new List<int>();
         private readonly Random rng;
-        private int dx = 1, dy = 0, queuedDx, queuedDy;
-        private bool hasQueued;
+        private int dx = 1, dy = 0;
+        private readonly Queue<int[]> turns = new Queue<int[]>();   // up to two buffered turns so quick Up+Left inside one step both land
         private double stepTimer;
 
         public Phase State { get; private set; }
@@ -36,7 +36,7 @@ namespace ArpitaCore.Mancade
 
         public void Reset()
         {
-            State = Phase.Ready; Score = 0; dx = 1; dy = 0; hasQueued = false; FacingRight = true; stepTimer = 0; Clock = 0;
+            State = Phase.Ready; Score = 0; dx = 1; dy = 0; turns.Clear(); FacingRight = true; stepTimer = 0; Clock = 0;
             bodyX.Clear(); bodyY.Clear(); bodyWho.Clear(); bag.Clear();
             bodyX.Add(6); bodyY.Add(Rows / 2); bodyWho.Add(-1);
             PlacePickup();
@@ -52,7 +52,7 @@ namespace ArpitaCore.Mancade
             Turn(input.Pressed);
             if (State == Phase.Ready)
             {
-                if ((input.Pressed & ArcadeAction.Primary) != 0 || hasQueued || ((input.Held | input.Pressed) & (ArcadeAction.Up | ArcadeAction.Down | ArcadeAction.Right)) != 0)
+                if ((input.Pressed & ArcadeAction.Primary) != 0 || turns.Count > 0 || ((input.Held | input.Pressed) & (ArcadeAction.Up | ArcadeAction.Down | ArcadeAction.Right)) != 0)
                 { State = Phase.Playing; stepTimer = StepSeconds; }
                 else return;
             }
@@ -68,15 +68,16 @@ namespace ArpitaCore.Mancade
             else if ((a & ArcadeAction.Left) != 0) ndx = -1;
             else if ((a & ArcadeAction.Right) != 0) ndx = 1;
             else return;
-            int cx = hasQueued ? queuedDx : dx, cy = hasQueued ? queuedDy : dy;
+            int cx = dx, cy = dy;
+            foreach (var t in turns) { cx = t[0]; cy = t[1]; }                // compare against the last buffered direction
             if (bodyX.Count > 1 && ndx == -cx && ndy == -cy) return;      // no U-turns through your own line
             if (ndx == cx && ndy == cy) return;
-            queuedDx = ndx; queuedDy = ndy; hasQueued = true;
+            if (turns.Count < 2) turns.Enqueue(new[] { ndx, ndy });
         }
 
         private void Step()
         {
-            if (hasQueued) { dx = queuedDx; dy = queuedDy; hasQueued = false; }
+            if (turns.Count > 0) { var t = turns.Dequeue(); dx = t[0]; dy = t[1]; }
             if (dx != 0) FacingRight = dx > 0;
             int nx = bodyX[0] + dx, ny = bodyY[0] + dy;
             if (nx < 0 || ny < 0 || nx >= Cols || ny >= Rows) { State = Phase.Finished; return; }

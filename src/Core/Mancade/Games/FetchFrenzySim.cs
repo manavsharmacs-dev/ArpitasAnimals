@@ -25,7 +25,7 @@ namespace ArpitaCore.Mancade
 
         private readonly Item[] items = new Item[MaxItems];
         private readonly Random rng;
-        private double nextSpawnAt, elapsed, vy, switchLeft;
+        private double nextSpawnAt, elapsed, vy, switchLeft, jumpBuffer;   // jumpBuffer: a tap just before landing still jumps
 
         public Phase State { get; private set; }
         public Dog Active { get; private set; } = Dog.Zorro;
@@ -49,7 +49,7 @@ namespace ArpitaCore.Mancade
         public void Reset()
         {
             State = Phase.Ready; Active = Dog.Zorro; FeetY = GroundY; vy = 0; Distance = RunTime = elapsed = 0;
-            IFrames = switchLeft = 0; Lives = LivesStart; BallsCollected = Smashed = 0; nextSpawnAt = 520;
+            IFrames = switchLeft = jumpBuffer = 0; Lives = LivesStart; BallsCollected = Smashed = 0; nextSpawnAt = 520;
             for (int i = 0; i < items.Length; i++) items[i] = default(Item);
         }
 
@@ -67,7 +67,8 @@ namespace ArpitaCore.Mancade
             if (IFrames > 0) IFrames = Math.Max(0, IFrames - dt);
             if (switchLeft > 0) switchLeft = Math.Max(0, switchLeft - dt);
             if (swap && switchLeft <= 0) { Active = Active == Dog.Zorro ? Dog.Bruno : Dog.Zorro; switchLeft = SwitchCooldown; }
-            if (jump && OnGround) vy = -(Active == Dog.Bruno ? BrunoJump : ZorroJump);
+            jumpBuffer = jump ? 0.12 : Math.Max(0, jumpBuffer - dt);
+            if (jumpBuffer > 0 && OnGround) { vy = -(Active == Dog.Bruno ? BrunoJump : ZorroJump); jumpBuffer = 0; }
 
             if (!OnGround || vy < 0)
             {
