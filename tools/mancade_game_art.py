@@ -201,8 +201,35 @@ def hole_front():  # 60x18 front lip, drawn after the sprite to hide the cut edg
     for x in range(10, 50): im.px(x, 16, C('#9a7850')) if False else None
     return im
 
+COW=C('#e6e1d9'); COWD=C('#c9c3bb'); COWB=C('#2a2224'); COWP=C('#ecaab2'); COWPL=C('#f6c4ca'); HORN=C('#d8c090'); WING=C('#fcfbf7')
+def arpa(v='up'):  # 24x20, faces right: Arpa the cow with little wings and a floppy ear. v: up, down, hit
+    im = Img(24, 20)
+    ell(im, 10.5, 10.5, 8, 4.8, COW)                                              # body
+    ell(im, 8, 8.5, 2.6, 2, COWB); ell(im, 13, 12, 2.2, 1.6, COWB); ell(im, 5, 12, 1.5, 1.4, COWB)   # patches
+    for x, y in [(6,14),(8,15),(13,15),(15,14)]: im.rect(x, y, 2, 3, COW); im.rect(x, y + 3, 2, 1, COWB)  # tucked legs, dark hooves
+    line(im, [(2,7),(2,8),(2,9),(3,10),(3,11)], COWD); line(im, [(2,12),(3,12),(2,13)], COWB)   # tail with a black tuft
+    ell(im, 18.5, 8, 4, 3.6, COW); ell(im, 17.5, 6.2, 2, 1.6, COWB)                # head, eye patch
+    ell(im, 21.4, 10, 2.6, 2.1, COWP); im.px(22, 9, COWB); im.px(22, 10, COWPL)     # pink muzzle and nostril
+    line(im, [(17,3),(17,2),(18,2)], HORN); line(im, [(20,3),(21,2)], HORN)          # horns
+    ell(im, 15.2, 8.2, 1.6, 1.1, COWP); im.px(14, 9, COWP)                           # floppy ear, drooping
+    if v == 'hit':
+        for x, y in [(18,5),(20,5),(19,6),(18,7),(20,7)]: im.px(x, y, COWB)           # X eye
+        im.px(22, 12, COWP); im.px(22, 13, COWP); im.px(23, 13, COWPL)                # tongue out
+        for x, y in [(2,3),(6,1),(21,15),(12,0),(0,8)]: im.px(x, y, WING); im.px(x + 1, y, COWD)   # stars of fluff
+    else:
+        im.px(19, 6, COWB); im.px(20, 6, COWB); im.px(19, 5, WING)                    # eye with a glint
+    if v == 'down':
+        ell(im, 8.5, 14, 4.2, 2.2, WING)
+        for x, y in [(4,15),(6,16),(8,16),(10,16)]: im.px(x, y, COWD)                  # feather tips, swept down
+    else:
+        ell(im, 7.5, 5.5, 2.8, 4, WING)
+        for x, y in [(5,8),(6,9),(8,9),(9,8)]: im.px(x, y, COWD)                         # feather tips, raised
+        im.px(5, 2, T); im.px(10, 2, T)
+    outline(im); return im
+
 SPRITES = {
     'quacky': lambda: quacky('up'), 'quacky-down': lambda: quacky('down'), 'quacky-hit': lambda: quacky('hit'),
+    'arpa': lambda: arpa('up'), 'arpa-down': lambda: arpa('down'), 'arpa-hit': lambda: arpa('hit'),
     'reed-body': reed_body, 'reed-cap-top': lambda: reed_cap(True), 'reed-cap-bottom': lambda: reed_cap(False),
     'olly': lambda: olly('idle'), 'olly-catch': lambda: olly('catch'), 'olly-hurt': lambda: olly('hurt'),
     'banana': banana, 'coconut': coconut,
@@ -220,7 +247,7 @@ def scale(im, s):
 
 def mock_scenes():
     """640x360 (the real logical play area) mock-ups with the final sprites, placed exactly as the renderers place them.
-    Scene names: flappy-ready, flappy-gap (state sprites), banana, whack-rise (clipped), whack-full, whack-bonked."""
+    Scene names: flappy-up/down/hit (Floppy Cow), banana, whack-rise (clipped), whack-full, whack-bonked."""
     out = {}
     def blank(c):
         im = Img(640, 360); im.rect(0, 0, 640, 360, C(c)); return im
@@ -246,9 +273,9 @@ def mock_scenes():
             put(f, reed_cap(False), px - 2, gb); tile(f, reed_body(), px, gb + 20, 360)
         qx, qy = 160, 170
         put(f, q, qx - 18 - 6, qy - 14 - 6); return f
-    out['flappy-up'] = flappy(quacky('up'), [(320, 170, 130), (540, 230, 120)])
-    out['flappy-down'] = flappy(quacky('down'), [(320, 170, 130), (540, 230, 120)])
-    out['flappy-hit'] = flappy(quacky('hit'), [(200, 170, 130), (420, 230, 120)])
+    out['flappy-up'] = flappy(arpa('up'), [(320, 170, 130), (540, 230, 120)])
+    out['flappy-down'] = flappy(arpa('down'), [(320, 170, 130), (540, 230, 120)])
+    out['flappy-hit'] = flappy(arpa('hit'), [(200, 170, 130), (420, 230, 120)])
     def banana_scene(o):
         b = blank('#d2aa5f'); b.rect(0, 336, 640, 24, C('#785a32'))
         put(b, o, 320 - 28, 310 - 56)
