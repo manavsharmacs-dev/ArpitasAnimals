@@ -334,3 +334,9 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Kept the three registered factories. Clipped rendering to 640 × 360 and routed lane clicks through the existing Whack-a-Papa scoring path.
 - Integrated Claude's nine generated interface assets and tested their embedded names. Final game art remains pending.
 - Expanded Windows smoke coverage for cabinet entry and exit, real catalog rounds, focus loss, restart, pointer mapping and score timing.
+
+## 2026-12-21 (Grok, Floppy Cow presentation)
+- Branched `feature/mancade-floppy-cow` from Claude `feature/mancade-art-final` @ 8ad2e0e. Did not edit Claude PNGs or sim hitboxes.
+- Renamed Flappy Quacky modules/docs/tests to Floppy Cow / Arpa. Catalog title is Floppy Cow; game id remains `flappy-quacky` pending Codex score migration.
+- Renderers load arpa/arpa-down/arpa-hit, reeds/caps, Olly catch/hurt, papa/mama bonked frames, hole-back/front. Fallbacks remain if Load returns null.
+- Banana Drop ground band raised in the renderer to OllyY+8. Whack busts use bodyY = 250 - rise*105 and clip at y=245.
