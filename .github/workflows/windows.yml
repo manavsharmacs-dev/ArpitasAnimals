@@ -36,6 +36,9 @@ jobs:
       - name: Build ArpitasAnimals.exe (.NET Framework 4.8)
         run: dotnet build src/App/ArpitasAnimals.csproj -c Release -o out
 
+      - name: Mancade Windows host smoke test
+        run: dotnet run --project tests/Mancade.Windows/Mancade.Windows.Tests.csproj -c Release
+
       - name: Render UI screenshots
         shell: pwsh
         run: |

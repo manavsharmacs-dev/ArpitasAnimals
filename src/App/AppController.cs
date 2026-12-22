@@ -355,6 +355,7 @@ namespace ArpitaApp
             dock.Dispose();
             mainWin.Dispose();
             panelWin.Dispose();
+            cottage?.Dispose();
             art.Dispose();
             Log.Write("Quit");
             ExitThread();

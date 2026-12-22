@@ -9,6 +9,7 @@
     <RootNamespace>ArpitaTests</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Remove="Mancade.Windows/**/*.cs" />
     <Compile Include="../src/OllyCore/**/*.cs" Link="OllyCore/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../src/QuackyArt/**/*.cs" Link="QuackyArt/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../src/Core/**/*.cs" Link="Core/%(RecursiveDir)%(Filename)%(Extension)" />

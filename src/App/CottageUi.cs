@@ -5,6 +5,7 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using ArpitaCore;
+using ArpitaApp.Mancade;
 
 namespace ArpitaApp
 {
@@ -31,7 +32,7 @@ namespace ArpitaApp
         public Func<bool> Night = () => false;
         public Func<SeasonLook> Look = () => SeasonLook.Plain;
         public Func<DateTime> Today = () => DateTime.Today;
-        public Action Close, TryPhrase;
+        public Action Close, TryPhrase, OpenArcade;
 
         private readonly SpriteLibrary art;
         private readonly UiFrame ui = new UiFrame();
@@ -83,6 +84,11 @@ namespace ArpitaApp
                 else if (Showing == Page.Photo) DrawPhoto(g);
                 else if (Showing == Page.Letter) DrawLetter(g);
                 else if (Showing == Page.Days) DrawDays(g);
+                else if (OpenArcade != null)
+                {
+                    Cabinet.Draw(g, ui.IsHover("mancade"));
+                    ui.Add("mancade", Cabinet.Bounds, OpenArcade);
+                }
                 bool back = !Locked && Showing != Page.Room;
                 Button(g, "close", new RectangleF(W - 50, 14, 36, 36), "×", () => { if (!Back()) Close?.Invoke(); }, 24);
                 using (var p = new Pen(Pixel(0x3a2630), 4)) g.DrawRectangle(p, 2, 2, W - 4, H - 4);

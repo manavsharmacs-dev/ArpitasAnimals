@@ -4,15 +4,6 @@ using System.Drawing;
 
 namespace ArpitaApp.Mancade
 {
-    [Flags]
-    internal enum ArcadeAction { None = 0, Up = 1, Down = 2, Left = 4, Right = 8, Primary = 16, Secondary = 32 }
-
-    internal readonly struct ArcadeInput
-    {
-        public readonly ArcadeAction Held, Pressed;
-        public ArcadeInput(ArcadeAction held, ArcadeAction pressed) { Held = held; Pressed = pressed; }
-    }
-
     internal readonly struct ArcadeResult
     {
         public readonly string GameId;
@@ -23,7 +14,7 @@ namespace ArpitaApp.Mancade
     // Games draw in logical coordinates; the host owns timing, pause and the Graphics.
     internal interface IArcadeGame : IDisposable
     {
-        void Initialize();
+        void Initialize(ArcadeAssets assets);
         void Update(double seconds, ArcadeInput input);
         void Render(Graphics graphics);
         bool Finished { get; }
