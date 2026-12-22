@@ -18,7 +18,10 @@ namespace ArpitaApp.Mancade
         private readonly ArcadeAssets assets = new ArcadeAssets();
         private readonly ArcadeInputState input = new ArcadeInputState();
         private readonly HashSet<Keys> keys = new HashSet<Keys>();
-        private readonly ArcadeScores scores = ScoreStore.Load();
+        private readonly HashSet<Keys> blocked = new HashSet<Keys>();
+        private readonly IReadOnlyList<ArcadeEntry> entries;
+        private readonly ArcadeScores scores;
+        private readonly Action<ArcadeScores> save;
         private IArcadeGame game;
         private int selected;
         private double last, entrance;
@@ -26,8 +29,12 @@ namespace ArpitaApp.Mancade
         private string message;
         private ArcadeResult result;
 
-        public ArcadeWindow(Icon icon)
+        public ArcadeWindow(Icon icon, IReadOnlyList<ArcadeEntry> entries = null, ArcadeScores scores = null, Action<ArcadeScores> save = null)
         {
+            this.entries = entries ?? ArcadeCatalog.Entries;
+            if (this.entries.Count == 0) throw new ArgumentException("Mancade needs at least one entry.", nameof(entries));
+            this.scores = scores ?? ScoreStore.Load();
+            this.save = save ?? ScoreStore.Save;
             Text = "Mancade"; Icon = icon;
             StartPosition = FormStartPosition.CenterParent;
             ClientSize = new Size(800, 500); MinimumSize = new Size(420, 300);
@@ -59,8 +66,8 @@ namespace ArpitaApp.Mancade
                     game.Update(dt, input.Consume());
                     if (game.Finished)
                     {
-                        result = new ArcadeResult(ArcadeCatalog.Entries[selected].Id, game.Result.Score);
-                        if (scores.Record(result.GameId, result.Score)) ScoreStore.Save(scores);
+                        result = new ArcadeResult(entries[selected].Id, game.Result.Score);
+                        if (scores.Record(result.GameId, result.Score)) save(scores);
                         StopGame(); state = ScreenState.Results; timer.Stop();
                         if (!muted) SystemSounds.Asterisk.Play();
                     }
@@ -81,13 +88,13 @@ namespace ArpitaApp.Mancade
         private void StopGame()
         {
             IArcadeGame old = game; game = null;
-            keys.Clear(); input.Clear();
+            input.Clear();
             if (old != null) try { old.Dispose(); } catch (Exception ex) { Log.Write("Mancade cleanup: " + ex.GetType().Name); }
         }
 
         private void StartGame()
         {
-            var entry = ArcadeCatalog.Entries[selected];
+            var entry = entries[selected];
             if (entry.Create == null) { message = "This game is being prepared."; Invalidate(); return; }
             StopGame(); message = null;
             try
@@ -95,6 +102,7 @@ namespace ArpitaApp.Mancade
                 game = entry.Create();
                 if (game == null) throw new InvalidOperationException();
                 game.Initialize(assets);
+                blocked.UnionWith(keys);
                 state = ScreenState.Playing; last = clock.Elapsed.TotalSeconds; timer.Start();
             }
             catch (Exception ex) { Fail(ex); }
@@ -114,6 +122,7 @@ namespace ArpitaApp.Mancade
             }
             else if (state == ScreenState.Paused)
             {
+                blocked.UnionWith(keys);
                 state = ScreenState.Playing; last = clock.Elapsed.TotalSeconds; timer.Start();
             }
             Invalidate();
@@ -122,7 +131,7 @@ namespace ArpitaApp.Mancade
         protected override void OnDeactivate(EventArgs e)
         {
             if (state == ScreenState.Playing) TogglePause();
-            keys.Clear(); input.Clear();
+            keys.Clear(); blocked.Clear(); input.Clear();
             base.OnDeactivate(e);
         }
 
@@ -143,7 +152,7 @@ namespace ArpitaApp.Mancade
         private void RefreshInput()
         {
             ArcadeAction held = ArcadeAction.None;
-            foreach (Keys key in keys) held |= ActionFor(key);
+            foreach (Keys key in keys) if (!blocked.Contains(key)) held |= ActionFor(key);
             input.SetHeld(held);
         }
 
@@ -158,7 +167,7 @@ namespace ArpitaApp.Mancade
             else base.OnKeyDown(e);
         }
 
-        private bool HandleKey(Keys keyData)
+        internal bool HandleKey(Keys keyData)
         {
             if ((keyData & Keys.Modifiers) != Keys.None) return false;
             Keys key = keyData & Keys.KeyCode;
@@ -177,8 +186,8 @@ namespace ArpitaApp.Mancade
             if (state == ScreenState.Playing) RefreshInput();
             else if (fresh && state == ScreenState.Menu)
             {
-                if (action == ArcadeAction.Up) selected = (selected + ArcadeCatalog.Entries.Count - 1) % ArcadeCatalog.Entries.Count;
-                if (action == ArcadeAction.Down) selected = (selected + 1) % ArcadeCatalog.Entries.Count;
+                if (action == ArcadeAction.Up) selected = (selected + entries.Count - 1) % entries.Count;
+                if (action == ArcadeAction.Down) selected = (selected + 1) % entries.Count;
                 if (action == ArcadeAction.Primary) StartGame();
                 Invalidate();
             }
@@ -190,6 +199,7 @@ namespace ArpitaApp.Mancade
         protected override void OnKeyUp(KeyEventArgs e)
         {
             keys.Remove(e.KeyCode);
+            blocked.Remove(e.KeyCode);
             if (state == ScreenState.Playing) RefreshInput();
             base.OnKeyUp(e);
         }
@@ -219,7 +229,7 @@ namespace ArpitaApp.Mancade
             else if (PauseBox.Contains(p)) TogglePause();
             else if (state == ScreenState.Menu)
             {
-                for (int i = 0; i < ArcadeCatalog.Entries.Count; i++)
+                for (int i = 0; i < entries.Count; i++)
                     if (Row(i).Contains(p)) { selected = i; StartGame(); break; }
             }
             else if (state == ScreenState.Paused && ContinueBox.Contains(p)) TogglePause();
@@ -256,9 +266,9 @@ namespace ArpitaApp.Mancade
                 {
                     Theme.TextCentered(g, "MANCADE", Theme.F(32), Theme.Gold, new RectangleF(0, 12, W, 48));
                     Theme.TextCentered(g, "Choose a game", Theme.F(16), Color.White, new RectangleF(0, 60, W, 26));
-                    for (int i = 0; i < ArcadeCatalog.Entries.Count; i++)
+                    for (int i = 0; i < entries.Count; i++)
                     {
-                        var entry = ArcadeCatalog.Entries[i];
+                        var entry = entries[i];
                         Box(g, Row(i), entry.Name + (entry.Create == null ? "  ·  Coming soon" : "  ·  Best " + scores.Best(entry.Id)), i == selected);
                     }
                     Theme.TextCentered(g, message ?? "↑ / ↓ select   •   Enter play", Theme.F(14), Theme.CreamText, new RectangleF(0, 306, W, 32));
