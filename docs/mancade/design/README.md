@@ -5,8 +5,9 @@ Visual design for the Mancade arcade: the cabinet in the cottage, the six-slot m
 | File | What it is |
 |---|---|
 | [VISUAL_SPEC.md](VISUAL_SPEC.md) | Cabinet, menu states, sprite and animation tables, palette, type, transitions, asset priorities, open questions |
-| [sprite-manifest.json](sprite-manifest.json) | Sprite sizes, frame counts and timings (same strip convention as `src/App/Art/*.json`) |
+| [asset-manifest.md](asset-manifest.md) | Every shipped PNG: size, frames, load name, game, what it replaces, integration notes |
+| [previews/](previews/) | Magnified sprite sheet and mock-ups of the three games with the new art |
 
-Art lives in `src/App/Art/mancade/` (embedded by `ArpitasAnimals.csproj`, loaded by name through `ArcadeAssets`). Regenerate the placeholders from the repo root with `python3 tools/mancade_art.py` (standard library only).
+Art lives in `src/App/Art/mancade/` (embedded by `ArpitasAnimals.csproj`, loaded by name through `ArcadeAssets`). Regenerate from the repo root with `python3 tools/mancade_art.py` (cabinet and UI) and `python3 tools/mancade_game_art.py` (game sprites and previews); both use only the standard library.
 
-**Status:** the cabinet, hearts, padlock and card frame exist as placeholders. Game sprites, backgrounds and the font are still to draw (see section 9 of the spec).
+**Status:** the six game sprites replace the placeholders in all three games. Cabinet, hearts, padlock and card frame exist as placeholders the host does not use yet. Animation frames, reeds, backgrounds and the font are still to draw.
