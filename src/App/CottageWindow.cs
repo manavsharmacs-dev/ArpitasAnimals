@@ -17,10 +17,11 @@ namespace ArpitaApp
         private readonly TextBox phrase;
         private double last;
         private float k = 1;
+        private int cabinetVisit;
 
-        public CottageWindow(SpriteLibrary art, Icon icon, Func<bool> night, Func<SeasonLook> look)
+        public CottageWindow(SpriteLibrary art, Icon icon, Func<bool> night, Func<SeasonLook> look, ArcadePreferences preferences = null)
         {
-            ui = new CottageUi(art) { Night = night, Look = look, Pack = CottageVault.Opened, Close = Hide, OpenArcade = OpenArcade, CabinetAssets = cabinetAssets };
+            ui = new CottageUi(art) { Night = night, Look = look, Pack = CottageVault.Opened, Close = Hide, OpenArcade = OpenArcade, CabinetAssets = cabinetAssets, Preferences = preferences ?? new ArcadePreferences() };
             ui.TryPhrase = TryPhrase;
             Text = "Arpita's cottage"; Icon = icon;
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; KeyPreview = true;
@@ -31,11 +32,23 @@ namespace ArpitaApp
             timer.Tick += (s, e) => { double now = clock.Elapsed.TotalSeconds; ui.Tick(Math.Min(0.2, now - last)); last = now; Invalidate(); };
         }
 
-        private void OpenArcade()
+        private async void OpenArcade()
         {
-            try { using (var window = new ArcadeWindow(Icon)) window.ShowDialog(this); }
+            if (ui.CabinetClip == "activated" || ui.Locked || ui.Showing != CottageUi.Page.Room) return;
+            int visit = ++cabinetVisit;
+            ui.SetCabinetClip("activated");
+            try
+            {
+                Invalidate();
+                if (!ui.Preferences.Reduced) await System.Threading.Tasks.Task.Delay(320);
+                if (IsDisposed || !Visible || visit != cabinetVisit || ui.Showing != CottageUi.Page.Room) return;
+                using (var window = new ArcadeWindow(Icon, preferences: ui.Preferences)) window.ShowDialog(this);
+            }
             catch (Exception ex) { Log.Write("Mancade could not open: " + ex.GetType().Name); }
-            Invalidate();
+            finally
+            {
+                if (!IsDisposed && visit == cabinetVisit) { ui.SetCabinetClip("return"); Invalidate(); }
+            }
         }
 
         protected override CreateParams CreateParams { get { CreateParams cp = base.CreateParams; cp.ClassStyle |= 0x00020000; return cp; } }      // a shadow
@@ -98,7 +111,7 @@ namespace ArpitaApp
             if (!ui.Locked && (key == Keys.Left || key == Keys.Right)) { ui.Turn(key == Keys.Left ? -1 : 1); Invalidate(); return true; }
             return base.ProcessCmdKey(ref m, key);
         }
-        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (Visible) { last = clock.Elapsed.TotalSeconds; timer.Start(); } else timer.Stop(); }
+        protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (Visible) { last = clock.Elapsed.TotalSeconds; timer.Start(); } else { timer.Stop(); cabinetVisit++; ui.SetCabinetClip(null); } }
         protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); NativeExtra.RoundCorners(Handle); }
         protected override void OnFormClosing(FormClosingEventArgs e)
         {

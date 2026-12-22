@@ -6,13 +6,23 @@ namespace ArpitaApp.Mancade
     {
         public static readonly RectangleF Bounds = new RectangleF(824, 398, 104, 140);
 
-        public static void Draw(Graphics g, bool hover, ArcadeAssets assets, double time)
+        public static void Draw(Graphics g, bool hover, ArcadeAssets assets, double time, string clip, bool reduced)
         {
-            var strip = assets?.Load(hover ? "cabinet-hover" : "cabinet-idle");
-            if (strip != null)
+            string name;
+            int frame = 0;
+            if (clip == "activated") { name = clip; frame = System.Math.Min(3, (int)(time / 0.08)); }
+            else if (clip == "return" && time < 0.30 && !reduced) { name = clip; frame = (int)(time / 0.1); }
+            else if (hover) { name = "hover"; frame = (int)(time / 0.2) % 2; }
+            else if (time < 0.5 && !reduced) name = "idle";
+            else { name = "glow"; frame = (int)(System.Math.Max(0, time - 0.5) / 0.5) % 4; }
+            if (reduced) frame = 0;
+            var strip = assets?.Load("cabinet-" + name);
+            if (strip != null && strip.Height == 35 && strip.Width >= (frame + 1) * 26)
             {
-                int frame = hover ? (int)(time / 0.2) % 2 : 0;
                 g.DrawImage(strip, Bounds, new RectangleF(frame * 26, 0, 26, 35), GraphicsUnit.Pixel);
+                var marquee = new RectangleF(Bounds.X + 20, Bounds.Y + 14, 64, 14);
+                using (var b = new SolidBrush(Theme.Crimson)) g.FillRectangle(b, marquee);
+                Theme.TextCentered(g, "MANCADE", Theme.F(11), Theme.Gold, marquee);
                 if (hover) Theme.TextCentered(g, "Mancade", Theme.F(14), Theme.Gold, new RectangleF(800, 544, 150, 24));
                 return;
             }

@@ -60,7 +60,10 @@ internal static class Program
             int saves = 0;
             var scores = new ArcadeScores();
             var entries = new[] { new ArcadeEntry("test", "Test", () => current = new Game()) };
-            using (var window = new ArcadeWindow(SystemIcons.Application, entries, scores, s => saves++))
+            var prefs = new ArcadePreferences();
+            prefs.Set("reducedMotion", true);
+            prefs.Set("seen-test", true);
+            using (var window = new ArcadeWindow(SystemIcons.Application, entries, scores, s => saves++, prefs))
             {
                 window.Show();
                 PumpUntil(() => State(window) == "Menu");
@@ -130,16 +133,24 @@ internal static class Program
             var cabinet = new PointF(Cabinet.Bounds.X + 20, Cabinet.Bounds.Y + 20);
             Check(ui.Clickable(cabinet), "Unlocked cabinet hit area");
             bool entered = false;
-            cottage.BeginInvoke((Action)(() =>
+            using (var closeDialog = new System.Windows.Forms.Timer { Interval = 25 })
             {
-                foreach (Form form in cottage.OwnedForms)
-                    if (form is ArcadeWindow arcade) { entered = true; arcade.HandleKey(Keys.Escape); return; }
-                // Close even if ownership regresses so the smoke run reports a failure.
-                foreach (Form form in Application.OpenForms)
-                    if (form is ArcadeWindow arcade) { arcade.Close(); return; }
-            }));
-            ui.MouseDown(cabinet);
-            ui.MouseUp(cabinet);
+                closeDialog.Tick += (sender, args) =>
+                {
+                    foreach (Form form in Application.OpenForms)
+                    {
+                        if (!(form is ArcadeWindow arcade)) continue;
+                        entered = arcade.Owner == cottage;
+                        closeDialog.Stop();
+                        arcade.HandleKey(Keys.Escape);
+                        break;
+                    }
+                };
+                closeDialog.Start();
+                ui.MouseDown(cabinet);
+                ui.MouseUp(cabinet);
+                PumpUntil(() => !closeDialog.Enabled && ui.CabinetClip == "return");
+            }
             Check(entered && cottage.Visible && cottage.Enabled && cottage.Bounds == bounds && ui.Showing == ArpitaApp.CottageUi.Page.Room,
                   "Return to the same unlocked cottage");
         }
@@ -155,17 +166,31 @@ internal static class Program
     private static void CheckCatalog()
     {
         string[] ids = { "flappy-quacky", "banana-drop", "whack-a-papa" };
-        Check(ArcadeCatalog.Entries.Count == ids.Length, "Launch catalog");
-        using (var window = new ArcadeWindow(SystemIcons.Application, scores: new ArcadeScores(), save: scores => { }))
+        Check(ArcadeCatalog.Entries.Count == 6, "Six menu slots");
+        var stored = new ArpitaCore.AppState();
+        var prefs = new ArcadePreferences(stored.SettingsFor("arcade"));
+        using (var window = new ArcadeWindow(SystemIcons.Application, scores: new ArcadeScores(), save: scores => { }, preferences: prefs))
         {
             window.Show();
             PumpUntil(() => State(window) == "Menu");
             Tap(window, Keys.M);
+            Tap(window, Keys.T);
+            Check(new ArcadePreferences(ArpitaCore.AppState.FromJson(stored.ToJson()).SettingsFor("arcade")).Reduced, "Reduced motion persists");
+            Tap(window, Keys.Down);
+            for (int i = 3; i < 6; i++)
+            {
+                Check(ArcadeCatalog.Entries[i].Create == null, "Locked catalog slot");
+                Tap(window, Keys.Enter);
+                Check(State(window) == "Menu", "Locked card stays on menu");
+                Tap(window, Keys.Tab);
+            }
             for (int i = 0; i < ids.Length; i++)
             {
                 var entry = ArcadeCatalog.Entries[i];
                 Check(entry.Id == ids[i] && entry.Create != null, "Catalog factory " + ids[i]);
-                if (i > 0) Tap(window, Keys.Down);
+                if (i > 0) Tap(window, Keys.Right);
+                Tap(window, Keys.Enter);
+                Check(State(window) == "Help", "Instant first visit instructions");
                 Tap(window, Keys.Enter);
                 var gameField = typeof(ArcadeWindow).GetField("game", BindingFlags.Instance | BindingFlags.NonPublic);
                 var first = (IArcadeGame)gameField.GetValue(window);

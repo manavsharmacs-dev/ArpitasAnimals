@@ -334,3 +334,9 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Kept the three registered factories. Clipped rendering to 640 × 360 and routed lane clicks through the existing Whack-a-Papa scoring path.
 - Integrated Claude's nine generated interface assets and tested their embedded names. Final game art remains pending.
 - Expanded Windows smoke coverage for cabinet entry and exit, real catalog rounds, focus loss, restart, pointer mapping and score timing.
+
+## Mancade art and presentation integration
+
+- Integrated Claude’s original PNGs and generators through 08acfdb. The Windows build and all 15 embedded asset loads passed on 1ed66e2.
+- Added timed cabinet activation and return, the marquee, reduced motion, keyboard and pointer card navigation, and locked slots.
+- Applied the shared pause, help and results layout and recorded decisions for Claude in docs/mancade/architecture.md.

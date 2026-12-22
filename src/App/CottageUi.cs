@@ -34,6 +34,10 @@ namespace ArpitaApp
         public Func<DateTime> Today = () => DateTime.Today;
         public Action Close, TryPhrase, OpenArcade;
         public ArcadeAssets CabinetAssets;
+        public ArcadePreferences Preferences;
+        public string CabinetClip;
+        private double cabinetStart;
+        public void SetCabinetClip(string clip) { CabinetClip = clip; cabinetStart = time; }
 
         private readonly SpriteLibrary art;
         private readonly UiFrame ui = new UiFrame();
@@ -87,7 +91,7 @@ namespace ArpitaApp
                 else if (Showing == Page.Days) DrawDays(g);
                 else if (OpenArcade != null)
                 {
-                    Cabinet.Draw(g, ui.IsHover("mancade"), CabinetAssets, time);
+                    Cabinet.Draw(g, ui.IsHover("mancade"), CabinetAssets, time - cabinetStart, CabinetClip, Preferences?.Reduced == true);
                     ui.Add("mancade", Cabinet.Bounds, OpenArcade);
                 }
                 bool back = !Locked && Showing != Page.Room;

@@ -35,7 +35,10 @@ namespace ArpitaApp.Mancade
         {
             new ArcadeEntry("flappy-quacky", "Flappy Quacky", () => new FlappyQuackyGame()),
             new ArcadeEntry("banana-drop", "Banana Drop", () => new BananaDropGame()),
-            new ArcadeEntry("whack-a-papa", "Whack-a-Papa", () => new WhackAPapaGame())
+            new ArcadeEntry("whack-a-papa", "Whack-a-Papa", () => new WhackAPapaGame()),
+            new ArcadeEntry("fetch-frenzy", "Fetch Frenzy"),
+            new ArcadeEntry("memory-paws", "Memory Paws"),
+            new ArcadeEntry("cow-conga", "Cow Conga")
         };
     }
 }

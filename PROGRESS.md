@@ -66,3 +66,8 @@ The three catalog entries are playable on feature/mancade-integration. See
 [the host contract](docs/mancade/architecture.md) for the pointer input addition
 and outstanding sprite work. The Windows smoke suite exercises the cottage cabinet,
 all three game lifecycles and the reserved host controls.
+
+The art integration includes all six game images from Claude’s commit 08acfdb.
+The Windows host uses the cabinet animation sheets, six selection cards, motion
+preference and pause, help and results panels. See docs/mancade/architecture.md
+for asset and sound decisions.

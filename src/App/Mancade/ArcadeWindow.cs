@@ -8,10 +8,10 @@ using System.Windows.Forms;
 
 namespace ArpitaApp.Mancade
 {
-    internal sealed class ArcadeWindow : Form
+    internal sealed partial class ArcadeWindow : Form
     {
         private const int W = 640, H = 400;
-        private enum ScreenState { Entering, Menu, Playing, Paused, Results }
+        private enum ScreenState { Entering, Menu, Help, Playing, Paused, Results }
         private ScreenState state = ScreenState.Entering;
         private readonly Timer timer = new Timer { Interval = 16 };
         private readonly Stopwatch clock = Stopwatch.StartNew();
@@ -29,8 +29,9 @@ namespace ArpitaApp.Mancade
         private string message;
         private ArcadeResult result;
 
-        public ArcadeWindow(Icon icon, IReadOnlyList<ArcadeEntry> entries = null, ArcadeScores scores = null, Action<ArcadeScores> save = null)
+        public ArcadeWindow(Icon icon, IReadOnlyList<ArcadeEntry> entries = null, ArcadeScores scores = null, Action<ArcadeScores> save = null, ArcadePreferences preferences = null)
         {
+            this.preferences = preferences ?? new ArcadePreferences();
             this.entries = entries ?? ArcadeCatalog.Entries;
             if (this.entries.Count == 0) throw new ArgumentException("Mancade needs at least one entry.", nameof(entries));
             this.scores = scores ?? ScoreStore.Load();
@@ -47,7 +48,7 @@ namespace ArpitaApp.Mancade
         {
             base.OnShown(e);
             last = clock.Elapsed.TotalSeconds;
-            timer.Start();
+            if (preferences.Reduced) state = ScreenState.Menu; else timer.Start();
         }
 
         private void TickFrame()
@@ -64,7 +65,20 @@ namespace ArpitaApp.Mancade
                 if (state == ScreenState.Entering)
                 {
                     entrance += dt;
-                    if (entrance >= 0.5) { state = ScreenState.Menu; timer.Stop(); }
+                    if (preferences.Reduced || entrance >= 0.5) { state = ScreenState.Menu; timer.Stop(); }
+                }
+                else if (state == ScreenState.Menu)
+                {
+                    bool selecting = pressLeft > 0;
+                    pressLeft = preferences.Reduced ? 0 : Math.Max(0, pressLeft - dt);
+                    nopeLeft = preferences.Reduced ? 0 : Math.Max(0, nopeLeft - dt);
+                    if (pressLeft == 0 && nopeLeft == 0) timer.Stop();
+                    if (selecting && pressLeft == 0) ShowInstructionsOrStart();
+                }
+                else if (state == ScreenState.Results)
+                {
+                    celebration = preferences.Reduced ? 0 : Math.Max(0, celebration - dt);
+                    if (celebration == 0) timer.Stop();
                 }
                 else if (state == ScreenState.Playing && game != null)
                 {
@@ -72,9 +86,13 @@ namespace ArpitaApp.Mancade
                     if (game.Finished)
                     {
                         result = new ArcadeResult(entries[selected].Id, game.Result.Score);
-                        if (scores.Record(result.GameId, result.Score)) save(scores);
+                        newBest = scores.Record(result.GameId, result.Score);
+                        if (newBest) save(scores);
                         StopGame(); state = ScreenState.Results; timer.Stop();
-                        if (!muted) SystemSounds.Asterisk.Play();
+                        overlayFocus = 0;
+                        celebration = newBest && !preferences.Reduced ? 0.6 : 0;
+                        if (celebration > 0) StartAnimation();
+                        if (newBest && !muted) SystemSounds.Asterisk.Play();
                     }
                 }
             }
@@ -116,6 +134,7 @@ namespace ArpitaApp.Mancade
 
         private void ReturnToMenu()
         {
+            pressLeft = nopeLeft = celebration = 0;
             StopGame(); state = ScreenState.Menu; message = null; timer.Stop(); Invalidate();
         }
 
@@ -123,7 +142,7 @@ namespace ArpitaApp.Mancade
         {
             if (state == ScreenState.Playing)
             {
-                state = ScreenState.Paused; timer.Stop(); input.Clear();
+                state = ScreenState.Paused; overlayFocus = 0; timer.Stop(); input.Clear();
             }
             else if (state == ScreenState.Paused)
             {
@@ -174,6 +193,17 @@ namespace ArpitaApp.Mancade
 
         internal bool HandleKey(Keys keyData)
         {
+            if (keyData == (Keys.OemQuestion | Keys.Shift) || keyData == Keys.F1)
+            {
+                if (!keys.Add(keyData & Keys.KeyCode)) return true;
+                if (state == ScreenState.Help) { if (game == null) ReturnToMenu(); else AcceptHelp(); }
+                else if (state == ScreenState.Playing || state == ScreenState.Menu && entries[selected].Create != null)
+                {
+                    if (state == ScreenState.Playing) TogglePause();
+                    pressLeft = 0; state = ScreenState.Help; overlayFocus = 0; timer.Stop();
+                }
+                Invalidate(); return true;
+            }
             if ((keyData & Keys.Modifiers) != Keys.None) return false;
             Keys key = keyData & Keys.KeyCode;
             bool fresh = keys.Add(key);
@@ -186,18 +216,39 @@ namespace ArpitaApp.Mancade
             if (key == Keys.P) { if (fresh) TogglePause(); return true; }
             if (key == Keys.R && (state == ScreenState.Paused || state == ScreenState.Results))
             { if (fresh) StartGame(); return true; }
+            if (key == Keys.T && state == ScreenState.Menu) { if (fresh) ToggleMotion(); return true; }
+            if (key == Keys.Tab && (state == ScreenState.Menu || Overlay))
+            {
+                if (fresh && pressLeft == 0)
+                {
+                    if (Overlay) overlayFocus = (overlayFocus + 1) % ChoiceCount;
+                    else { selected = (selected + 1) % entries.Count; message = null; }
+                    Invalidate();
+                }
+                return true;
+            }
             ArcadeAction action = ActionFor(key);
             if (action == ArcadeAction.None) { keys.Remove(key); return false; }
             if (state == ScreenState.Playing) RefreshInput();
             else if (fresh && state == ScreenState.Menu)
             {
-                if (action == ArcadeAction.Up) selected = (selected + entries.Count - 1) % entries.Count;
-                if (action == ArcadeAction.Down) selected = (selected + 1) % entries.Count;
-                if (action == ArcadeAction.Primary) StartGame();
+                if (pressLeft > 0) return true;
+                int row = selected / 3 * 3, columns = Math.Min(3, entries.Count - row);
+                message = null;
+                if (action == ArcadeAction.Left) selected = row + (selected - row + columns - 1) % columns;
+                if (action == ArcadeAction.Right) selected = row + (selected - row + 1) % columns;
+                if (action == ArcadeAction.Up || action == ArcadeAction.Down)
+                    selected = (selected + 3) % entries.Count;
+                if (action == ArcadeAction.Primary) SelectCard();
                 Invalidate();
             }
-            else if (fresh && action == ArcadeAction.Primary && state == ScreenState.Paused) TogglePause();
-            else if (fresh && action == ArcadeAction.Primary && state == ScreenState.Results) ReturnToMenu();
+            else if (fresh && Overlay)
+            {
+                if (action == ArcadeAction.Primary) Choose(overlayFocus);
+                else if (action == ArcadeAction.Up) overlayFocus = (overlayFocus + ChoiceCount - 1) % ChoiceCount;
+                else if (action == ArcadeAction.Down) overlayFocus = (overlayFocus + 1) % ChoiceCount;
+                Invalidate();
+            }
             return true;
         }
 
@@ -215,12 +266,25 @@ namespace ArpitaApp.Mancade
             return new RectangleF((ClientSize.Width - W * scale) / 2, (ClientSize.Height - H * scale) / 2, W * scale, H * scale);
         }
 
-        private static RectangleF Row(int i) => new RectangleF(112, 94 + i * 68, 416, 56);
+        private void ToggleMotion()
+        {
+            preferences.Set("reducedMotion", !preferences.Enabled("reducedMotion"));
+            Invalidate();
+        }
+
+        protected override void OnMouseMove(MouseEventArgs e)
+        {
+            base.OnMouseMove(e);
+            if (state != ScreenState.Menu || pressLeft > 0) return;
+            RectangleF v = Viewport();
+            if (!v.Contains(e.Location)) return;
+            var point = new PointF((e.X-v.X)*W/v.Width, (e.Y-v.Y)*H/v.Height);
+            for (int i = 0; i < entries.Count; i++)
+                if (Card(i).Contains(point) && selected != i) { selected = i; message = null; Invalidate(); break; }
+        }
         private static readonly RectangleF ExitBox = new RectangleF(526, 360, 102, 32);
         private static readonly RectangleF PauseBox = new RectangleF(12, 360, 110, 32);
         private static readonly RectangleF MuteBox = new RectangleF(132, 360, 110, 32);
-        private static readonly RectangleF ContinueBox = new RectangleF(220, 178, 200, 44);
-        private static readonly RectangleF RestartBox = new RectangleF(220, 234, 200, 44);
 
         protected override void OnMouseClick(MouseEventArgs e)
         {
@@ -231,15 +295,18 @@ namespace ArpitaApp.Mancade
             var p = new PointF((e.X - v.X) * W / v.Width, (e.Y - v.Y) * H / v.Height);
             if (ExitBox.Contains(p)) { if (state == ScreenState.Menu || state == ScreenState.Entering) Close(); else ReturnToMenu(); }
             else if (MuteBox.Contains(p)) muted = !muted;
-            else if (PauseBox.Contains(p)) TogglePause();
+            else if (state == ScreenState.Menu && MotionBox.Contains(p)) ToggleMotion();
+            else if (state == ScreenState.Playing && PauseBox.Contains(p)) TogglePause();
             else if (state == ScreenState.Menu)
             {
                 for (int i = 0; i < entries.Count; i++)
-                    if (Row(i).Contains(p)) { selected = i; StartGame(); break; }
+                    if (pressLeft == 0 && Card(i).Contains(p)) { selected = i; SelectCard(); break; }
             }
-            else if (state == ScreenState.Paused && ContinueBox.Contains(p)) TogglePause();
-            else if ((state == ScreenState.Paused || state == ScreenState.Results) && RestartBox.Contains(p)) StartGame();
-            else if (state == ScreenState.Results && ContinueBox.Contains(p)) ReturnToMenu();
+            else if (Overlay)
+            {
+                for (int i = 0; i < ChoiceCount; i++)
+                    if (Choice(i).Contains(p)) { Choose(i); break; }
+            }
             else if (state == ScreenState.Playing && game is WhackAPapaGame && WhackAPapaGame.LaneAt(p) is int lane)
                 input.PressLane(lane);
             Invalidate();
@@ -275,24 +342,10 @@ namespace ArpitaApp.Mancade
                     catch (Exception ex) { Fail(ex); } finally { g.Restore(gs); }
                 }
                 if (state == ScreenState.Entering || state == ScreenState.Menu)
-                {
-                    Theme.TextCentered(g, "MANCADE", Theme.F(32), Theme.Gold, new RectangleF(0, 12, W, 48));
-                    Theme.TextCentered(g, "Choose a game", Theme.F(16), Color.White, new RectangleF(0, 60, W, 26));
-                    for (int i = 0; i < entries.Count; i++)
-                    {
-                        var entry = entries[i];
-                        Box(g, Row(i), entry.Name + (entry.Create == null ? "  ·  Coming soon" : "  ·  Best " + scores.Best(entry.Id)), i == selected);
-                    }
-                    Theme.TextCentered(g, message ?? "↑ / ↓ select   •   Enter play", Theme.F(14), Theme.CreamText, new RectangleF(0, 306, W, 32));
-                }
-                else if (state == ScreenState.Paused || state == ScreenState.Results)
-                {
-                    using (var b = new SolidBrush(Color.FromArgb(205, 25, 16, 38))) g.FillRectangle(b, 0, 0, W, H);
-                    Theme.TextCentered(g, state == ScreenState.Paused ? "Paused" : "Game finished", Theme.F(28), Theme.Gold, new RectangleF(0, 80, W, 48));
-                    if (state == ScreenState.Results) Theme.TextCentered(g, "Score: " + result.Score, Theme.F(18), Color.White, new RectangleF(0, 130, W, 36));
-                    Box(g, ContinueBox, state == ScreenState.Paused ? "Resume" : "Selection", true);
-                    Box(g, RestartBox, "Restart");
-                }
+                    DrawMenu(g);
+                else if (Overlay) DrawOverlay(g);
+                if (state == ScreenState.Menu)
+                    Box(g, MotionBox, preferences.SystemReduced ? "Motion: Windows off" : preferences.Reduced ? "Motion: reduced (T)" : "Motion: full (T)");
                 Box(g, ExitBox, state == ScreenState.Menu || state == ScreenState.Entering ? "Exit" : "Selection");
                 Box(g, MuteBox, muted ? "Sound off" : "Sound on");
                 if (state == ScreenState.Playing) Box(g, PauseBox, "Pause");

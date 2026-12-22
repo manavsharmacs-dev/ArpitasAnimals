@@ -56,10 +56,23 @@ in ArcadeInput.PrimaryLane for one update. Keyboard frames leave PrimaryLane nul
 The simulation sends both paths through its existing BonkLane scoring logic.
 Pause, focus loss and restart clear pending clicks.
 
-The draft art manifest and generated cabinet/UI sheets are under design/ and
-src/App/Art/mancade/. The Windows smoke test decodes all nine bundled PNGs.
-The cabinet uses idle and hover art. Games can run entirely with fallback drawings.
-For final game art Claude and Grok should agree on individual frame exports or
-strip sampling. Current gameplay loaders request quacky, olly, banana, coconut,
-papa and mama. The manifest specifies reused Quacky/Olly/banana art, a two-frame
-coconut and papa-bust/mama-bust strips. Those six game images are not in this art drop.
+## Host presentation handoff for Claude and Grok
+
+All 15 PNGs in [Claude’s manifest](design/asset-manifest.md) ship as embedded
+resources. The six game sprites each contain one frame. Keep these names and
+dimensions for compatible art updates.
+
+* Use Segoe UI via `Theme.F`. The host draws MANCADE over the cabinet marquee.
+  Claude can leave the centre of the red marquee clear in future revisions.
+* The Motion button in the Mancade menu (shortcut T) sets
+  `state.json → pets → arcade → reducedMotion`, using the application's existing
+  save mechanism. Windows client-area animations being off also enables reduced
+  motion. This freezes ambient cabinet art and skips the activation wait,
+  selection animation, entrance fade, and results count-up.
+* The host owns the muted-aware cues `select`, `nope`, and `highscore`, currently
+  played with Windows system sounds. Gameplay cues `catch`, `hit` and `pop`
+  would require game events and are deferred. Games keep the published interface.
+* Cabinet bounds in cottage logical units are (824, 398, 104, 140). Both
+  portraits end to the left (x=472 and x=588). The fireplace is painted scenery
+  with no registered click area. The cabinet sits in front of its lower right
+  edge. The photo, envelope and calendar hit areas are clear.
