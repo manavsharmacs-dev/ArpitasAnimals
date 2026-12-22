@@ -19,14 +19,13 @@ namespace ArpitaApp.Mancade
             {
                 using (Stream s = Assembly.GetExecutingAssembly().GetManifestResourceStream("ArpitasAnimals.Art.mancade." + name + ".png"))
                 {
-                    if (s == null) return null;
-                    using (Image source = Image.FromStream(s)) image = new Bitmap(source);
+                    if (s != null) using (Image source = Image.FromStream(s)) image = new Bitmap(source);
                 }
                 images[name] = image;
                 return image;
             }
             catch (Exception ex) { Log.Write("Mancade asset could not be loaded: " + ex.GetType().Name); return null; }
         }
-        public void Dispose() { foreach (Image image in images.Values) image.Dispose(); images.Clear(); }
+        public void Dispose() { foreach (Image image in images.Values) image?.Dispose(); images.Clear(); }
     }
 }

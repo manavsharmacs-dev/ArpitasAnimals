@@ -6,8 +6,16 @@ namespace ArpitaApp.Mancade
     {
         public static readonly RectangleF Bounds = new RectangleF(824, 398, 104, 140);
 
-        public static void Draw(Graphics g, bool hover)
+        public static void Draw(Graphics g, bool hover, ArcadeAssets assets, double time)
         {
+            var strip = assets?.Load(hover ? "cabinet-hover" : "cabinet-idle");
+            if (strip != null)
+            {
+                int frame = hover ? (int)(time / 0.2) % 2 : 0;
+                g.DrawImage(strip, Bounds, new RectangleF(frame * 26, 0, 26, 35), GraphicsUnit.Pixel);
+                if (hover) Theme.TextCentered(g, "Mancade", Theme.F(14), Theme.Gold, new RectangleF(800, 544, 150, 24));
+                return;
+            }
             void Fill(int rgb, int x, int y, int w, int h)
             {
                 using (var b = new SolidBrush(Color.FromArgb(rgb >> 16 & 255, rgb >> 8 & 255, rgb & 255)))

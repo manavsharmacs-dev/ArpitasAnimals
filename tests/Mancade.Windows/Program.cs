@@ -23,7 +23,12 @@ internal static class Program
             Check(seconds >= 0 && seconds <= 0.05, "Frame delta");
             Updates++; LastInput = input;
         }
-        public void Render(Graphics graphics) { Renders++; graphics.FillRectangle(Brushes.Black, 0, 0, 10, 10); }
+        public void Render(Graphics graphics)
+        {
+            Check(!graphics.IsVisible(20, 370), "Game cannot paint host controls");
+            Renders++;
+            graphics.FillRectangle(Brushes.Black, 0, 0, 10, 10);
+        }
         public void Dispose() { Disposals++; }
     }
 
@@ -48,6 +53,9 @@ internal static class Program
     {
         try
         {
+            CheckEmbeddedArt();
+            CheckCottageDoor();
+            CheckCatalog();
             Game current = null;
             int saves = 0;
             var scores = new ArcadeScores();
@@ -75,11 +83,17 @@ internal static class Program
                 window.HandleKey(Keys.R);
                 Game second = current;
                 Check(second != first && first.Disposals == 1, "Restart cleanup");
+                window.HandleKey(Keys.Left);
+                window.AdvanceFrame(0.016);
+                Check(second.LastInput.Held == ArcadeAction.Left, "Hold before focus loss");
                 typeof(ArcadeWindow).GetMethod("OnDeactivate", BindingFlags.Instance | BindingFlags.NonPublic)
                     .Invoke(window, new object[] { EventArgs.Empty });
                 Check(State(window) == "Paused", "Focus loss pauses");
                 window.HandleKey(Keys.Space);
                 Check(State(window) == "Playing", "Resume");
+                window.AdvanceFrame(0.016);
+                Check(second.LastInput.Held == ArcadeAction.None && second.LastInput.Pressed == ArcadeAction.None, "Focus loss clears holds");
+                Check(saves == 0 && scores.Best("test") == 0, "No score saved before finish");
                 second.Finished = true;
                 PumpUntil(() => State(window) == "Results");
                 Check(second.Disposals == 1 && saves == 1 && scores.Best("test") == 42, "Results and score");
@@ -91,6 +105,102 @@ internal static class Program
             return 0;
         }
         catch (Exception ex) { Console.Error.WriteLine(ex); return 1; }
+    }
+
+    private static void CheckEmbeddedArt()
+    {
+        using (var assets = new ArcadeAssets())
+            foreach (string key in new[] { "cabinet-idle", "cabinet-glow", "cabinet-hover", "cabinet-activated",
+                                           "cabinet-return", "heart-full", "heart-empty", "padlock", "card-9slice" })
+                Check(assets.Load(key) != null, "Embedded Mancade art " + key);
+    }
+
+    private static void CheckCottageDoor()
+    {
+        ArpitaApp.SpriteLibrary.LoadRegistry();
+        using (var art = new ArpitaApp.SpriteLibrary())
+        using (var cottage = new ArpitaApp.CottageWindow(art, SystemIcons.Application, () => false, () => ArpitaCore.SeasonLook.Plain))
+        {
+            var ui = (ArpitaApp.CottageUi)typeof(ArpitaApp.CottageWindow)
+                .GetField("ui", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(cottage);
+            ui.Pack = new ArpitaCore.CottagePack();
+            cottage.Open();
+            cottage.Refresh();
+            var bounds = cottage.Bounds;
+            var cabinet = new PointF(Cabinet.Bounds.X + 20, Cabinet.Bounds.Y + 20);
+            Check(ui.Clickable(cabinet), "Unlocked cabinet hit area");
+            bool entered = false;
+            cottage.BeginInvoke((Action)(() =>
+            {
+                foreach (Form form in cottage.OwnedForms)
+                    if (form is ArcadeWindow arcade) { entered = true; arcade.HandleKey(Keys.Escape); return; }
+                // Close even if ownership regresses so the smoke run reports a failure.
+                foreach (Form form in Application.OpenForms)
+                    if (form is ArcadeWindow arcade) { arcade.Close(); return; }
+            }));
+            ui.MouseDown(cabinet);
+            ui.MouseUp(cabinet);
+            Check(entered && cottage.Visible && cottage.Enabled && cottage.Bounds == bounds && ui.Showing == ArpitaApp.CottageUi.Page.Room,
+                  "Return to the same unlocked cottage");
+        }
+    }
+
+    private static void Tap(ArcadeWindow window, Keys key)
+    {
+        window.HandleKey(key);
+        typeof(ArcadeWindow).GetMethod("OnKeyUp", BindingFlags.Instance | BindingFlags.NonPublic)
+            .Invoke(window, new object[] { new KeyEventArgs(key) });
+    }
+
+    private static void CheckCatalog()
+    {
+        string[] ids = { "flappy-quacky", "banana-drop", "whack-a-papa" };
+        Check(ArcadeCatalog.Entries.Count == ids.Length, "Launch catalog");
+        using (var window = new ArcadeWindow(SystemIcons.Application, scores: new ArcadeScores(), save: scores => { }))
+        {
+            window.Show();
+            PumpUntil(() => State(window) == "Menu");
+            Tap(window, Keys.M);
+            for (int i = 0; i < ids.Length; i++)
+            {
+                var entry = ArcadeCatalog.Entries[i];
+                Check(entry.Id == ids[i] && entry.Create != null, "Catalog factory " + ids[i]);
+                if (i > 0) Tap(window, Keys.Down);
+                Tap(window, Keys.Enter);
+                var gameField = typeof(ArcadeWindow).GetField("game", BindingFlags.Instance | BindingFlags.NonPublic);
+                var first = (IArcadeGame)gameField.GetValue(window);
+                Check(first != null && first.Result.GameId == entry.Id, "Started " + entry.Id);
+                Tap(window, Keys.P);
+                Check(State(window) == "Paused", "Pause " + entry.Id);
+                Tap(window, Keys.P);
+                Check(State(window) == "Playing", "Resume " + entry.Id);
+                Tap(window, Keys.P);
+                Tap(window, Keys.R);
+                Check(gameField.GetValue(window) != first && State(window) == "Playing", "Fresh restart " + entry.Id);
+                Tap(window, Keys.Space);
+                window.AdvanceFrame(0.016);
+                window.Refresh();
+                if (entry.Id == "whack-a-papa")
+                {
+                    var whack = (WhackAPapaGame)gameField.GetValue(window);
+                    var sim = (ArpitaCore.Mancade.WhackAPapaSim)typeof(WhackAPapaGame)
+                        .GetField("sim", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(whack);
+                    sim.DebugSetLane(2, ArpitaCore.Mancade.WhackAPapaSim.Who.Papa, ArpitaCore.Mancade.WhackAPapaSim.LanePhase.Active, 0, 1);
+                    window.ClientSize = new Size(960, 500);
+                    // Logical (500, 200), with a 1.25x viewport and 80px left letterbox.
+                    typeof(ArcadeWindow).GetMethod("OnMouseClick", BindingFlags.Instance | BindingFlags.NonPublic)
+                        .Invoke(window, new object[] { new MouseEventArgs(MouseButtons.Left, 1, 705, 250, 0) });
+                    window.AdvanceFrame(0.016);
+                    Check(sim.FocusLane == 2 && sim.PapaHits == 1, "Click hits the visible lane");
+                }
+                for (int frame = 0; frame < 100000 && State(window) == "Playing"; frame++) window.AdvanceFrame(0.05);
+                Check(State(window) == "Results", "Round completed " + entry.Id);
+                Tap(window, Keys.Escape);
+                Check(State(window) == "Menu", "Results to menu " + entry.Id);
+            }
+            Tap(window, Keys.Escape);
+            Check(!window.Visible, "Exit");
+        }
     }
 
     private static string State(ArcadeWindow window) => typeof(ArcadeWindow)

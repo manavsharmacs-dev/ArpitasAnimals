@@ -8,14 +8,33 @@ namespace ArpitaApp.Mancade
     internal readonly struct ArcadeInput
     {
         public readonly ArcadeAction Held, Pressed;
-        public ArcadeInput(ArcadeAction held, ArcadeAction pressed) { Held = held; Pressed = pressed; }
+        public readonly int? PrimaryLane;
+        public ArcadeInput(ArcadeAction held, ArcadeAction pressed, int? primaryLane = null)
+        {
+            Held = held;
+            Pressed = pressed;
+            PrimaryLane = primaryLane;
+        }
     }
 
     internal sealed class ArcadeInputState
     {
         private ArcadeAction held, pressed;
+        private int? primaryLane;
+
+        public void PressLane(int lane)
+        {
+            primaryLane = lane;
+            pressed |= ArcadeAction.Primary;
+        }
         public void SetHeld(ArcadeAction next) { pressed |= next & ~held; held = next; }
-        public ArcadeInput Consume() { var input = new ArcadeInput(held, pressed); pressed = ArcadeAction.None; return input; }
-        public void Clear() { held = pressed = ArcadeAction.None; }
+        public ArcadeInput Consume()
+        {
+            var input = new ArcadeInput(held, pressed, primaryLane);
+            pressed = ArcadeAction.None;
+            primaryLane = null;
+            return input;
+        }
+        public void Clear() { held = pressed = ArcadeAction.None; primaryLane = null; }
     }
 }

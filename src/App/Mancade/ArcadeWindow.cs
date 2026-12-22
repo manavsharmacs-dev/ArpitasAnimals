@@ -54,6 +54,11 @@ namespace ArpitaApp.Mancade
         {
             double now = clock.Elapsed.TotalSeconds, dt = Math.Min(0.05, now - last);
             last = now;
+            AdvanceFrame(dt);
+        }
+
+        internal void AdvanceFrame(double dt)
+        {
             try
             {
                 if (state == ScreenState.Entering)
@@ -235,6 +240,8 @@ namespace ArpitaApp.Mancade
             else if (state == ScreenState.Paused && ContinueBox.Contains(p)) TogglePause();
             else if ((state == ScreenState.Paused || state == ScreenState.Results) && RestartBox.Contains(p)) StartGame();
             else if (state == ScreenState.Results && ContinueBox.Contains(p)) ReturnToMenu();
+            else if (state == ScreenState.Playing && game is WhackAPapaGame && WhackAPapaGame.LaneAt(p) is int lane)
+                input.PressLane(lane);
             Invalidate();
         }
 
@@ -260,7 +267,12 @@ namespace ArpitaApp.Mancade
                 if ((state == ScreenState.Playing || state == ScreenState.Paused) && game != null)
                 {
                     GraphicsState gs = g.Save();
-                    try { game.Render(g); } catch (Exception ex) { Fail(ex); } finally { g.Restore(gs); }
+                    try
+                    {
+                        g.IntersectClip(new Rectangle(0, 0, W, ArpitaCore.Mancade.MancadeMath.PlayH));
+                        game.Render(g);
+                    }
+                    catch (Exception ex) { Fail(ex); } finally { g.Restore(gs); }
                 }
                 if (state == ScreenState.Entering || state == ScreenState.Menu)
                 {

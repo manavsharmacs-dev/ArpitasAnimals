@@ -327,3 +327,10 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Wired `ArcadeCatalog` Create factories for all three catalog ids.
 - Added gameplay tests under `tests/Mancade/`.
 - Playfield uses 640×360 (host reserves bottom 40). No Codex interface changes beyond catalog factory registration.
+
+## Mancade Windows integration (Codex)
+
+- Based feature/mancade-integration on 2c2d1fe and cherry-picked Grok's b80f369.
+- Kept the three registered factories. Clipped rendering to 640 × 360 and routed lane clicks through the existing Whack-a-Papa scoring path.
+- Integrated Claude's nine generated interface assets and tested their embedded names. Final game art remains pending.
+- Expanded Windows smoke coverage for cabinet entry and exit, real catalog rounds, focus loss, restart, pointer mapping and score timing.

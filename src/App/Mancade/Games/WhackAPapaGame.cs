@@ -7,6 +7,15 @@ namespace ArpitaApp.Mancade
     internal sealed class WhackAPapaGame : IArcadeGame
     {
         private static readonly float[] LaneX = { 70, 260, 450 };
+        private static RectangleF LaneBounds(int i) => new RectangleF(LaneX[i] - 8, 100, 136, 190);
+
+        internal static int? LaneAt(PointF point)
+        {
+            for (int i = 0; i < LaneX.Length; i++)
+                if (LaneBounds(i).Contains(point)) return i;
+            return null;
+        }
+
         private readonly WhackAPapaSim sim = new WhackAPapaSim();
         private ArcadeAssets assets;
 
@@ -36,7 +45,7 @@ namespace ArpitaApp.Mancade
 
                 if (i == sim.FocusLane)
                     using (var focus = new Pen(Color.FromArgb(200, 150, 40), 3))
-                        g.DrawRectangle(focus, x - 8, 100, 136, 190);
+                        g.DrawRectangle(focus, Rectangle.Round(LaneBounds(i)));
 
                 var lane = sim.LaneAt(i);
                 if (lane.Phase == WhackAPapaSim.LanePhase.Hidden) continue;
@@ -79,7 +88,7 @@ namespace ArpitaApp.Mancade
             if (sim.State == WhackAPapaSim.Phase.Ready)
                 using (var ink = new SolidBrush(Color.FromArgb(50, 30, 20)))
                 using (var font = new Font(FontFamily.GenericSansSerif, 14, FontStyle.Bold))
-                    g.DrawString("Bonk Papa — not Mama!  ← → + Space", font, ink, 160, 60);
+                    g.DrawString("Click Papa or use ← → and Space", font, ink, 160, 60);
         }
 
         public void Dispose() { }

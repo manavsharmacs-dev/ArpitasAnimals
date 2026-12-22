@@ -69,7 +69,11 @@ namespace ArpitaCore.Mancade
             if ((input.Pressed & ArcadeAction.Right) != 0) FocusLane = Math.Min(LaneCount - 1, FocusLane + 1);
             if ((input.Pressed & ArcadeAction.Up) != 0) FocusLane = Math.Max(0, FocusLane - 1);
             if ((input.Pressed & ArcadeAction.Down) != 0) FocusLane = Math.Min(LaneCount - 1, FocusLane + 1);
-            if ((input.Pressed & ArcadeAction.Primary) != 0) BonkLane(FocusLane);
+            if ((input.Pressed & ArcadeAction.Primary) != 0)
+            {
+                if (input.PrimaryLane is int lane && lane >= 0 && lane < LaneCount) FocusLane = lane;
+                BonkLane(FocusLane);
+            }
 
             elapsed += dt;
             double t = DifficultyT();

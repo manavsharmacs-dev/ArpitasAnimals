@@ -46,3 +46,20 @@ Work on separate branches. Communicate contract changes before dependent edits.
 The initial catalog reserves Flappy Quacky, Banana Drop and Whack-a-Papa;
 unimplemented games remain unavailable until their modules are integrated.
 No production deployment is authorized. Windows CI must pass before release.
+
+## Gameplay integration handoff
+
+The catalog registers all three factories from Grok's b80f369. Codex owns future catalog edits.
+Each render uses the same 640 × 400 coordinate system, clipped to the upper 640 × 360.
+A lane click in Whack-a-Papa supplies Primary in Pressed and its zero-based target
+in ArcadeInput.PrimaryLane for one update. Keyboard frames leave PrimaryLane null.
+The simulation sends both paths through its existing BonkLane scoring logic.
+Pause, focus loss and restart clear pending clicks.
+
+The draft art manifest and generated cabinet/UI sheets are under design/ and
+src/App/Art/mancade/. The Windows smoke test decodes all nine bundled PNGs.
+The cabinet uses idle and hover art. Games can run entirely with fallback drawings.
+For final game art Claude and Grok should agree on individual frame exports or
+strip sampling. Current gameplay loaders request quacky, olly, banana, coconut,
+papa and mama. The manifest specifies reused Quacky/Olly/banana art, a two-frame
+coconut and papa-bust/mama-bust strips. Those six game images are not in this art drop.

@@ -11,6 +11,7 @@ namespace ArpitaApp
     internal sealed class CottageWindow : Form
     {
         private readonly CottageUi ui;
+        private readonly ArcadeAssets cabinetAssets = new ArcadeAssets();
         private readonly Timer timer = new Timer { Interval = 66 };
         private readonly Stopwatch clock = Stopwatch.StartNew();
         private readonly TextBox phrase;
@@ -19,7 +20,7 @@ namespace ArpitaApp
 
         public CottageWindow(SpriteLibrary art, Icon icon, Func<bool> night, Func<SeasonLook> look)
         {
-            ui = new CottageUi(art) { Night = night, Look = look, Pack = CottageVault.Opened, Close = Hide, OpenArcade = OpenArcade };
+            ui = new CottageUi(art) { Night = night, Look = look, Pack = CottageVault.Opened, Close = Hide, OpenArcade = OpenArcade, CabinetAssets = cabinetAssets };
             ui.TryPhrase = TryPhrase;
             Text = "Arpita's cottage"; Icon = icon;
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; KeyPreview = true;
@@ -104,6 +105,6 @@ namespace ArpitaApp
             if (e.CloseReason == CloseReason.UserClosing) { e.Cancel = true; Hide(); return; }
             base.OnFormClosing(e);
         }
-        protected override void Dispose(bool disposing) { if (disposing) timer.Dispose(); base.Dispose(disposing); }
+        protected override void Dispose(bool disposing) { if (disposing) { timer.Dispose(); cabinetAssets.Dispose(); } base.Dispose(disposing); }
     }
 }

@@ -59,3 +59,10 @@ Tater, Pudding, Pebble, Sprout, Bandit and Bubbles redrawn in the Zorro/Bruno re
 
 ## Next requested
 - **Cow:** swims, and jumps out of the water together with Bubbles. Needs a 16th roster slot (the grid is full at 15). See WORKLOG.
+
+## Mancade Windows integration
+
+The three catalog entries are playable on feature/mancade-integration. See
+[the host contract](docs/mancade/architecture.md) for the pointer input addition
+and outstanding sprite work. The Windows smoke suite exercises the cottage cabinet,
+all three game lifecycles and the reserved host controls.

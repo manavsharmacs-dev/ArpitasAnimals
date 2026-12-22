@@ -21,6 +21,23 @@ namespace ArpitaTests
         }
 
         [Test]
+        public static void LaneClicksAreConsumedOnceAndClearedOnPause()
+        {
+            var input = new ArcadeInputState();
+            input.PressLane(0);
+            var click = input.Consume();
+            Assert.Equal<int?>(0, click.PrimaryLane);
+            Assert.Equal(ArcadeAction.Primary, click.Pressed);
+            Assert.Equal(ArcadeAction.None, click.Held);
+            Assert.Equal<int?>(null, input.Consume().PrimaryLane);
+            input.PressLane(2);
+            input.Clear();
+            click = input.Consume();
+            Assert.Equal<int?>(null, click.PrimaryLane);
+            Assert.Equal(ArcadeAction.None, click.Pressed);
+        }
+
+        [Test]
         public static void ScoresRecoverAndKeepOnlyBest()
         {
             var scores = ArcadeScores.Read("{broken");
