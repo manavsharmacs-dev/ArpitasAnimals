@@ -85,7 +85,8 @@
     "topLeft": "(QuackyX-24, QuackyY-20)"
    },
    "use": "Flight, wing up: while Vy < 0 (rising) and in Ready bob",
-   "anchor": "top-left of the 48x40 rect; body centre = hitbox centre"
+   "anchor": "top-left of the 48x40 rect; body centre = hitbox centre",
+   "deprecated": "Floppy Cow replaces Flappy Quacky; delete once the renderer loads arpa*"
   },
   "quacky-down": {
    "loadName": "quacky-down",
@@ -106,7 +107,8 @@
     ],
     "topLeft": "(QuackyX-24, QuackyY-20)"
    },
-   "use": "Flight, wing down: while Vy >= 0 (falling)"
+   "use": "Flight, wing down: while Vy >= 0 (falling)",
+   "deprecated": "Floppy Cow replaces Flappy Quacky; delete once the renderer loads arpa*"
   },
   "quacky-hit": {
    "loadName": "quacky-hit",
@@ -127,7 +129,8 @@
     ],
     "topLeft": "(QuackyX-24, QuackyY-20)"
    },
-   "use": "GameOver / collision frame, held"
+   "use": "GameOver / collision frame, held",
+   "deprecated": "Floppy Cow replaces Flappy Quacky; delete once the renderer loads arpa*"
   },
   "reed-body": {
    "loadName": "reed-body",
@@ -423,6 +426,72 @@
     "topLeft": "(laneX, 245)"
    },
    "use": "Draw AFTER the character; hides its clipped lower edge"
+  },
+  "arpa": {
+   "loadName": "arpa",
+   "file": "src/App/Art/mancade/arpa.png",
+   "cell": [
+    24,
+    20
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "arpa"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     48,
+     40
+    ],
+    "topLeft": "(CowX-24, CowY-20)"
+   },
+   "use": "Flight, wings up: while Vy < 0 (rising) and in the Ready bob",
+   "anchor": "top-left of the 48x40 rect; body centre = hitbox centre (36x28)"
+  },
+  "arpa-down": {
+   "loadName": "arpa-down",
+   "file": "src/App/Art/mancade/arpa-down.png",
+   "cell": [
+    24,
+    20
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "arpa-down"
+   ],
+   "timing": "alternates with arpa on the sign of Vy",
+   "drawnAtLogical": {
+    "size": [
+     48,
+     40
+    ],
+    "topLeft": "(CowX-24, CowY-20)"
+   },
+   "use": "Flight, wings down: while Vy >= 0 (falling)",
+   "anchor": "top-left of the 48x40 rect; body centre = hitbox centre (36x28)"
+  },
+  "arpa-hit": {
+   "loadName": "arpa-hit",
+   "file": "src/App/Art/mancade/arpa-hit.png",
+   "cell": [
+    24,
+    20
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "arpa-hit"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     48,
+     40
+    ],
+    "topLeft": "(CowX-24, CowY-20)"
+   },
+   "use": "Collision / GameOver, held",
+   "anchor": "top-left of the 48x40 rect; body centre = hitbox centre (36x28)"
   }
  },
  "layers": {
@@ -497,6 +566,15 @@
     112
    ],
    "note": "full-body, fine:2 sheets: too big and a different pixel density for 80x100 busts"
+  },
+  "arpa": {
+   "path": "src/App/Art/clover/*.png (clover.json: Arpa, Swimming Cow)",
+   "cell": [
+    60,
+    50
+   ],
+   "frames": "idle 4, leap 4, ...",
+   "note": "swimming/leaping poses on water, 60x50, too wide for a 48x40 game rect and no winged flight pose; arpa* are new art in her palette (cream #e6e1d9, black #2a2224, pink muzzle #ecaab2)"
   }
  },
  "integration": {
@@ -506,7 +584,7 @@
    "Rising, Active, Falling": "papa or mama",
    "Bonked": "papa-bonked or mama-bonked"
   },
-  "flappy": "sprite = Vy < 0 ? quacky : quacky-down; on collision / GameOver use quacky-hit; draw reed-body tiles then reed-cap-*",
+  "flappy": "Floppy Cow: sprite = Vy < 0 ? arpa : arpa-down; on collision / GameOver use arpa-hit; draw reed-body tiles then reed-cap-*. quacky* are deprecated.",
   "bananaDrop": "olly normally; olly-catch for 0.25 s after a catch; olly-hurt while invulnerable",
   "fallback": "Load() may return null; keep the placeholder drawing as the fallback"
  }

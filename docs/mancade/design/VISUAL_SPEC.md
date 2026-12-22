@@ -59,7 +59,7 @@ Ambient (all optional, off when the user disables Mancade extras; each triggers 
 Layout:
 - Top: title bar y 6-24, "MANCADE" Gold centred, small hearts at both ends.
 - Grid 3 columns x 2 rows, each card **88 x 52**, gutters 8, origin x 20, y 30 (rows at y 30-82 and 90-142; 3x88+2x8 = 280, margin 20).
-- Card contents: top 36 px = key art thumbnail (see 6), bottom 16 px = name label. Row 1 = available games (Flappy Quacky, Banana Drop, Whack-a-Papa), row 2 = locked (Fetch Frenzy, Memory Paws, Cow Conga).
+- Card contents: top 36 px = key art thumbnail (see 6), bottom 16 px = name label. Row 1 = available games (Floppy Cow, Banana Drop, Whack-a-Papa), row 2 = locked (Fetch Frenzy, Memory Paws, Cow Conga).
 - Hint bar y 148-176 (the host owns y 180-200): hint text left (`ARROWS MOVE  ENTER PLAY  ESC BACK`), high score of focused game right.
 Controls: arrows/WASD move focus (wraps), Enter/Space/click = select, Esc = back to cottage, mouse hover moves focus, Tab cycles. Gamepad later: D-pad = arrows, A = Enter, B = Esc, Start = pause. Navigation is a pure grid index (0-5) in logic so a gamepad is just another input source.
 States (card):
@@ -80,7 +80,7 @@ No flashing >2 Hz anywhere, no full-screen white flashes. Focus must be visible 
 ## 6. Sprites and animations — first three games
 Standard: one strip PNG per clip + the shared `sprite-manifest.json`. Reused existing art is marked REUSE; NEW means to draw.
 
-### Flappy Quacky (play area 320 x 180, scrolls left)
+### Floppy Cow (formerly Floppy Cow; play area 320 x 180, scrolls left)
 | asset | size | frames | notes |
 |---|---|---|---|
 | quacky fly | 16x16 | 4 @0.09s | REUSE `quacky/fly.png`, drawn 3x |
