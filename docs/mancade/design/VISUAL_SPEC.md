@@ -2,7 +2,7 @@
 
 > Game sprite sizes and file names are now defined by [asset-manifest.md](asset-manifest.md), which replaces the early sprite tables in section 6 where they differ (the games load one static image per character).
 
-**Status:** design spec plus rough P0 placeholder sprites in `src/App/Art/mancade/`. Sprite sizes, palettes and file names here are the source of truth for `sprite-manifest.json`.
+**Status:** design spec plus rough P0 placeholder sprites in `src/App/Art/mancade/`. Sprite sizes, palettes and file names here are the source of truth for the early design; `asset-manifest.md` wins for shipped files.
 
 ## 0. Existing art and conventions
 - Windows app: `src/` (C# WinForms, .NET Framework 4.8). The Mac Swift side is out of scope.
@@ -41,7 +41,7 @@ Max 16 colors per sprite, 1px #3a2630 (the cottage outline colour, NOT Theme.Ink
 ## 4. Cabinet (in the cottage)
 Cell **26 x 35 art px**, exactly `Cabinet.Bounds` (104 x 140 at 4x) in the cottage room. The body is 24 x 34 with a 1 px margin. Hover is a brighter screen and marquee, not an outline, so nothing leaves the cell. It stays small next to the fireplace and does not dominate the room.
 Look: warm wood body in the room's browns (sampled from `cottage_room.png`), rounded top, red marquee with gold lights (letters are a stand-in until the font decision), 14 x 10 screen (ScreenNight), joystick and two round buttons on a rose panel, and a 6 x 3 coin door with a heart-coloured slot. "INSERT LOVE" does not fit at this size, so the heart and coin slot carry the joke.
-Sheets (26 x 35 cells, one flat PNG strip per state in `src/App/Art/mancade/`, listed in `sprite-manifest.json`):
+Sheets (26 x 35 cells, one flat PNG strip per state in `src/App/Art/mancade/`, listed in `asset-manifest.md`):
 | state | frames | seconds/frame | notes |
 |---|---|---|---|
 | idle | 1 | - | screen shows static attract icon (tiny banana) |
@@ -80,7 +80,7 @@ Overlays (all share one **panel 200x110, centred**, ScreenNight 90% alpha, Cream
 No flashing >2 Hz anywhere, no full-screen white flashes. Focus must be visible without colour alone (border thickness + lift).
 
 ## 6. Sprites and animations — first three games
-Standard: one strip PNG per clip + the shared `sprite-manifest.json`. Reused existing art is marked REUSE; NEW means to draw.
+Standard: one strip PNG per clip, listed in `asset-manifest.md`. Reused existing art is marked REUSE; NEW means to draw.
 
 ### Flappy Quacky (play area 320 x 180, scrolls left)
 | asset | size | frames | notes |
@@ -135,7 +135,7 @@ Reduced motion = one setting `arcade.reducedMotion` (also follow Windows `System
 
 ## 8. Integration (contract published in `docs/mancade/architecture.md`)
 This branch touches only `docs/mancade/design/`, `src/App/Art/mancade/` and `tools/mancade_art.py`.
-- **Loading:** `ArcadeAssets.Load(name)` reads the embedded resource `ArpitasAnimals.Art.mancade.<name>.png` (lower-case letters, digits, `-`, `_`; at most 64 characters). `ArpitasAnimals.csproj` already embeds `Art/mancade/*.png`, so sprites are flat PNGs named `<sprite>-<state>.png`. Frame counts and timings are in `sprite-manifest.json` for game code to mirror.
+- **Loading:** `ArcadeAssets.Load(name)` reads the embedded resource `ArpitasAnimals.Art.mancade.<name>.png` (lower-case letters, digits, `-`, `_`; at most 64 characters). `ArpitasAnimals.csproj` already embeds `Art/mancade/*.png`, so sprites are flat PNGs named `<sprite>-<state>.png`. Frame counts are in `asset-manifest.md`.
 - **Cabinet:** `Cabinet.Draw` currently paints rectangles. Using the new sprites means drawing the `cabinet-*` strips into `Cabinet.Bounds`. That file belongs to the integration owner, so the swap is requested, not made.
 - **Menu and overlays:** drawn by the host (`ArcadeWindow`). Section 5 is the layout, at 2x in the 640 x 400 view with the bottom 40 units left to the host.
 - **Reduced motion:** needs a host setting that is not in the contract yet.
