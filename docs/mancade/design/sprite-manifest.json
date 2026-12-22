@@ -587,5 +587,13 @@
   "flappy": "Floppy Cow: sprite = Vy < 0 ? arpa : arpa-down; on collision / GameOver use arpa-hit; draw reed-body tiles then reed-cap-*. quacky* are deprecated.",
   "bananaDrop": "olly normally; olly-catch for 0.25 s after a catch; olly-hurt while invulnerable",
   "fallback": "Load() may return null; keep the placeholder drawing as the fallback"
+ },
+ "likeness": {
+  "rule": "Every game sprite follows the existing character art (palette sampled from it, same hair, glasses, clothing and markings). The only deliberate departures are game poses: Olly with arms raised, Arpa with tiny wings, Mama holding her velna.",
+  "papa": "src/App/Art/papa/tan-*.png (family branch): short styled black hair, trimmed beard, amber glasses, tan jacket over dark tee",
+  "mama": "src/App/Art/mama/pink-*.png (family branch): long wavy brown hair, glasses, red lips, gold jhumkas, rose kurta with gold embroidery",
+  "olly": "mac/art/olly/idle.png: red-brown shaggy fur (#b04c1a / #803010), tan face disc, outline #3b1a0a",
+  "arpa": "src/App/Art/clover/idle.png: Holstein, cream #e6e1d9, black patches, pink muzzle, outline #1c1a1c",
+  "note": "The Papa and Mama art lives on the family branch, not on this integration branch; the likeness was checked against that checkout."
  }
 }
