@@ -111,7 +111,7 @@ internal static class Program
     {
         using (var assets = new ArcadeAssets())
             foreach (string key in new[] { "cabinet-idle", "cabinet-glow", "cabinet-hover", "cabinet-activated",
-                                           "cabinet-return", "heart-full", "heart-empty", "padlock", "card-9slice" })
+                                           "quacky", "olly", "banana", "coconut", "papa", "mama", "cabinet-return", "heart-full", "heart-empty", "padlock", "card-9slice" })
                 Check(assets.Load(key) != null, "Embedded Mancade art " + key);
     }
 
