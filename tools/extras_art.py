@@ -1,5 +1,5 @@
 """Paints the bigger things: the Christmas and winter trees (homes/tree_*.png, 2 points a pixel), the koi and the whales far off
-underwater (places/koi.png, places/whale.png, 2 points a pixel), Tierra's rocketship (bus/rocket.png, a point a pixel: standing,
+underwater (places/koi.png, places/whale.png: the shadows of humpbacks, 2 points a pixel), Tierra's rocketship (bus/rocket.png, a point a pixel: standing,
 then three frames of flames) and the pictures Diya takes (dogprops/snap_*.png).   python3 tools/extras_art.py   (after family_art.py)"""
 import math, random
 from pathlib import Path
@@ -66,34 +66,38 @@ def koi():
         a = p.a; on = a[..., 3] > 0; a[on, :3] = (a[on, :3] * .84 + np.array(far) * .16).astype("uint8"); s.paste(Image.fromarray(a, "RGBA"), (n * 30, 0))
     return s
 
+WHALE = (230, 104, 6)      # one frame's size, and how many
 def whale():
-    """A humpback a long way off, two frames of 128 x 48 (the tail up, the tail down), facing right."""
-    s = Image.new("RGBA", (256, 48)); back, side, belly, dark = (44, 84, 132), (58, 102, 150), (110, 152, 190), (30, 62, 106)
-    for f in range(2):
-        p = Pic(128, 48); lift = -1 if f == 0 else 1
-        cy = lambda t: 22 + lift * (1 - t) ** 3 * 7 - math.sin(t * math.pi) * 2
-        for x in range(12, 124):
-            t = (x - 12) / 111; hw = 1.8 + 10.5 * math.sin(math.pi * min(1, t ** 1.25 * .93)) ** .8 if t > .02 else 1.8
-            if t > .9: hw *= 1 - ((t - .9) / .1) ** 3 * .75
-            c0 = cy(t)
-            for y in range(48):
-                v = (y - c0) / (hw + 1.5)
-                if not -1 <= v <= 1: continue
-                low = v > .25 + (1 - t) * .7
-                c = belly if low else back if v < -.35 else side
-                if low and t > .48 and (y + int(t * 4)) % 2 == 0: c = mix(belly, dark, .35)          # the grooves under its chin
-                if abs(v) > .93: c = dark
-                p.set(x, y, c)
-        for k in range(14):          # flukes
-            for side_ in (-1, 1):
-                for w in range(max(1, 5 - k // 3)): p.set(14 - k * .75 + w, cy(0) + side_ * k * .62 + lift * k * .25, dark if w == 0 else back)
-        for k in range(26):          # the long flipper, sweeping back
-            for w in range(max(2, 6 - k // 6)): p.set(84 - k * .75 + w, 30 + k * (.52 if f == 0 else .3), mix(side, belly, .3) if w else dark)
-        for k in range(7): [p.set(52 - k + w, cy(.36) - 11 + k * .5 - (3 - abs(k - 3)) * .5, back) for w in range(5)]          # a small fin on its back
-        for x, y in ((106, 23), (107, 23), (106, 24)): p.set(x, y, (14, 28, 54))
-        p.set(107, 22, (190, 214, 236)); [p.set(x, 27 + (x - 104) // 7, dark) for x in range(104, 121)]          # its eye and its mouth
-        for i in range(9): p.set(111 + hsh(i, 5) * 9, 16 + hsh(i, 6) * 5, mix(side, belly, .5))
-        s.paste(Image.fromarray(p.a, "RGBA"), (f * 128, 0))
+    """The shadow of a humpback a long way off, facing right: the long knobbly flipper, the little fin on its hump, broad notched flukes. See-through."""
+    w, h, n = WHALE; s = Image.new("RGBA", (w * n, h)); K = 4
+    def smooth(pts, steps=10):          # a curve through the points
+        P = [np.array(q, float) for q in pts]; out = []
+        for a, b, c, d in zip([P[0]] + P[:-2], P[:-1], P[1:], P[2:] + [P[-1]]):
+            for t in np.linspace(0, 1, steps, endpoint=False): out.append(tuple(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3)))
+        return out + [tuple(P[-1])]
+    back = [(30, 47), (46, 42), (62, 36), (74, 31), (80, 27), (84, 22), (88, 22), (91, 25), (100, 25), (122, 22), (146, 22), (168, 25), (188, 30), (206, 37), (220, 44), (224, 48)]
+    front = [(224, 48), (222, 53), (212, 59), (196, 65), (176, 69), (152, 70), (126, 69), (100, 65), (76, 60), (54, 55), (38, 52), (30, 51)]
+    fluke_a = [(33, 47), (25, 40), (17, 31), (10, 23), (3, 18), (5, 27), (9, 35), (13, 41), (17, 45), (15, 49)]; fluke_b = [(15, 49), (18, 53), (15, 59), (11, 66), (6, 74), (15, 71), (22, 64), (28, 57), (33, 51)]
+    fin = [(166, 62), (160, 70), (149, 79), (137, 87), (124, 94), (113, 98), (108, 97), (113, 91), (122, 84), (131, 76), (139, 69), (146, 63)]
+    far = [(176, 64), (174, 72), (168, 80), (160, 86), (155, 86), (158, 78), (162, 70), (164, 64)]
+    for f in range(n):
+        ph = 2 * math.pi * f / n; beat = math.sin(ph); lag = math.sin(ph - .9)
+        def bend(q): x, y = q; t = max(0, 1 - x / 120); return x, y + beat * 9 * t ** 2 + math.sin(ph + 1.6) * 1.2
+        def tail(q): x, y = bend(q); return x, y + lag * 5 * max(0, (33 - q[0]) / 33)
+        def row(q, x0, y0, by): x, y = q[0] - x0, q[1] - y0; a = by * (.10 * math.sin(ph + .6)); return bend((x0 + x * math.cos(a) - y * math.sin(a), y0 + x * math.sin(a) + y * math.cos(a)))
+        def mask(polys):
+            im = Image.new("L", (w * K, h * K)); d = ImageDraw.Draw(im); [d.polygon([(x * K, y * K) for x, y in q], fill=255) for q in polys]; return np.array(im.resize((w, h), Image.BOX)).astype(float) / 255
+        knobs = [q if k % 9 or k > 50 else (q[0] + 1.6, q[1] + 1.6) for k, q in enumerate(smooth(fin))]          # bumps along the front of the flipper
+        jaw = [(q[0], q[1] - (1.4 if q[0] > 190 and k % 8 == 0 else 0)) for k, q in enumerate(smooth(back))]          # and on its head
+        body = mask([[bend(q) for q in jaw + smooth(front)[1:]], [tail(q) for q in smooth(fluke_a) + smooth(fluke_b)[1:]]]); arm = mask([[row(q, 158, 64, 1) for q in knobs]]); other = mask([[row(q, 170, 64, -1) for q in smooth(far)]])
+        a = np.maximum(np.maximum(body * .50, arm * .60), other * .36); px = np.zeros((h, w, 4), "uint8"); px[..., :3] = (10, 30, 66)
+        ys, xs = np.mgrid[:h, :w]
+        for k in range(7):          # the long grooves under its throat, only just there
+            for x in range(124 + k * 17 % 30, 214):
+                t = (x - 122) / 92; y = round(bend((x, 0))[1] + 67.5 - k * 2.6 * (1 - t * .35) - t ** 2.2 * (12 - k * .9))
+                if 0 <= y < h and body[y, x] > .9 and arm[y, x] < .1 and (x + k) % 9: a[y, x] -= .07
+        eye = bend((190, 50)); a[int(eye[1]), int(eye[0])] += .2; a[int(eye[1]), int(eye[0]) + 1] += .2
+        px[..., 3] = (np.clip(np.round(a * 20) / 20, 0, 1) * 255).astype("uint8"); px[a < .08] = 0; s.paste(Image.fromarray(px, "RGBA"), (f * w, 0))
     return s
 
 def head(who, look, frame=0, clip="idle"):

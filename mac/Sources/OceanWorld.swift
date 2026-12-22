@@ -358,7 +358,7 @@ final class OceanWorldModel: ObservableObject {
         guard repaint else { return }
         defer { layoutHomes() }
 
-        landGroup.sublayers = nil; waterGroup.sublayers = nil; weeds = []; fish = []; distant = []
+        landGroup.sublayers = nil; waterGroup.sublayers = nil; (weeds.map(\.layer) + fish.map(\.layer) + distant.map(\.layer)).forEach { $0.removeFromSuperlayer() }; weeds = []; fish = []; distant = []          // the last world's stay behind
         let landH = Scenery.treeRoom + Scenery.landAbove + Scenery.landBelow
         let land = picture(Scenery.land(width: s.width, snow: place.snows ? snowLevel : 0, look: Season.look, place: place))
         landPicture = land
@@ -395,9 +395,9 @@ final class OceanWorldModel: ObservableObject {
         }
         if place != .beach {
             for i in 0..<2 {
-                let whale = place == .arctic, frames = whale ? (0..<2).compactMap { Scenery.cell("whale", 128, $0) } : [Scenery.cell("koi", 30, i * 2 + 1)].compactMap { $0 }
+                let whale = place == .arctic, frames = whale ? (0..<6).compactMap { Scenery.cell("whale", 230, $0) } : [Scenery.cell("koi", 30, i * 2 + 1)].compactMap { $0 }
                 guard let f = frames.first else { continue }
-                let l = picture(f); distant.append(Distant(layer: l, frames: frames, whale: whale, i: i)); bed.insertSublayer(l, at: 0)
+                let l = picture(f); distant.append(Distant(layer: l, frames: frames, whale: whale, i: i)); if whale { bed.insertSublayer(l, at: 0) } else { waterGroup.insertSublayer(l, below: bed) }          // the sea floor is hidden from the land, the koi aren't
             }
         }
         if place == .beach { bed.addSublayer(club.layer); swimLayer.addSublayer(club.front) } else { club.layer.removeFromSuperlayer(); club.front.removeFromSuperlayer() }      // the club is at the beach
@@ -689,10 +689,10 @@ final class OceanWorldModel: ObservableObject {
         for l in [backCrest, frontCrest] { l.transform = CATransform3DMakeScale(1, 1 + 0.7 * slosh, 1) }
 
         for d in distant where flood > 0 || !d.whale {
-            let k = Double(d.i), right = d.i % 2 == 0, wide: CGFloat = d.whale ? 256 : 60, span = size.width + 2 * wide + (d.whale ? 260 : 0)
+            let k = Double(d.i), right = d.i % 2 == 0, wide: CGFloat = d.whale ? 460 : 60, span = size.width + 2 * wide + (d.whale ? 260 : 0)
             let at = (CGFloat(hash(d.i, d.whale ? 197 : 198)) * size.width + CGFloat(elapsed * (d.whale ? 13 + k * 5 : 16 + k * 6))).truncatingRemainder(dividingBy: span) - wide / 2
-            if d.whale { d.layer.contents = d.frames[Int(elapsed * 0.7 + k * 0.5) % d.frames.count] }
-            let y = d.whale ? -size.height * (0.26 + 0.3 * CGFloat(d.i)) + CGFloat(sin(elapsed * 0.5 + k * 2)) * 9 : -24 - 7 * CGFloat(d.i) + CGFloat(sin(elapsed * 1.2 + k * 2)) * 2
+            if d.whale { d.layer.contents = d.frames[Int(elapsed * 3 + k * 2.5) % d.frames.count] }
+            let y = d.whale ? -size.height * (0.25 + 0.36 * CGFloat(d.i)) + CGFloat(sin(elapsed * 0.5 + k * 2)) * 9 : -24 - 7 * CGFloat(d.i) + CGFloat(sin(elapsed * 1.2 + k * 2)) * 2
             d.layer.position = CGPoint(x: (right ? at : size.width - at).rounded(), y: y.rounded()); d.layer.transform = CATransform3DMakeScale(right ? 1 : -1, 1, 1)
         }
         if flood > 0 {

@@ -346,6 +346,6 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Diya's camera: snap_arpita, snap_tierra, snap_both in family.json ('leadGap' stands her further off, 'call' is what she shouts); prints in dogprops/snap_*.png.
 - Tierra leaves by rocketship: src/Core/RocketRide.cs, src/App/RocketView.cs, mac/Sources/RocketLaunch.swift (same numbers). IRideHome marks the bus and the rocket.
 - Papa's first look is "shuffle": every outfit in one strip, changing at most three times a second (tools/family_art.py `shuffled`). It's only art, so it costs nothing. Picking Tan, Olive or Denim stops it.
-- Big Christmas and winter trees (homes/tree_*.png, `BigTrees`/`bigTrees` in Scenery), koi and whales (places/koi.png, whale.png, `Distant`), all from tools/extras_art.py. The igloo is in tools/place_art.py, big enough for a door later.
+- Big Christmas and winter trees (homes/tree_*.png, `BigTrees`/`bigTrees` in Scenery), koi and the shadows of humpbacks (places/koi.png, whale.png: 460 points long, see-through, six frames, `Distant`), all from tools/extras_art.py. The igloo is in tools/place_art.py, big enough for a door later.
 - Mac petals: the emitter ends at the ground and lives long enough to get there.
 - Ideas Manny hasn't chosen from yet: docs/ideas.md.

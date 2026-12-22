@@ -207,16 +207,16 @@ namespace ArpitaCore
             if (p.Info.Id != Arpit && p.Info.Id != Tierra || p.Done || p.Activity == PetActivity.Leaving) return false;
             p.EndErrand();
             if (!p.Give(p.Info.Id == Tierra ? new RocketRide(ctx.Screen.MaxY) : (Errand)new BusRide(ctx.Screen.MaxX, ctx.Screen.MaxY))) return false;
-            Goodbye(p.Pos.X, 6, ctx, pets);
+            Goodbye(p.Pos.X, 6, ctx, pets, p.Info.Id == Tierra ? "rocket_wave" : "bus_wave");
             return true;
         }
 
         /// <summary>The bus has come for Arpit: everybody on the land waves.</summary>
-        public static void Goodbye(double x, double secs, PetContext ctx, IList<DesktopPet> pets)
+        public static void Goodbye(double x, double secs, PetContext ctx, IList<DesktopPet> pets, string line = "bus_wave")
         {
             if (!Land(ctx)) return;
             int n = 0;
-            foreach (DesktopPet p in pets) if (p.Info.IsPerson && !(p.Errand is IRideHome) && (Ready(p, ctx, true) || p.Errand is GatherPart && p.Activity != PetActivity.Leaving)) { p.EndErrand(); p.Give(new Wave(x, secs, 0.6 + n++ * 1.5)); }
+            foreach (DesktopPet p in pets) if (p.Info.IsPerson && !(p.Errand is IRideHome) && (Ready(p, ctx, true) || p.Errand is GatherPart && p.Activity != PetActivity.Leaving)) { p.EndErrand(); p.Give(new Wave(x, secs, 0.6 + n++ * 1.5, line)); }
         }
 
         private static double rest = 25;
@@ -555,12 +555,13 @@ namespace ArpitaCore
     public sealed class Wave : Errand
     {
         private readonly double x, secs, say;
-        public Wave(double x, double secs, double say) { this.x = x; this.secs = secs; this.say = say; Kind = "wave"; Priority = 4; }
+        private readonly string line;
+        public Wave(double x, double secs, double say, string line = "bus_wave") { this.line = line; this.x = x; this.secs = secs; this.say = say; Kind = "wave"; Priority = 4; }
         public override PetActivity Activity => PetActivity.Sitting;
         public override bool Step(DesktopPet p, double dt, PetContext ctx)
         {
             T += dt; p.FacingRight = x > p.Pos.X; p.Show("laugh"); Stand(p, ctx);
-            if (T > say && T - dt <= say) { p.Hush(); ctx.World.Voice.Speak(p, "bus_wave"); }
+            if (T > say && T - dt <= say) { p.Hush(); ctx.World.Voice.Speak(p, line); }
             return T < secs;
         }
     }

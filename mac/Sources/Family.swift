@@ -85,7 +85,7 @@ final class Dodging { let who: OceanActor; var way: CGFloat, jump = -1.0, turn =
 final class Boo { let papa: OceanActor, them: OceanActor; var part = 0, t = 0.0; init(_ p: OceanActor, _ o: OceanActor) { papa = p; them = o } }
 /// Mama or Papa with one of the dogs.
 final class Doting { let who: OceanActor, dog: OceanActor, treat = chance(0.35); var t = 0.0, there = false; init(_ a: OceanActor, _ d: OceanActor) { who = a; dog = d } }
-final class Waving { let who: OceanActor, x: CGFloat, secs: Double, say: Double; var t = 0.0; init(_ a: OceanActor, _ x: CGFloat, _ secs: Double, _ say: Double) { who = a; self.x = x; self.secs = secs; self.say = say } }
+final class Waving { let who: OceanActor, x: CGFloat, secs: Double, say: Double, line: String; var t = 0.0; init(_ a: OceanActor, _ x: CGFloat, _ secs: Double, _ say: Double, _ line: String) { who = a; self.line = line; self.x = x; self.secs = secs; self.say = say } }
 
 final class FamilyLife {
     var rest = 25.0, gathering: Gathering?, velna: Velna?, dodging: [Dodging] = [], boo: Boo?, doting: [Doting] = [], waving: [Waving] = []
@@ -153,7 +153,7 @@ extension OceanWorldModel {
     func goodbye(x: CGFloat, leaving: String = "arpit") {
         guard dryLand else { return }
         if family.gathering != nil { endGathering() }
-        for (n, a) in actors.filter({ humans.contains($0.pet.info.id) && $0.pet.info.id != leaving && kinReady($0, true) }).enumerated() { take(a); family.waving.append(Waving(a, x, 6, 0.6 + Double(n) * 1.5)) }
+        for (n, a) in actors.filter({ humans.contains($0.pet.info.id) && $0.pet.info.id != leaving && kinReady($0, true) }).enumerated() { take(a); family.waving.append(Waving(a, x, 6, 0.6 + Double(n) * 1.5, leaving == "tierra" ? "rocket_wave" : "bus_wave")) }
     }
     private func newOutfit(_ a: OceanActor) -> Bool {
         guard let change = Family.nextOutfit, a.place == .land else { return false }
@@ -186,7 +186,7 @@ extension OceanWorldModel {
         for d in f.doting { if here(d.who), here(d.dog) { step(d, dt) } else { f.doting.removeAll { $0 === d }; letGo(d.who) } }
         for w in f.waving {
             w.t += dt; w.who.pet.clipTime += dt; w.who.pet.facingRight = w.x > w.who.pet.x; w.who.pet.play("laugh"); w.who.pet.y = 0
-            if w.t > w.say && w.t - dt <= w.say { w.who.pet.hush(); voice.speak(w.who.pet, "bus_wave") }
+            if w.t > w.say && w.t - dt <= w.say { w.who.pet.hush(); voice.speak(w.who.pet, w.line) }
             if w.t > w.secs || !here(w.who) { f.waving.removeAll { $0 === w }; letGo(w.who) }
         }
         f.rest -= dt

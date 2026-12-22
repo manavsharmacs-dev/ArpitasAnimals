@@ -521,8 +521,8 @@ namespace ArpitaApp
             for (int k = 0; k < 3; k++) Cell("koi", 30, (i + k) % 4, c, new[] { 50, 22, 0 }[k], new[] { 13, 0, 28 }[k]);
             return c;
         }
-        /// <summary>Far off: a whale in the Arctic (two frames), a koi near the top of the pond. Null at the beach.</summary>
-        public static Canvas Distant(WorldPlace place, int i, int frame) => place == WorldPlace.Arctic ? Cell("whale", 128, frame) : place == WorldPlace.Garden ? Cell("koi", 30, i * 2 + 1) : null;
+        /// <summary>Far off: the shadow of a humpback in the Arctic (six frames), a koi near the top of the pond. Null at the beach.</summary>
+        public static Canvas Distant(WorldPlace place, int i, int frame) => place == WorldPlace.Arctic ? Cell("whale", 230, frame) : place == WorldPlace.Garden ? Cell("koi", 30, i * 2 + 1) : null;
 
         /// <summary>A school of three fish, facing right.</summary>
         public static Canvas School(int i, WorldPlace place = WorldPlace.Beach)
