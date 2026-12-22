@@ -118,7 +118,7 @@ Difficulty feedback: speed tiers every 20 pts show a "FASTER!" tag (Gold, 0.8s, 
 | mama bust pop-up | 32x32 | rise 3, up-idle 2, whacked(angry) 3, hide 2 | NEW bust, matched to `mama/pink-mad` for the angry frame |
 | mallet | 24x24 | idle 1, swing 3 @0.04 | NEW toy mallet, Crimson head with heart |
 | hit star | 12x12 | 3 @0.05 | NEW burst |
-Distinguishing rule (fairness): Papa = **tan outfit variant, mischievous grin, jaunty hat, rises with a little bounce**. Mama = **pink outfit variant (default), hair/dupatta silhouette (no hat), a pink heart badge floating above her head every frame (always visible), rises slowly and steadier**. Colour is never the only cue: shape (hat vs hair bun/dupatta), heart badge, and a different rise sound/motion. Hitting Mama: she plays `mad`, -1 life, screen does a 2px shake (skipped in reduced motion). Humour stays affectionate: Papa pokes out his tongue, Mama wags a finger.
+Likeness and fairness: each bust follows the existing character art. **Papa** = styled short black hair with a quiff, trimmed beard, amber round glasses, tan jacket over a dark tee, cheeky smirk. **Mama** = long wavy brown hair (dark roots, caramel ends) with a side-parted fringe, gold-brown glasses, red lips, big gold jhumkas, rose kurta with gold embroidery, and her velna held up. They differ in hair colour and width, clothing colour and props, never colour alone. Bonked: Papa gets swirl eyes and stars; Mama gets angry brows and a frown (hitting her is the penalty).
 
 ## 7. Transitions and effects (timings for the host to implement)
 | name | duration | spec | reduced-motion |
