@@ -109,7 +109,7 @@ namespace ArpitaApp.Mancade
             Invalidate();
         }
 
-        private void Menu()
+        private void ReturnToMenu()
         {
             StopGame(); state = ScreenState.Menu; message = null; timer.Stop(); Invalidate();
         }
@@ -174,7 +174,7 @@ namespace ArpitaApp.Mancade
             bool fresh = keys.Add(key);
             if (key == Keys.Escape)
             {
-                if (fresh) { if (state == ScreenState.Menu || state == ScreenState.Entering) Close(); else Menu(); }
+                if (fresh) { if (state == ScreenState.Menu || state == ScreenState.Entering) Close(); else ReturnToMenu(); }
                 return true;
             }
             if (key == Keys.M) { if (fresh) { muted = !muted; Invalidate(); } return true; }
@@ -192,7 +192,7 @@ namespace ArpitaApp.Mancade
                 Invalidate();
             }
             else if (fresh && action == ArcadeAction.Primary && state == ScreenState.Paused) TogglePause();
-            else if (fresh && action == ArcadeAction.Primary && state == ScreenState.Results) Menu();
+            else if (fresh && action == ArcadeAction.Primary && state == ScreenState.Results) ReturnToMenu();
             return true;
         }
 
@@ -224,7 +224,7 @@ namespace ArpitaApp.Mancade
             RectangleF v = Viewport();
             if (!v.Contains(e.Location)) return;
             var p = new PointF((e.X - v.X) * W / v.Width, (e.Y - v.Y) * H / v.Height);
-            if (ExitBox.Contains(p)) { if (state == ScreenState.Menu || state == ScreenState.Entering) Close(); else Menu(); }
+            if (ExitBox.Contains(p)) { if (state == ScreenState.Menu || state == ScreenState.Entering) Close(); else ReturnToMenu(); }
             else if (MuteBox.Contains(p)) muted = !muted;
             else if (PauseBox.Contains(p)) TogglePause();
             else if (state == ScreenState.Menu)
@@ -234,7 +234,7 @@ namespace ArpitaApp.Mancade
             }
             else if (state == ScreenState.Paused && ContinueBox.Contains(p)) TogglePause();
             else if ((state == ScreenState.Paused || state == ScreenState.Results) && RestartBox.Contains(p)) StartGame();
-            else if (state == ScreenState.Results && ContinueBox.Contains(p)) Menu();
+            else if (state == ScreenState.Results && ContinueBox.Contains(p)) ReturnToMenu();
             Invalidate();
         }
 
