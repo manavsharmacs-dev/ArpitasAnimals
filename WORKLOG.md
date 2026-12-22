@@ -329,3 +329,11 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Limits are now 5 animals plus 6 people; six open places are left on the People page.
 - Windows: 126 tests passed; watched running under Wine (no voice there, so the spoken greeting is untested; a real Windows PC is too).
 - Mac: built on Manny's Mac; `--selftest` and `--worldtest` pass (the world test now plays everything the family does, with dives in the middle, and the bus from land and water). The spoken greeting has not been listened to.
+
+## 2026-12-21 (Grok, Mancade gameplay specs)
+- Prepared implementation-ready gameplay specifications for the three approved Mancade minigames on branch `feature/mancade-gameplay` (worktree `~/Projects/ArpitasAnimals-mancade`).
+- Docs added under `docs/mancade/`: README, provisional Codex engine-contract assumptions, Flappy Quacky, Banana Drop, Whack-a-Papa, shared test matrix.
+- Each game spec covers loop, input actions, state model, scoring, difficulty, collision/fairness, failure/restart, tunable constants, tests, and Codex dependencies.
+- Codex has not published the shared game interface yet — no game C# modules implemented. No engine/cottage/score-persistence files touched.
+- Decisions: design resolution 480×320 y-down (assumption); abstract actions only; fairness caps documented (gap floors, coconut escape columns, 3-lane Whack layout); Mama longer active window + never dual-Mama.
+- Validation: documentation-only; no code/tests run.
