@@ -342,3 +342,10 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Confirmed origin `https://github.com/manavsharmacs-dev/ArpitasAnimals`; fetched `origin/feature/mancade-foundation` (Codex `IArcadeGame` contract).
 - Merged foundation into `feature/mancade-gameplay`; retargeted gameplay specs to published API (640×400, `ArcadeAction`/`ArcadeInput`, host-owned pause/restart, catalog ids `flappy-quacky` / `banana-drop` / `whack-a-papa`).
 - Note: `gh` CLI tokens in keyring are invalid; git HTTPS fetch/ls-remote works.
+
+## 2026-12-21 (Grok, Mancade game modules)
+- Merged latest `feature/mancade-foundation` (host window, scores, input hardening).
+- Implemented pure sims in `src/Core/Mancade/Games/` (FlappyQuacky, BananaDrop, WhackAPapa) + App `IArcadeGame` wrappers in `src/App/Mancade/Games/` with placeholder GDI art (Claude assets optional via ArcadeAssets).
+- Wired `ArcadeCatalog` Create factories for all three catalog ids.
+- Added gameplay tests under `tests/Mancade/`.
+- Playfield uses 640×360 (host reserves bottom 40). No Codex interface changes beyond catalog factory registration.
