@@ -110,7 +110,8 @@ struct PickerView: View {
     private var detail: some View {
         let p = Roster.find(app.selected) ?? Roster.all.first!
         let isOut = app.isOut(p.id), dog = p.id == "zorro" || p.id == "bruno"
-        let tabs = ["About", "Things to do"] + (dog ? ["Personality"] : []) + ["Looks"], now = tabs.contains(tab) ? tab : "About"
+        let tabs = ["About", "Things to do"] + (dog ? ["Personality"] : []) + (p.isPerson ? [Wonders.hereName] : []) + ["Looks"]
+        let now = tabs.contains(tab) ? tab : p.isPerson && ["In the Arctic", "In the garden", "On the beach"].contains(tab) ? Wonders.hereName : "About"
         return VStack(alignment: .leading, spacing: 9) {
             ZStack {
                 RoundedRectangle(cornerRadius: 14).fill(Color(p.accent).opacity(0.7))
@@ -126,6 +127,11 @@ struct PickerView: View {
                 case "Things to do": doTab(p, isOut)
                 case "Personality": traitsTab(p)
                 case "Looks": looksTab(p)
+                case Wonders.hereName:
+                    VStack(alignment: .leading, spacing: 7) {
+                        if !isOut { Text("Bring \(p.name) out first.").font(.system(size: 12)).foregroundColor(soft) }
+                        buttons(p, isOut, Wonders.toDo())
+                    }
                 default: aboutTab(p, dog)
                 }
             }
@@ -179,8 +185,17 @@ struct PickerView: View {
         return VStack(alignment: .leading, spacing: 7) {
             if !isOut { Text("Bring \(p.name) out first.").font(.system(size: 12)).foregroundColor(soft) }
             else if !app.ocean.isActive { Text("Open the island first.").font(.system(size: 12)).foregroundColor(soft) }
+            buttons(p, isOut, OceanWorldModel.actions(p.id))
+            if p.id == "zorro" || p.id == "bruno" {
+                Text("On the desktop: click to pet, double-click for \(p.id == "zorro" ? "belly rubs" : "scratches"), drag to pick him up. Fling his toys!")
+                    .font(.system(size: 11)).foregroundColor(soft).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private func buttons(_ p: PetInfo, _ isOut: Bool, _ all: [(key: String, title: String)]) -> some View {
             LazyVGrid(columns: [GridItem(.flexible(), spacing: 7), GridItem(.flexible(), spacing: 7)], spacing: 7) {
-                ForEach(OceanWorldModel.actions(p.id), id: \.key) { a in
+                ForEach(all, id: \.key) { a in
                     Button { app.ocean.act(p.id, a.key); traitsVersion += 1 } label: {
                         Text(a.title).font(.system(size: 12, weight: .semibold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
                             .frame(maxWidth: .infinity).padding(.vertical, 8)
@@ -189,11 +204,6 @@ struct PickerView: View {
                     }.buttonStyle(.plain).disabled(!isOut || !app.ocean.isActive).opacity(isOut && app.ocean.isActive ? 1 : 0.45)
                 }
             }
-            if p.id == "zorro" || p.id == "bruno" {
-                Text("On the desktop: click to pet, double-click for \(p.id == "zorro" ? "belly rubs" : "scratches"), drag to pick him up. Fling his toys!")
-                    .font(.system(size: 11)).foregroundColor(soft).fixedSize(horizontal: false, vertical: true)
-            }
-        }
     }
 
     private func traitsTab(_ p: PetInfo) -> some View {

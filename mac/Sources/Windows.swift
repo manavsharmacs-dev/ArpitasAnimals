@@ -145,6 +145,11 @@ extension AppModel {
         }
         if ocean.isActive {
             let dog = pet as? DogPet, all = OceanWorldModel.actions(pet.info.id).filter { $0.key != "call" }
+            if humans.contains(pet.info.id) {
+                let here = NSMenuItem(title: Wonders.hereName, action: nil, keyEquivalent: ""), sub = NSMenu()
+                for a in Wonders.toDo() { let i = NSMenuItem(title: a.title, action: #selector(AppModel.menuAct(_:)), keyEquivalent: ""); i.target = self; i.representedObject = [pet.info.id, a.key]; sub.addItem(i) }
+                here.submenu = sub; menu.addItem(here)
+            }
             // The dogs' full list; just the highlights for everyone else.
             for a in dog != nil ? all : all.filter({ pet.info.id == "arpita" || Family.ids.contains(pet.info.id) && $0.key != "club" || ["inky", "boop", "teddy"].contains(pet.info.id) || ["found", "home", "sweet"].contains($0.key) || $0.key.hasPrefix("trick:") }) {
                 let it = NSMenuItem(title: a.title, action: #selector(AppModel.menuAct(_:)), keyEquivalent: "")

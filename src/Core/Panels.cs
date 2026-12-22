@@ -43,6 +43,9 @@ namespace ArpitaCore
         public const string FactsSetting = "factEvery";
         public static readonly string[] FactOptions = { "Off", "Rarely", "Sometimes", "Often" };
 
+        /// <summary>What anybody can do in the world she's in (skating, the bonfire…).</summary>
+        public static List<PanelItem> InThisWorld() => Wonders.HereToDo().Select(t => new PanelItem { Kind = PanelItemKind.Action, Key = t[0], Label = t[1], NeedsOut = true }).ToList();
+
         public static List<PanelItem> For(PetInfo pet)
         {
             var items = new List<PanelItem>

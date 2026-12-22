@@ -107,7 +107,7 @@ final class FamilyLife {
 
 extension OceanWorldModel {
     private func member(_ id: String) -> OceanActor? { actors.first { $0.pet.info.id == id } }
-    private var dryLand: Bool { flood < 0.02 && !underwater && party == nil }
+    var dryLand: Bool { flood < 0.02 && !underwater && party == nil }
 
     /// On the land and not in the middle of something (asked: her buttons can interrupt a visit or a cuddle).
     private func kinReady(_ a: OceanActor?, _ asked: Bool) -> Bool {

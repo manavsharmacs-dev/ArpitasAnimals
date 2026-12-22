@@ -54,6 +54,31 @@ namespace ArpitaTests
         }
 
         [Test]
+        public static void NobodyWalksOverTheIgloo()
+        {
+            var s = In(WorldPlace.Arctic, false, "arpita", "manny", "zorro", "sheldon", "clover"); Wonders.Thing g = Wonders.Things.Find(t => t.Key == "igloo"); int near = 0;
+            for (int round = 0; round < 12; round++)
+            {
+                foreach (DesktopPet p in s.Pets) if (p.HasLane) p.LaneTarget = Shore.MaxLane;
+                s.Run(10, () => { foreach (DesktopPet p in s.Pets) if (!Shore.InWater(p) && p.HasLane && Math.Abs(p.Pos.X - g.At * 1366) < g.Wide) { near++; Assert.True(p.Lane < g.Lane, p.Info.Id + " is on the igloo: " + p.Lane); } });
+            }
+            Assert.True(near > 0, "nobody went by");
+            Assert.True(s.World.Wonders.Sprites.Exists(x => x.Id == "igloo" && x.Click == null), "the igloo is there");
+        }
+
+        [Test]
+        public static void EverybodyHasButtonsForThisWorld()
+        {
+            var s = In(WorldPlace.Arctic, false, "arpita", "manny", "papa"); s.Run(1);
+            var keys = Panels.InThisWorld().Select(i => i.Key).ToList();
+            Assert.True(new[] { "skating", "sledding", "snowball", "snowman", "cocoa" }.All(keys.Contains) && !keys.Contains("bonfire") && !keys.Contains("balloon"), string.Join(",", keys));
+            s.World.Wonders.Click("cocoa", s.Ctx(), s.Pets, s.Pets[1]); s.Run(1);
+            s.World.Wonders.Click("skating", s.Ctx(), s.Pets, s.Pets[1]);      // changes her mind
+            Assert.True((s.Pets[1].Errand as GatherPart)?.Plan.What.Key == "skating", "he goes skating");
+           
+        }
+
+        [Test]
         public static void PapaKnocksTheSandcastleDown()
         {
             var s = In(WorldPlace.Beach, false, "arpita", "papa"); GatherPlan plan = null;

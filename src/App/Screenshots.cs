@@ -61,6 +61,7 @@ namespace ArpitaApp
                 Shot(zorroLooks, 0.1, Path.Combine(dir, "07d-zorro-looks.png"));
                 Shot(new MainUi(new SelectModel(dockState), art, "quacky"), 0.1, Path.Combine(dir, "07e-quacky-controls.png"));
                 Shot(new MainUi(new SelectModel(dockState), art, "arpita"), 0.1, Path.Combine(dir, "07f-arpita-controls.png"));
+                Shot(new MainUi(new SelectModel(dockState), art, "arpita") { ShowHere = true }, 0.1, Path.Combine(dir, "07f2-arpita-here.png"));
                 Shot(new MainUi(new SelectModel(new AppState { Selected = "arpita" }), art), 0.1, Path.Combine(dir, "07g-select-arpita.png"));
                 Shot(new MainUi(new SelectModel(dockState), art, "manny"), 0.1, Path.Combine(dir, "07h-manav-controls.png"));
                 Shot(new MainUi(new SelectModel(dockState), art, "manny") { ShowLooks = true }, 0.1, Path.Combine(dir, "07i-manav-outfits.png"));

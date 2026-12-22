@@ -32,7 +32,8 @@ namespace ArpitaApp
         private double toastUntil;
         private string lastFrameSignature = "";
         public bool ShowLooks { set => looksTab = value; }
-        private bool traitsTab, looksTab;      // the dogs' panel: "Things to do", "Personality" or "Looks"
+        public bool ShowHere { set => hereTab = value; }
+        private bool traitsTab, looksTab, hereTab;      // the dogs' panel: "Things to do", "Personality" or "Looks"
 
         // Hooks to the rest of the app
         public Action Minimize;
@@ -674,7 +675,9 @@ namespace ArpitaApp
             if (tabs)
             {
                 y -= 8;
-                FilterPill(g, "tab.do", new RectangleF(card.X + 30, y, 140, 32), "Things to do", !traitsTab && !looksTab, () => traitsTab = looksTab = false, false);
+                FilterPill(g, "tab.do", new RectangleF(card.X + 30, y, 140, 32), "Things to do", !traitsTab && !looksTab && !hereTab, () => traitsTab = looksTab = hereTab = false, false);
+                if (p.IsPerson) FilterPill(g, "tab.here", new RectangleF(card.X + 280, y, 140, 32), Wonders.HereName, hereTab && !looksTab, () => { hereTab = true; looksTab = false; }, false);
+                if (p.IsPerson && hereTab) items = Panels.InThisWorld();
                 if (dog) FilterPill(g, "tab.traits", new RectangleF(card.X + 180, y, 130, 32), "Personality", traitsTab, () => { traitsTab = true; looksTab = false; }, false);
                 FilterPill(g, "tab.looks", new RectangleF(card.X + (dog ? 320 : 180), y, 90, 32), dog ? "Looks" : "Outfits", looksTab, () => { looksTab = true; traitsTab = false; }, false);
                 y += 42;

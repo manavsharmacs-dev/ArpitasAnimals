@@ -361,3 +361,4 @@ The 17 ideas Manny picked from docs/ideas.md (1, 2, 3, 6, 8, 9, 10, 11, 12, 14, 
 - The bottle: Manny writes the notes in Cottage Maker ("Message in a bottle", kept in his private bottle.txt), then locks the cottage again. No notes, no bottle.
 - Fireworks: New Year's, and with the party on the days in the locked cottage.
 - Tests: `tests/WondersTests.cs`, and "The little wonders" in `WorldTest.swift` (pictures o-*.png).
+- Later the same day: the shipwreck is much bigger and drawn plank by plank (`tools/ship_art.py`). The igloo is a thing in wonders.json now, not part of the painted land; `wide` keeps everybody in front of it (`Wonders.Deepest` / `deepest`). Everybody's controls have a page for the world they're in ("In the Arctic": skating, sledding...), and so does the right-click menu.

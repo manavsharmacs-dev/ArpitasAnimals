@@ -129,7 +129,9 @@ final class OceanActor {
 final class OceanWorldModel: ObservableObject {
     @Published private(set) var underwater = false
     /// Which world we're in (Places.swift), and the trip to the next one.
-    @Published private(set) var place = WorldPlace(rawValue: UserDefaults.standard.string(forKey: "worldPlace") ?? "") ?? .beach
+    /// The tests start on the beach and don't touch where she really is.
+    static var testing = false
+    @Published private(set) var place = OceanWorldModel.testing ? .beach : WorldPlace(rawValue: UserDefaults.standard.string(forKey: "worldPlace") ?? "") ?? .beach
     @Published private(set) var travelling = false
     private(set) var shift: CGFloat = 0
     private var travel: (to: WorldPlace, dir: CGFloat, t: Double, swapped: Bool)?, repaintNeeded = false, lastDock: CGFloat = 0
@@ -276,7 +278,7 @@ final class OceanWorldModel: ObservableObject {
         let leg = 1.4
         tr.t += dt
         if tr.t >= leg && !tr.swapped {
-            tr.swapped = true; place = tr.to; UserDefaults.standard.set(place.rawValue, forKey: "worldPlace")
+            tr.swapped = true; place = tr.to; if !OceanWorldModel.testing { UserDefaults.standard.set(place.rawValue, forKey: "worldPlace") }
             repaintNeeded = true; layout(size: size, dock: lastDock); layoutHomes()
         }
         travel = tr

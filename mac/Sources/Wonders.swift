@@ -6,7 +6,7 @@ import AppKit
 // tools/wonders_art.py. The Windows app has the same, with the same numbers, in src/Core/Wonders.cs.
 
 final class Wonders {
-    struct Thing { let key: String, art: String, does: String?, place: WorldPlace, at: Double, lane: CGFloat, flat: Bool }
+    struct Thing { let key: String, art: String, does: String?, place: WorldPlace, at: Double, lane: CGFloat, wide: CGFloat, flat: Bool }
     /// One picture on screen: x is its middle, y its bottom (from the ground on the land, from the bottom of the screen in the sky, from the waterline in the water).
     struct Sprite { let id: String, art: String, frame: Int, x: CGFloat, y: CGFloat, on: Part, lane: CGFloat, click: String?, flip: Bool, alpha: CGFloat }
     enum Part { case land, sky, water, deep }
@@ -19,7 +19,21 @@ final class Wonders {
     static func line(_ k: String) -> String? { no[k] as? String ?? (no[k] as? [String])?.randomElement() }
     static func song(_ i: Int) -> String? { (no["music"] as? [String])?[i] }
     static let things: [Thing] = (root["things"] as? [[String: Any]] ?? []).map { j in
-        Thing(key: j["key"] as? String ?? "", art: j["art"] as? String ?? "", does: j["does"] as? String, place: place(j["place"] as? String), at: num(j["x"]) ?? 0.5, lane: CGFloat(num(j["lane"]) ?? 0), flat: j["flat"] as? Bool ?? false)
+        Thing(key: j["key"] as? String ?? "", art: j["art"] as? String ?? "", does: j["does"] as? String, place: place(j["place"] as? String), at: num(j["x"]) ?? 0.5, lane: CGFloat(num(j["lane"]) ?? 0), wide: CGFloat(num(j["wide"]) ?? 0), flat: j["flat"] as? Bool ?? false)
+    }
+    /// The world she's in, for the buttons.
+    static var here = WorldPlace.beach
+    static var hereName: String { here == .arctic ? "In the Arctic" : here == .garden ? "In the garden" : "On the beach" }
+    /// What anybody can do in this world.
+    static func toDo() -> [(key: String, title: String)] {
+        Family.together.filter { $0.at != nil && $0.when == nil && ($0.place == nil || place($0.place) == here) && !($0.sky && here == .arctic) }.map { (key: $0.key, title: $0.title) } + (here == .beach ? [(key: "record", title: "Play a record")] : [])
+    }
+    static func has(_ key: String) -> Bool { key == "record" || Family.together.contains { $0.at != nil && $0.key == key } }
+    /// How far back anybody can walk here: they go round the front of the igloo, not over it.
+    static func deepest(_ p: WorldPlace, _ x: CGFloat, _ width: CGFloat) -> CGFloat {
+        var lane = OceanActor.maxLane
+        for t in things where t.wide > 0 && t.place == p { let k = clamp((abs(x - CGFloat(t.at) * width) - t.wide) / 70, 0, 1); lane = min(lane, t.lane - 6 + (OceanActor.maxLane - t.lane + 6) * k * k * (3 - 2 * k)) }
+        return lane
     }
     private static var cache: [String: CGImage] = [:]
     static func image(_ art: String, _ frame: Int) -> CGImage? {
@@ -98,12 +112,14 @@ extension OceanWorldModel {
         return at == "balloon" ? (clamp(wonders.balloonX(size.width), 220, max(220, size.width - 220)), 12, false) : (CGFloat(Wonders.puddleAt.randomElement()!) * size.width, 12, false)
     }
     private func starAt() -> CGPoint { let k = CGFloat(wonders.star / 7); return CGPoint(x: size.width * (0.08 + 0.84 * k), y: size.height * (0.86 - 0.24 * k)) }
-    private var chestX: CGFloat { size.width * 0.27 + 196 }
+    private var shipX: CGFloat { max(360, size.width * 0.3) }
+    private var chestX: CGFloat { shipX - 126 }
 
     /// She clicked one of them.
-    func wonder(_ what: String) {
+    func wonder(_ what: String, asked: OceanActor? = nil) {
         let o = wonders
-        let who = actors.filter { humans.contains($0.pet.info.id) && $0.place == .land && !($0.visit?.inside == true && $0.visit?.there == true) && !family.hides($0) }.min { a, b in a.pet.info.id == "arpita" && b.pet.info.id != "arpita" }
+        if asked != nil, o.plan != nil { endGathering(); o.plan = nil }          // she changed her mind
+        let who = asked ?? actors.filter { humans.contains($0.pet.info.id) && $0.place == .land && !($0.visit?.inside == true && $0.visit?.there == true) && !family.hides($0) }.min { a, b in a.pet.info.id == "arpita" && b.pet.info.id != "arpita" }
         func say(_ s: String?) { if let w = who, let s = s { w.pet.hush(); w.pet.say(s, 3.2) } }
         switch what {
         case "garden":
@@ -124,13 +140,15 @@ extension OceanWorldModel {
         case "chest":
             if o.chest <= 0 { o.chest = 9; o.burst(chestX, 74 - seaDepth, 12, .deep, [2, 3, 2, 1]) }
         default:
-            guard let d = Family.together.first(where: { $0.at != nil && $0.key == what }), o.plan == nil, !gather(what) else { return }
+            guard let d = Family.together.first(where: { $0.at != nil && $0.key == what }), o.plan == nil, !gather(what, with: asked?.pet.info.id) else { return }
+            if let a = asked, !dryLand || a.place != .land { say("When we're back on land!"); return }
             say(Wonders.line(d.night && !dark && Season.dayNightOn ? "night" : d.dogs && (dog("zorro") == nil || dog("bruno") == nil) ? "dogs" : "people"))
         }
     }
 
     func updateWonders(_ dt: Double) {
-        let o = wonders; o.t += dt
+        let o = wonders; o.t += dt; Wonders.here = place
+        if dryLand { for a in actors where a.place == .land && !((family.gathering?.t ?? -1) >= 0 && family.has(a)) { let far = Wonders.deepest(place, a.pet.x, size.width); if a.lane > far { a.lane = far } } }
         if let g = o.plan, family.gathering !== g {
             if g.finished { for q in g.what.set where q.left != nil { o.remains.append(.init(art: q.art, at: g.what.at ?? "", frames: q.left!, x: g.center + q.x, lane: g.lane + q.lane, place: place, left: q.linger)) } }
             o.plan = nil
@@ -180,7 +198,7 @@ extension OceanWorldModel {
                 }
                 if th.key == "record", o.music > 0 { f = 1 + Int(t * 4) % 2 }
                 if th.key == "cocoa" { f = Int(t * 4) % 3 }
-                put(th.key, th.art, f, x, th.lane, lane: th.flat ? back : th.key == "bridge" ? th.lane + 4 : th.lane, click: th.does ?? th.key)
+                put(th.key, th.art, f, x, th.lane, lane: th.flat ? back : th.key == "bridge" ? th.lane + 4 : th.lane, click: th.does == "" ? nil : th.does ?? th.key)
                 if th.key == "bridge" { put("rail", "bridge_rail", 0, x, th.lane, lane: th.lane - 2) }
             }
             for r in o.remains where r.place == place { put("left_" + r.at, r.art, r.frames[0] + Int(t * 7) % r.frames[1], r.x, r.lane, lane: r.lane, alpha: r.left / 2) }
@@ -204,7 +222,7 @@ extension OceanWorldModel {
             } }
         }
         if place == .arctic, flood > 0 {
-            put("ship", "ship", 0, w * 0.27, 26 - seaDepth, .deep)
+            put("ship", "ship", 0, shipX, 14 - seaDepth, .deep)
             put("chest", "chest", o.chest > 0 ? 1 : 0, chestX, 26 - seaDepth, .deep, click: "chest")
             for i in 0..<6 { let d = Double(i); put("jelly\(i)", "jelly\(i % 3)", Int(t * 5 + d * 2) % 6, w * CGFloat(0.08 + 0.17 * d) + CGFloat(sin(t * 0.2 + d * 2)) * 40, seaDepth * CGFloat(0.44 + 0.24 * sin(t * 0.16 + d * 1.7)) - seaDepth, .deep) }
         }

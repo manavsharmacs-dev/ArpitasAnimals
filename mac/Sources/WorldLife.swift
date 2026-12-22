@@ -325,6 +325,7 @@ extension OceanWorldModel {
     }
 
     func act(_ id: String, _ key: String) {
+        if Wonders.has(key), humans.contains(id), let a = actors.first(where: { $0.pet.info.id == id }) { wonder(key, asked: a); return }
         if animalCommand(id, key) || familyCommand(id, key) { return }
         guard let a = actors.first(where: { $0.pet.info.id == id }) else { return }
         if a.task?.inParade == true { return }          // not in the middle of the party

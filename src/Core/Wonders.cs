@@ -13,7 +13,7 @@ namespace ArpitaCore
     /// </summary>
     public sealed class Wonders
     {
-        public sealed class Thing { public string Key, Art, Does; public WorldPlace Place; public double At, X, Lane; public bool Flat; }
+        public sealed class Thing { public string Key, Art, Does; public WorldPlace Place; public double At, X, Lane, Wide; public bool Flat; }
         /// <summary>One picture on screen. X is its middle and Y its bottom, in points from the bottom left; Lane only matters on the land.</summary>
         public sealed class Sprite { public string Id, Art, Click, Layer = "land"; public int Frame; public double X, Y, Lane, Alpha = 1; public bool Flip; }
         private sealed class Bit { public int Id, Frame; public string Art = "bits", Layer = "sky"; public double X, Y, Vx, Vy, Age, Life; public int Frames; }
@@ -26,8 +26,21 @@ namespace ArpitaCore
             var root = Json.Obj(Json.TryParse(json ?? "")); if (root == null) return;
             Things.Clear(); no = Json.Obj(Json.Get(root, "no")) ?? no;
             foreach (var j in Json.Arr(Json.Get(root, "things")).Select(Json.Obj))
-                Things.Add(new Thing { Key = Json.Str(Json.Get(j, "key")), Art = Json.Str(Json.Get(j, "art")), Does = Json.Str(Json.Get(j, "does")), Place = Of(Json.Str(Json.Get(j, "place"))), At = Json.Num(Json.Get(j, "x")) ?? 0.5, Lane = Json.Num(Json.Get(j, "lane")) ?? 0, Flat = Json.Bool(Json.Get(j, "flat")) == true });
+                Things.Add(new Thing { Key = Json.Str(Json.Get(j, "key")), Art = Json.Str(Json.Get(j, "art")), Does = Json.Str(Json.Get(j, "does")), Place = Of(Json.Str(Json.Get(j, "place"))), At = Json.Num(Json.Get(j, "x")) ?? 0.5, Lane = Json.Num(Json.Get(j, "lane")) ?? 0, Wide = Json.Num(Json.Get(j, "wide")) ?? 0, Flat = Json.Bool(Json.Get(j, "flat")) == true });
             Family.Add(root);
+        }
+        /// <summary>The world she's in, for the buttons.</summary>
+        public static WorldPlace Here;
+        /// <summary>What anybody can do in this world: key and button.</summary>
+        public static List<string[]> HereToDo() => Family.Together.Where(d => d.At != null && d.When == null && (d.Place == null || Of(d.Place) == Here) && !(d.Sky && Here == WorldPlace.Arctic)).Select(d => new[] { d.Key, d.Title }).Concat(Here == WorldPlace.Beach ? new[] { new[] { "record", "Play a record" } } : new string[0][]).ToList();
+        public static string HereName => Here == WorldPlace.Arctic ? "In the Arctic" : Here == WorldPlace.Garden ? "In the garden" : "On the beach";
+        public static bool Is(string key) => key == "record" || Family.Together.Exists(d => d.At != null && d.Key == key);
+        /// <summary>How far back anybody can walk here: they go round the front of the igloo, not over it.</summary>
+        public static double Deepest(WorldPlace place, double x, double width)
+        {
+            double lane = Shore.MaxLane;
+            foreach (Thing t in Things) if (t.Wide > 0 && t.Place == place) { double k = MathUtil.Clamp((Math.Abs(x - t.At * width) - t.Wide) / 70, 0, 1); lane = Math.Min(lane, t.Lane - 6 + (Shore.MaxLane - t.Lane + 6) * k * k * (3 - 2 * k)); }
+            return lane;
         }
         private static WorldPlace Of(string s) => s == "arctic" ? WorldPlace.Arctic : s == "garden" ? WorldPlace.Garden : WorldPlace.Beach;
         private static string Line(string k) { object o = Json.Get(no, k); var a = Json.Arr(o); return a == null ? Json.Str(o) : Json.Str(a[Rng.Source.Next(a.Count)]); }
@@ -98,10 +111,11 @@ namespace ArpitaCore
         }
 
         /// <summary>She clicked one of them.</summary>
-        public void Click(string what, PetContext ctx, IList<DesktopPet> pets)
+        public void Click(string what, PetContext ctx, IList<DesktopPet> pets, DesktopPet asked = null)
         {
             Shore s = ctx.Shore; if (s == null) return;
-            DesktopPet who = pets.Where(p => p.Info.IsPerson && !p.Done && !Shore.InWater(p) && p.Errand?.Hides != true && !(p.Errand is Visit v && v.Indoors)).OrderBy(p => p.Info.Id == "arpita" ? 0 : 1 + Rng.Range(0, 1)).FirstOrDefault();
+            if (asked != null && plan != null && !plan.Over) { foreach (GatherPart p in plan.Parts) if (p.Who.Errand == p) p.Who.EndErrand(); plan.Over = true; plan = null; }      // she changed her mind
+            DesktopPet who = asked ?? pets.Where(p => p.Info.IsPerson && !p.Done && !Shore.InWater(p) && p.Errand?.Hides != true && !(p.Errand is Visit v && v.Indoors)).OrderBy(p => p.Info.Id == "arpita" ? 0 : 1 + Rng.Range(0, 1)).FirstOrDefault();
             void Say(string line) { if (who != null && line != null) { who.Hush(); who.Say(line, 3.2); } }
             if (what == "garden")
             {
@@ -131,19 +145,26 @@ namespace ArpitaCore
             else
             {
                 Family.Doing d = Family.Together.Find(x => x.At != null && x.Key == what);
-                if (d == null || plan != null || Family.Start(what, ctx, pets)) return;
+                if (d == null || plan != null || Family.Start(what, ctx, pets, true, asked?.Info.Id)) return;
+                if (asked != null && (Shore.InWater(asked) || s.Flood > 0.02)) { Say("When we're back on land!"); return; }
                 bool dogs = d.Dogs && !new[] { "zorro", "bruno" }.All(id => Family.Find(pets, id) != null);
                 Say(Line(d.Night && !Dark(ctx.World) && ctx.World.DayNightOn ? "night" : dogs ? "dogs" : "people"));
             }
         }
 
         private Vec StarAt(Shore s) => new Vec(s.Width * (0.08 + 0.84 * star / 7), s.Height * (0.86 - 0.24 * star / 7));
-        private static double ChestX(Shore s) => s.Width * 0.27 + 196;
+        private static double ShipX(Shore s) => Math.Max(360, s.Width * 0.3);
+        private static double ChestX(Shore s) => ShipX(s) - 126;
 
         public void Update(double dt, PetContext ctx, IList<DesktopPet> pets)
         {
             t += dt;
             Shore s = ctx.Shore; World w = ctx.World;
+            if (s != null)
+            {
+                Here = s.Place;
+                if (s.Flood < 0.02) foreach (DesktopPet p in pets) if (p.HasLane && !p.Done && !Shore.InWater(p) && !(p.Errand is GatherPart g0 && g0.Plan.Together)) { double far = Deepest(s.Place, p.Pos.X, s.Width); if (p.Lane > far) p.Lane = far; }
+            }
             if (plan != null && (plan.Over || plan.Parts.TrueForAll(p => p.Who.Errand != p)))
             {
                 if (plan.Finished && s != null) foreach (Family.Prop q in plan.What.Set.Where(q => q.Left != null)) remains.Add(new Remains { Art = q.Art, At = plan.What.At, Frames = q.Left, X = plan.Center + q.X, Lane = plan.Lane + q.Lane, Left = q.Linger, Place = s.Place });
@@ -196,7 +217,7 @@ namespace ArpitaCore
                     if (th.Key == "garden") { f = Garden; if (pour > 0) Put("can", "can", pour < 2.2 && pour > 0.4 ? 1 : 0, x + 26 - (2.6 - pour) * 20, floor + th.Lane + 70, "land", th.Lane - 1); if (pour > 0.4 && pour < 2.2) for (int i = 0; i < 4; i++) Put("wet" + i, "bits", 4, x - 6 - (2.6 - pour) * 20 - i * 5, floor + th.Lane + 62 - (t * 90 + i * 17) % 46, "land", th.Lane - 1.1); }
                     if (th.Key == "record") f = music > 0 ? 1 + (int)(t * 4) % 2 : 0;
                     if (th.Key == "cocoa") f = (int)(t * 4) % 3;
-                    Put(th.Key, th.Art, f, x, floor + th.Lane, "land", th.Flat ? Shore.MaxLane + 1 : th.Key == "bridge" ? th.Lane + 4 : th.Lane, th.Does ?? th.Key);
+                    Put(th.Key, th.Art, f, x, floor + th.Lane, "land", th.Flat ? Shore.MaxLane + 1 : th.Key == "bridge" ? th.Lane + 4 : th.Lane, th.Does == "" ? null : th.Does ?? th.Key);
                     if (th.Key == "bridge") Put("rail", "bridge_rail", 0, x, floor + th.Lane, "land", th.Lane - 2);
                 }
                 foreach (Remains r in remains) if (r.Place == here) Put("left_" + r.At, r.Art, r.Frames[0] + (int)(t * 7) % r.Frames[1], r.X, floor + r.Lane, "land", r.Lane, null, false, Math.Min(1, r.Left / 2));
@@ -220,7 +241,7 @@ namespace ArpitaCore
             if (here == WorldPlace.Arctic && s.Flood > 0)
             {
                 double bed = s.Waterline - s.SeaDepth;
-                Put("ship", "ship", 0, s.Width * 0.27, bed + 26, "deep");
+                Put("ship", "ship", 0, ShipX(s), bed + 14, "deep");
                 Put("chest", "chest", chest > 0 ? 1 : 0, ChestX(s), bed + 26, "deep", 0, "chest");
                 for (int i = 0; i < 6; i++) Put("jelly" + i, "jelly" + i % 3, (int)(t * 5 + i * 2) % 6, s.Width * (0.08 + 0.17 * i) + Math.Sin(t * 0.2 + i * 2) * 40, bed + s.SeaDepth * (0.44 + 0.24 * Math.Sin(t * 0.16 + i * 1.7)), "deep");
             }

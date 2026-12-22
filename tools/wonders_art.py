@@ -178,17 +178,17 @@ def jelly():
                 for y in range(14 + (k % 2) * 6): d.point((17 + (k - 2) * hw * .38 + math.sin(y * .42 - f * 1.05 + k) * (1 + y * .09), 12 + tall + y), fill=c(col, max(40, 210 - y * 9)))
             out.append(glow(im, 17, 16, 17, c(col)[:3], .34))
         save(f"jelly{n}", out)
+def igloo():
+    import place_art
+    class P:
+        a = np.zeros((60, 130, 4), "uint8")
+        def solid(s, x, y): return 0 <= x < 130 and 0 <= y < 60 and s.a[int(y), int(x), 3] > 0
+        def set(s, x, y, col, a=1.0):
+            if 0 <= x < 130 and 0 <= y < 60: s.a[int(y), int(x)] = (*[int(v) for v in col[:3]], 255) if a >= 1 or s.a[int(y), int(x), 3] == 0 else (*mix(tuple(int(v) for v in s.a[int(y), int(x), :3]), col, a), 255)
+    p = P(); place_art.igloo(p, 58, 56); save("igloo", [Image.fromarray(p.a, "RGBA")])
 def ship():
-    im, d = new(190, 100); hull = c("6e4a34")
-    d.polygon([(26, 52), (40, 80), (128, 88), (156, 64), (166, 44), (150, 50), (120, 58), (60, 56), (44, 46)], fill=hull); d.polygon([(26, 52), (22, 34), (44, 40), (46, 50)], fill=c("7e5840")); d.rectangle((24, 40, 30, 45), fill=c("ffd68a"))
-    for k in range(4): d.line((36 + k * 2, 60 + k * 6, 150 - k * 6, 62 + k * 6), fill=c("523424"))
-    for x, y in ((62, 66), (80, 67), (98, 68), (116, 67)): d.ellipse((x, y, x + 6, y + 6), fill=c("2a1c20"))
-    d.polygon([(100, 74), (114, 72), (118, 84), (104, 85)], fill=c("241820")); d.line((74, 56, 66, 8), fill=c("5a3c2a"), width=3); d.line((112, 58, 112, 26), fill=c("5a3c2a"), width=3); d.line((112, 26, 122, 18), fill=c("5a3c2a"), width=3); d.line((52, 22, 88, 18), fill=c("5a3c2a"), width=2); d.polygon([(54, 24), (86, 20), (84, 40), (74, 36), (68, 44), (58, 38)], fill=c("d8d0c0")); d.line((160, 48, 178, 34), fill=c("5a3c2a"), width=2)
-    im = shade(outline(im, (34, 24, 34)), .2); a = np.array(im).astype(float); on = a[..., 3] > 0; a[on, :3] = a[on, :3] * .72 + np.array((90, 150, 200)) * .28; im = Image.fromarray(a.astype("uint8"), "RGBA")
-    ov = Image.new("RGBA", im.size); d = ImageDraw.Draw(ov)          # the ice it's caught in
-    for q, col in (([(4, 98), (12, 62), (34, 48), (60, 60), (92, 54), (130, 62), (158, 50), (180, 70), (187, 98)], "a8dcf4"), ([(12, 98), (18, 74), (40, 62), (52, 98)], "d4f2fc"), ([(120, 98), (140, 66), (162, 60), (172, 98)], "c8ecfa")): d.polygon(q, fill=c(col, 118))
-    for q in ((12, 62, 34, 48), (34, 48, 60, 60), (60, 60, 92, 54), (92, 54, 130, 62), (130, 62, 158, 50), (158, 50, 180, 70), (18, 74, 28, 96), (70, 70, 84, 96), (140, 66, 134, 96)): d.line(q, fill=c("f0fcff", 220))
-    im.alpha_composite(ov); save("ship", [im])
+    import ship_art; save("ship", [ship_art.ship()]); chest()
+def chest():
     out = []
     for f in range(2):
         im, d = new(30, 28); d.rectangle((3, 16, 26, 26), fill=c("8a5430")); [d.line((3, y, 26, y), fill=c("6a3c20")) for y in (20, 24)]
@@ -229,6 +229,6 @@ def bits():
 def snowballs(): im, d = new(24, 14); [(d.ellipse((x, y, x + 6, y + 6), fill=c("d2e4f6")), d.ellipse((x, y, x + 5, y + 4), fill=c("fafdff"))) for x, y in ((1, 7), (8, 7), (15, 7), (4, 2), (11, 2))]; save("snowballs", [outline(im, (120, 146, 184))])
 
 if __name__ == "__main__":
-    for f in (bottle, fire, castle, garden, can, record, star, balloon, rainbow, puddle, lantern, bridge, snowman, ice, sled, cocoa, jelly, ship, snowball, firework, surf, bits, snowballs): f()
+    for f in (bottle, fire, castle, garden, can, record, star, balloon, rainbow, puddle, lantern, bridge, snowman, ice, sled, cocoa, igloo, jelly, ship, snowball, firework, surf, bits, snowballs): f()
     (WIN / "wonders_sizes.json").write_text(json.dumps(made) + "\n")
     print(made)

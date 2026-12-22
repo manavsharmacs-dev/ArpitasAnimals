@@ -67,9 +67,18 @@
    "key": "snowpile",
    "art": "snowman",
    "place": "arctic",
-   "x": 0.495,
+   "x": 0.465,
    "lane": 30,
    "does": "snowman"
+  },
+  {
+   "key": "igloo",
+   "art": "igloo",
+   "place": "arctic",
+   "x": 0.61,
+   "lane": 30,
+   "wide": 126,
+   "does": ""
   },
   {
    "key": "cocoa",
@@ -77,7 +86,8 @@
    "place": "arctic",
    "x": 0.755,
    "lane": 38,
-   "does": "cocoa"
+   "does": "cocoa",
+   "wide": 84
   }
  ],
  "no": {

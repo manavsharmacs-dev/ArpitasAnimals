@@ -363,6 +363,7 @@ namespace ArpitaApp
                 if (world.Voice.RunTrick(pet, key, DateTime.Now) && Personality.Tricks[id].Find(t => t.Key == key).Hearts) world.Hearts(pet.Pos.X, pet.Pos.Y + pet.HeightPt * 0.6, 6);
                 WakeUp(); return;
             }
+            if (pet.Info.IsPerson && Wonders.Is(action)) { world.Wonders.Click(action, ctx, pets, pet); WakeUp(); return; }
             if (id == Arpita.Id && action != Panels.CallOver)
             {
                 if (Shore.InWater(pet)) pet.Say("Let me swim for a sec! Hehe.", 2.5);
@@ -764,8 +765,14 @@ namespace ArpitaApp
                 }
                 if (pet.Info.IsPerson)
                 {
+                    var here = new ToolStripMenuItem(Wonders.HereName); menu.Items.Add(here);
+                    menu.Opening += (s, e) => { here.Text = Wonders.HereName; here.DropDownItems.Clear(); foreach (string[] t in Wonders.HereToDo()) { string k = t[0]; here.DropDownItems.Add(t[1], null, (s2, e2) => { engine.world.Wonders.Click(k, engine.Context(Cursor.Position), engine.pets, pet); engine.WakeUp(); }); } };
+                    here.DropDownItems.Add("…");
+                }
+                if (pet.Info.IsPerson)
+                {
                     var fam = new ToolStripMenuItem("With the family");
-                    foreach (Family.Doing d in Family.Together) { string k = d.Key; fam.DropDownItems.Add(d.Title, null, (s, e) => { if (!Family.Start(k, engine.Context(Cursor.Position), engine.pets)) pet.Say("We need everybody for that!", 2.5); engine.WakeUp(); }); }
+                    foreach (Family.Doing d in Family.Together.Where(x => x.At == null)) { string k = d.Key; fam.DropDownItems.Add(d.Title, null, (s, e) => { if (!Family.Start(k, engine.Context(Cursor.Position), engine.pets)) pet.Say("We need everybody for that!", 2.5); engine.WakeUp(); }); }
                     menu.Items.Add(fam);
                     menu.Opening += (s, e) => fam.Visible = engine.pets.Exists(p => Family.Is(p.Info.Id) && !p.Done);
                 }

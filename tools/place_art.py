@@ -414,7 +414,6 @@ def arctic():
         x = int(hsh(i, 41) * W); pine(p, x, top(x) - 2, 8 + hsh(i, 42) * 6, i, far=True)
     for i in range(36):
         x = int((i + hsh(i, 43) * .8) * W / 36)
-        if 350 < x < 500: continue          # the igloo stands here
         pine(p, x, top(x) + 4, 20 + hsh(i, 44) * 16, i)
     # The snowfield, soft blue in its hollows, sparkling.
     for x in range(W):
@@ -447,7 +446,7 @@ def arctic():
         x = int((i + hsh(i, 45)) * 90); y = top(x) + 8 + int(hsh(i, 46) * 20)
         ellipse_fill(p, x, y, 3 + hsh(i, 47) * 3, 2, lambda t, x, y: ramp([(120, 126, 140), (90, 96, 112), (66, 70, 86)], t, x, y), outline=(46, 50, 64))
         for xx in range(x - 3, x + 3): p.set(xx, y - 2, SNOW[0])
-    igloo(p, 418, top(418) + 33)
+    # The igloo itself is a thing in the world (tools/wonders_art.py), so nobody walks over it.
     return p
 
 if __name__ == '__main__':

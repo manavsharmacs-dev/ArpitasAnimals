@@ -8,6 +8,7 @@ enum WorldTest {
         func play(_ w: OceanWorldModel, _ seconds: Double) {
             for _ in 0..<Int(seconds * 30) { w.tick(dt: 1.0 / 30, cursor: .zero); for p in w.problems() { problems[p.replacingOccurrences(of: #"\(.*\)"#, with: "", options: .regularExpression), default: 0] += 1 } }
         }
+        OceanWorldModel.testing = true
         Season.pretendSnow = false
         let visits = OceanWorldModel.ufoMode; defer { OceanWorldModel.ufoMode = visits }       // her switch stays as she left it
         // Every animal, in groups like the app allows, through day on land, flood, underwater and back.
@@ -207,6 +208,17 @@ enum WorldTest {
                 if w.wonders.remains.isEmpty != !d.set.contains(where: { $0.left != nil }) { note("\(d.key) leaves the wrong things") }
                 play(w, 3); if w.actors.contains(where: { w.family.hides($0) }) || g.row.contains(where: { $0.pet.y > 60 && !w.family.has($0) }) { note("somebody is stuck after \(d.key)") }
             } }
+            do {
+                sky(false)
+                let w = fresh(["arpita", "manny", "zorro", "sheldon", "clover"]); w.teleport(.arctic); play(w, 1); let g = Wonders.thing("igloo")!; var over = 0, near = 0
+                for i in 0..<900 {
+                    if i % 90 == 0 { for a in w.actors { a.laneTarget = OceanActor.maxLane } }
+                    play(w, 0.1); for a in w.actors where a.place == .land && abs(a.pet.x - CGFloat(g.at) * screen.width) < g.wide { near += 1; if a.lane >= g.lane { over += 1 } }
+                }
+                if over > 0 || near == 0 { note("on the igloo \(over) of \(near)") }
+                if !Wonders.toDo().contains(where: { $0.key == "skating" }) { note("no button for skating") }
+                w.act("manny", "cocoa"); play(w, 1); w.act("manny", "skating"); if w.family.gathering?.what.key != "skating" { note("Manny can't go skating") }
+            }
             do {
                 sky(true)
                 var w = fresh(["arpita", "papa", "zorro", "bruno"]), saves = 0, day = Date(); w.wonders.changed = { saves += 1 }; w.wonders.clock = { day }
