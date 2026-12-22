@@ -6,6 +6,10 @@ namespace ArpitaApp.Mancade
 {
     internal sealed class BananaDropGame : IArcadeGame
     {
+        // Manifest draw sizes. Collision radii/boxes are unchanged.
+        private const int OllyW = 56, OllyH = 64, OllyArtW = 28, OllyArtH = 32;
+        private const int BananaArt = 16, CoconutArt = 18;
+
         private readonly BananaDropSim sim = new BananaDropSim();
         private ArcadeAssets assets;
 
@@ -24,31 +28,40 @@ namespace ArpitaApp.Mancade
         {
             using (var bg = new SolidBrush(Color.FromArgb(210, 170, 95)))
                 g.FillRectangle(bg, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
+
+            // Plant Olly's feet (OllyY+8) without moving the simulation or hit boxes.
+            float groundY = (float)(sim.OllyY + 8);
             using (var ground = new SolidBrush(Color.FromArgb(120, 90, 50)))
-                g.FillRectangle(ground, 0, MancadeMath.PlayH - 24, MancadeMath.LogicW, 24);
+                g.FillRectangle(ground, 0, groundY, MancadeMath.LogicW, MancadeMath.PlayH - groundY);
 
             for (int i = 0; i < sim.ObjectCount; i++)
             {
                 var o = sim.ObjectAt(i);
                 if (!o.Alive) continue;
-                float r = (float)(o.Kind == BananaDropSim.Kind.Banana ? BananaDropSim.BananaR : BananaDropSim.CoconutR);
-                Image img = assets != null ? assets.Load(o.Kind == BananaDropSim.Kind.Banana ? "banana" : "coconut") : null;
-                if (img != null) g.DrawImage(img, (float)o.X - r, (float)o.Y - r, r * 2, r * 2);
+                bool banana = o.Kind == BananaDropSim.Kind.Banana;
+                float r = (float)(banana ? BananaDropSim.BananaR : BananaDropSim.CoconutR);
+                int size = (int)(r * 2);
+                Image img = assets != null ? assets.Load(banana ? "banana" : "coconut") : null;
+                var dest = new Rectangle((int)Math.Round(o.X - r), (int)Math.Round(o.Y - r), size, size);
+                if (img != null)
+                    ArcadeSprite.Draw(g, img, dest, 0, banana ? BananaArt : CoconutArt, banana ? BananaArt : CoconutArt);
                 else
                 {
-                    Color c = o.Kind == BananaDropSim.Kind.Banana ? Color.FromArgb(240, 200, 40) : Color.FromArgb(110, 70, 40);
+                    Color c = banana ? Color.FromArgb(240, 200, 40) : Color.FromArgb(110, 70, 40);
                     using (var b = new SolidBrush(c))
-                        g.FillEllipse(b, (float)o.X - r, (float)o.Y - r, r * 2, r * 2);
+                        g.FillEllipse(b, dest);
                 }
             }
 
+            int ox = (int)Math.Round(sim.OllyX - OllyW * 0.5);
+            int oy = (int)Math.Round(sim.OllyY - OllyH + 8);
             Image olly = assets != null ? assets.Load("olly") : null;
-            float ox = (float)(sim.OllyX - 28), oy = (float)(sim.OllyY - 56);
-            if (olly != null) g.DrawImage(olly, ox, oy, 56, 64);
+            if (olly != null)
+                ArcadeSprite.Draw(g, olly, new Rectangle(ox, oy, OllyW, OllyH), 0, OllyArtW, OllyArtH);
             else
             {
                 using (var b = new SolidBrush(Color.FromArgb(200, 110, 40)))
-                    g.FillEllipse(b, ox, oy, 56, 64);
+                    g.FillEllipse(b, ox, oy, OllyW, OllyH);
             }
 
             using (var ink = new SolidBrush(Color.FromArgb(40, 25, 15)))

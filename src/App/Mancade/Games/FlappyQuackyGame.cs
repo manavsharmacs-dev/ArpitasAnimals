@@ -6,6 +6,9 @@ namespace ArpitaApp.Mancade
 {
     internal sealed class FlappyQuackyGame : IArcadeGame
     {
+        // Manifest: 24x20 art drawn at 48x40, centered on QuackyX/Y. Hitbox stays 36x28.
+        private const int SpriteW = 48, SpriteH = 40, ArtW = 24, ArtH = 20;
+
         private readonly FlappyQuackySim sim = new FlappyQuackySim();
         private ArcadeAssets assets;
 
@@ -43,14 +46,17 @@ namespace ArpitaApp.Mancade
                 }
             }
 
+            int qx = (int)Math.Round(sim.QuackyX - SpriteW * 0.5);
+            int qy = (int)Math.Round(sim.QuackyY - SpriteH * 0.5);
             Image quacky = assets != null ? assets.Load("quacky") : null;
-            float qx = (float)(sim.QuackyX - FlappyQuackySim.HitW * 0.5);
-            float qy = (float)(sim.QuackyY - FlappyQuackySim.HitH * 0.5);
-            if (quacky != null) g.DrawImage(quacky, qx - 6, qy - 6, 48, 40);
+            if (quacky != null)
+                ArcadeSprite.Draw(g, quacky, new Rectangle(qx, qy, SpriteW, SpriteH), 0, ArtW, ArtH);
             else
             {
+                float hx = (float)(sim.QuackyX - FlappyQuackySim.HitW * 0.5);
+                float hy = (float)(sim.QuackyY - FlappyQuackySim.HitH * 0.5);
                 using (var duck = new SolidBrush(Color.FromArgb(250, 210, 60)))
-                    g.FillEllipse(duck, qx, qy, (float)FlappyQuackySim.HitW, (float)FlappyQuackySim.HitH);
+                    g.FillEllipse(duck, hx, hy, (float)FlappyQuackySim.HitW, (float)FlappyQuackySim.HitH);
             }
 
             using (var ink = new SolidBrush(Color.FromArgb(30, 20, 40)))

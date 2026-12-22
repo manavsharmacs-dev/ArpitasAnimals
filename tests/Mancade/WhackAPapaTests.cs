@@ -141,5 +141,46 @@ namespace ArpitaTests
             Assert.Equal(0, sim.Score);
             Assert.Equal(WhackAPapaSim.LanePhase.Rising, sim.LaneAt(1).Phase);
         }
+
+        [Test]
+        public static void KeyboardPrimaryBonksFocusedLane()
+        {
+            var sim = new WhackAPapaSim(new Random(10));
+            sim.Reset();
+            sim.Update(0.016, Press(ArcadeAction.Primary));
+            sim.Update(0.016, Press(ArcadeAction.Left));
+            Assert.Equal(0, sim.FocusLane);
+            sim.DebugSetLane(0, WhackAPapaSim.Who.Papa, WhackAPapaSim.LanePhase.Active, 0.1, 0.9);
+            sim.DebugSetLane(1, WhackAPapaSim.Who.Papa, WhackAPapaSim.LanePhase.Active, 0.1, 0.9);
+            sim.Update(0.016, Press(ArcadeAction.Primary));
+            Assert.Equal(2, sim.Score);
+            Assert.Equal(1, sim.PapaHits);
+            Assert.Equal(WhackAPapaSim.LanePhase.Bonked, sim.LaneAt(0).Phase);
+            Assert.Equal(WhackAPapaSim.LanePhase.Active, sim.LaneAt(1).Phase);
+        }
+
+        [Test]
+        public static void PointerClickHitsOuterLaneEvenIfFocusIsCenter()
+        {
+            var sim = new WhackAPapaSim(new Random(11));
+            sim.Reset();
+            sim.Update(0.016, Press(ArcadeAction.Primary));
+            Assert.Equal(1, sim.FocusLane);
+            sim.DebugSetLane(0, WhackAPapaSim.Who.Papa, WhackAPapaSim.LanePhase.Active, 0.1, 0.9);
+            sim.DebugSetLane(1, WhackAPapaSim.Who.Papa, WhackAPapaSim.LanePhase.Active, 0.1, 0.9);
+            sim.Update(0.016, new ArcadeInput(ArcadeAction.None, ArcadeAction.Primary, 0));
+            Assert.Equal(0, sim.FocusLane);
+            Assert.Equal(2, sim.Score);
+            Assert.Equal(1, sim.PapaHits);
+            Assert.Equal(WhackAPapaSim.LanePhase.Bonked, sim.LaneAt(0).Phase);
+            Assert.Equal(WhackAPapaSim.LanePhase.Active, sim.LaneAt(1).Phase);
+
+            sim.DebugSetLane(2, WhackAPapaSim.Who.Mama, WhackAPapaSim.LanePhase.Active, 0.1, 1.0);
+            sim.Update(0.016, new ArcadeInput(ArcadeAction.None, ArcadeAction.Primary, 2));
+            Assert.Equal(2, sim.FocusLane);
+            Assert.Equal(0, sim.Score);
+            Assert.Equal(1, sim.MamaHits);
+            Assert.Equal(WhackAPapaSim.LanePhase.Bonked, sim.LaneAt(2).Phase);
+        }
     }
 }
