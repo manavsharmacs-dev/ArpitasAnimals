@@ -320,3 +320,10 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Fixed: Inky's cave was never drawn in the Windows app and sat behind the club; fireflies and ink showed up underwater; Inky sank while hiding; a Windows trim was refused while Arpita was busy cuddling; hats went on Boop's back and Teddy's antlers (a picture can now say where its hat goes: "crowns" in its json).
 - Added for the three: homes, favourite treats, chat, a trick each, morning and snow lines, four conversations.
 - Checks: 121 tests, the real exe under Wine (ride, trim, regrowth, ink, cave, latch, hiding, looks, Christmas hats, picker); Mac `--selftest` and `--worldtest`. Not tried on a real Windows PC.
+
+## 2026-12-21 (Grok, Mancade game modules)
+- Merged latest `feature/mancade-foundation` (host window, scores, input hardening).
+- Implemented pure sims in `src/Core/Mancade/Games/` (FlappyQuacky, BananaDrop, WhackAPapa) + App `IArcadeGame` wrappers in `src/App/Mancade/Games/` with placeholder GDI art (Claude assets optional via ArcadeAssets).
+- Wired `ArcadeCatalog` Create factories for all three catalog ids.
+- Added gameplay tests under `tests/Mancade/`.
+- Playfield uses 640×360 (host reserves bottom 40). No Codex interface changes beyond catalog factory registration.

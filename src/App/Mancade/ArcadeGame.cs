@@ -33,9 +33,9 @@ namespace ArpitaApp.Mancade
     {
         public static IReadOnlyList<ArcadeEntry> Entries { get; } = new[]
         {
-            new ArcadeEntry("flappy-quacky", "Flappy Quacky"),
-            new ArcadeEntry("banana-drop", "Banana Drop"),
-            new ArcadeEntry("whack-a-papa", "Whack-a-Papa")
+            new ArcadeEntry("flappy-quacky", "Flappy Quacky", () => new FlappyQuackyGame()),
+            new ArcadeEntry("banana-drop", "Banana Drop", () => new BananaDropGame()),
+            new ArcadeEntry("whack-a-papa", "Whack-a-Papa", () => new WhackAPapaGame())
         };
     }
 }
