@@ -18,6 +18,8 @@ namespace ArpitaCore
         public const double HalfCycle = 20 * 60;
 
         public bool DayNightOn = true;
+        /// <summary>The garden, the bonfire, the balloon, the bridge…</summary>
+        public readonly Wonders Wonders = new Wonders();
         /// <summary>Seconds into the 40-minute cycle (0 = sunrise, HalfCycle = sunset).</summary>
         public double Clock;
 

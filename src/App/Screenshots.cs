@@ -245,6 +245,7 @@ namespace ArpitaApp
                 new[] { "arpita", "bubbles", "clover", "pebble", "gilly" },      // a night out at Club Arpita
                 new[] { "arpita", "manny", "zorro" },      // the two of them
                 new[] { "arpita", "diya", "tierra", "papa" },      // her best friends
+                new[] { "arpita", "manny", "diya", "zorro", "bruno" },      // the little wonders
             };
             for (int n = 0; n < casts.Length; n++)
             {
@@ -316,6 +317,29 @@ namespace ArpitaApp
                         Run(4.0); Snap("83-" + key + "-a.png"); Run(3.4); Snap("83-" + key + "-b.png"); Run(8);
                     }
                     world.Look = SeasonLook.Plain; continue;
+                }
+                if (n == 5 + 1)
+                {
+                    // The little wonders, world by world.
+                    world.Look = SeasonLook.Plain; world.SnowDepth = 0; world.Wonders.Garden = 6;
+                    foreach (int way in new[] { 0, -1, 1, 1 })
+                    {
+                        if (way != 0 && shore.Go(way, pets)) Run(5);
+                        if (shore.Place == WorldPlace.Beach && way == 1) continue;
+                        world.Clock = 25 * 60; world.Wonders.Now("star"); if (way == 0) world.Wonders.Fireworks(6); Run(2.2); Snap("84-" + Places.Key(shore.Place) + ".png");
+                        foreach (Family.Doing d in Family.Together.Where(x => x.At != null && x.When != "music").ToArray())
+                        {
+                            if (d.When == "puddles") { world.Clock = 300; world.Wonders.Now("rainbow"); Run(7); }
+                            GatherPlan plan = null;
+                            for (int i = 0; i < 20 && plan == null; i++) { if (Family.Start(d.Key, Ctx(), pets)) plan = pets.Select(p => p.Errand).OfType<GatherPart>().First().Plan; else Run(0.5); }
+                            if (plan == null) continue;
+                            for (int i = 0; i < 340 && !plan.Together && !plan.Over; i++) Run(0.1);
+                            Run(d.Special == "castle" ? 11 : d.Key == "snowman" ? 12.2 : d.Move == "sled" || d.When != null ? 4 : 8.4); Snap("85-" + d.Key + ".png"); Run(d.Seconds);
+                            world.Clock = 25 * 60;
+                        }
+                        if (shore.Place == WorldPlace.Arctic) { shore.SetUnderwater(true); Run(14); world.Wonders.Click("chest", Ctx(), pets); Run(0.4); Snap("86-arctic-under.png"); shore.SetUnderwater(false); Run(4); }
+                    }
+                    continue;
                 }
                 if (n == 4)
                     foreach (string[] t in Manav.Together)

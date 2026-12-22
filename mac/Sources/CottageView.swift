@@ -262,7 +262,7 @@ extension AppModel {
         let who = ocean.actors.first { $0.pet.info.id == "manny" } ?? ocean.actors.first { $0.pet.info.id == "arpita" } ?? ocean.actors.first
         guard let who else { return }
         if let d = CottageVault.shared.opened?.on(today).first, !done("partied") {
-            if ocean.startParty() { UserDefaults.standard.set(key, forKey: "partied"); who.pet.say(d.greeting(today), 8) }
+            if ocean.startParty() { UserDefaults.standard.set(key, forKey: "partied"); ocean.wonders.fireworks(60); who.pet.say(d.greeting(today), 8) }
         } else if Season.christmasMode != "off", let h = Seasons.today(today), !done("greeted") {      // a holiday, in its turn
             if h.party && !ocean.startParty() { return }
             UserDefaults.standard.set(key, forKey: "greeted"); who.pet.say(h.say, 8)

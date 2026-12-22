@@ -101,7 +101,9 @@ final class Personality {
         let s = Personality.seconds(l); p.say(l, s); hush = max(hush, s + 3); return true
     }
     /// What they dance to (the club's beat).
-    func beat(_ now: Double) -> Double { now * 108 / 60 }
+    /// The record player changes it.
+    var bpm = 108.0
+    func beat(_ now: Double) -> Double { now * bpm / 60 }
     /// She clicked it (the dogs have their own answers).
     func clicked(_ p: Pet) { if !(p is DogPet) && p.speech == nil && chance(0.6) { speak(p, "click") } }
     /// Something it found online, or a remark of its own if there's nothing yet.

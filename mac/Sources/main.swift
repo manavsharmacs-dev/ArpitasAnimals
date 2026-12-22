@@ -30,7 +30,13 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
     private var pickerWindow: NSWindow?
     private var oceanWindow: OceanWorldPanel?
     private var oceanControls: OceanControlPanel?
-    let ocean = OceanWorldModel()
+    let ocean: OceanWorldModel = {
+        let o = OceanWorldModel(), d = UserDefaults.standard
+        o.wonders.garden = min(Wonders.bloom, max(0, d.integer(forKey: "garden"))); o.wonders.watered = d.string(forKey: "gardenWatered") ?? ""
+        o.wonders.changed = { [unowned o] in d.set(o.wonders.garden, forKey: "garden"); d.set(o.wonders.watered, forKey: "gardenWatered") }
+        o.wonders.notes = { CottageVault.shared.opened?.lines["bottle"] ?? [] }
+        return o
+    }()
     private let defaults = UserDefaults.standard
 
     func start() {

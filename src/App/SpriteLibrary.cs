@@ -63,6 +63,7 @@ namespace ArpitaApp
             Looks.Extra[Manav.Id] = new List<string>(Manav.Outfits);
             foreach (var kv in Family.Outfits) Looks.Extra[kv.Key] = new List<string>(kv.Value);
             Family.Load(ReadText("Art.family.json"));
+            Wonders.Load(ReadText("Art.wonders.json"));
             foreach (var kv in ExtraLooks()) Looks.Extra[kv.Key] = new List<string>(Json.Obj(kv.Value).Keys);
         }
 
@@ -259,6 +260,18 @@ namespace ArpitaApp
         }
 
         /// <summary>A home's art (doggie bed, cat tree, Club Arpita...), or null if missing.</summary>
+        private static Dictionary<string, object> wonderSizes;
+        /// <summary>One frame of a little wonder (tools/wonders_art.py), see-through by quarters.</summary>
+        public static Canvas Wonder(string art, int frame, bool flip, int quarters)
+        {
+            if (wonderSizes == null) wonderSizes = Json.Obj(Json.TryParse(ReadText("Art.wonders_sizes.json"))) ?? new Dictionary<string, object>();
+            Frame f = ReadPng("Art.wonders." + art + ".png"); var size = Json.Arr(Json.Get(wonderSizes, art));
+            if (f == null || size == null) return null;
+            int w = (int)(Json.Num(size[0]) ?? 1), n = (int)(Json.Num(size[2]) ?? 1); frame = Math.Max(0, Math.Min(n - 1, frame));
+            var c = new Canvas(w, f.H);
+            for (int y = 0; y < f.H; y++) for (int x = 0; x < w; x++) { uint p = f.Px[y * f.W + frame * w + (flip ? w - 1 - x : x)]; c.Px[y * w + x] = quarters >= 4 ? p : (p & 0xFFFFFF) | ((p >> 24) * (uint)Math.Max(0, quarters) / 4) << 24; }
+            return c;
+        }
         public static Frame LoadHome(string kind) => ReadPng("Art.homes." + kind + ".png");
 
         public static Frame FromBitmap(Bitmap src)

@@ -131,7 +131,8 @@ final class OceanWorldModel: ObservableObject {
     /// Which world we're in (Places.swift), and the trip to the next one.
     @Published private(set) var place = WorldPlace(rawValue: UserDefaults.standard.string(forKey: "worldPlace") ?? "") ?? .beach
     @Published private(set) var travelling = false
-    private var travel: (to: WorldPlace, dir: CGFloat, t: Double, swapped: Bool)?, shift: CGFloat = 0, repaintNeeded = false, lastDock: CGFloat = 0
+    private(set) var shift: CGFloat = 0
+    private var travel: (to: WorldPlace, dir: CGFloat, t: Double, swapped: Bool)?, repaintNeeded = false, lastDock: CGFloat = 0
     @Published private(set) var decorationTool: String?
     @Published var isActive = false
     private(set) var decorations: [OceanDecoration] = []
@@ -175,6 +176,7 @@ final class OceanWorldModel: ObservableObject {
     var seaDepth: CGFloat { size.height + 30 }
     var waterline: CGFloat = 84
 
+    let wonders = Wonders()
     let landGroup = CALayer(), landPets = CALayer(), waterGroup = CALayer(), bed = CALayer()
     let swimLayer = CALayer(), tint = CALayer(), backCrest = CALayer(), topFace = CALayer(), frontCrest = CALayer(), bubbleLayer = CALayer()
     private struct Weed { let layer: CALayer; let frames: [CGImage]; let offset: Int }
@@ -454,6 +456,7 @@ final class OceanWorldModel: ObservableObject {
         updateSweet(dt)
         updateLove(dt)
         updateFamily(dt)
+        updateWonders(dt)
         for a in actors { a.outFor += dt }
         for a in actors where !loveMoves(a) && !inCouple(a) && !animalBusy(a) && !(a.pet.info.id == "inky" && a.place == .water && controlsInky) { update(a, dt, land) }
         updateAnimalPlay(dt)
@@ -708,6 +711,7 @@ final class OceanWorldModel: ObservableObject {
         }
         for a in actors { draw(a) }
         renderLife()
+        renderWonders()
         renderSeason()
         renderUfo()
         for b in bits { b.layer.position = CGPoint(x: b.x.rounded(), y: b.y.rounded()) }

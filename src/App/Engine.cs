@@ -112,6 +112,10 @@ namespace ArpitaApp
             shore.SetPlace(Places.Parse(state.Place));
             shore.PlaceChanged += () => { state.Place = Places.Key(shore.Place); StateDirty?.Invoke(); ViewChanged?.Invoke(); };
             shoreView.SeaClicked += PlaceDecoration;
+            shoreView.WonderClicked += what => { world.Wonders.Click(what, Context(Cursor.Position), pets); WakeUp(); };
+            if (state.SettingsFor("world").TryGetValue("garden", out object gd) && gd is string gs && gs.Split('|') is string[] gp && gp.Length == 2 && int.TryParse(gp[0], out int grown)) { world.Wonders.Garden = Math.Max(0, Math.Min(Wonders.Bloom, grown)); world.Wonders.Watered = gp[1]; }
+            world.Wonders.Notes = () => CottageVault.Opened != null && CottageVault.Opened.Lines.TryGetValue("bottle", out List<string> notes) ? notes : null;
+            world.Wonders.Changed = () => { state.SettingsFor("world")["garden"] = world.Wonders.Garden + "|" + world.Wonders.Watered; StateDirty?.Invoke(); };
             worldView.BedDragged = (h, dx) => { h.X += dx / dpi; world.BedX = h.X; WakeUp(); };
             if (CottageVault.HasPack) worldView.CottageClicked = () => OpenCottage?.Invoke();
             worldView.BedDropped = h => { state.SettingsFor("world")["bedX"] = h.X; StateDirty?.Invoke(); };
@@ -575,6 +579,7 @@ namespace ArpitaApp
             {
                 ShoreArt.Thing t = things[i];
                 if (t.Home != null) order.Add(worldView.HomeWin(t.Home));
+                else if (t.Wonder != null) order.Add(shoreView.WonderWin(t.Wonder));
                 else if (t.Pet != null)
                 {
                     // Up on her windows, Atlas may sit in front of them (if she lets the animals be on top).
@@ -584,6 +589,7 @@ namespace ArpitaApp
                 else order.Add(packView.Win((object)t.Toy ?? (object)t.Poop ?? t.Fight));
             }
             order.Add(shoreView.Win("land"));
+            shoreView.AddWonders(order, "sky");
             if (!front) order.Add(worldView.Sky);      // the sun and moon cross the sky behind everything
             order.RemoveAll(w => w == null || flying.Contains(w));
             LayeredWindow.Arrange(order, front);
@@ -927,7 +933,7 @@ namespace ArpitaApp
             {
                 double scale = pet.Scale * dpi;
                 // In the fight cloud, or on the land while we're underwater: nothing to see.
-                bool gone = (pet as DogPet)?.Hidden == true || pet.Errand is Visit { Indoors: true } || pet.Errand?.Hides == true || engine.island && engine.shore.Flood >= 0.97 && !Shore.InWater(pet) && !(pet.Errand is IRideHome);
+                bool gone = (pet as DogPet)?.Hidden == true || pet.Errand is Visit { Indoors: true } || pet.Errand?.Hides == true || engine.world.Wonders.Pulling && pet is DogPet || engine.island && engine.shore.Flood >= 0.97 && !Shore.InWater(pet) && !(pet.Errand is IRideHome);
                 if (gone)
                 {
                     if (lastFrame != null) { win.HideWindow(); lastFrame = null; ufoWin?.HideWindow(); }

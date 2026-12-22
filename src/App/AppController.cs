@@ -170,7 +170,7 @@ namespace ArpitaApp
             SpecialDay day = pack?.On(today).FirstOrDefault();
             if (day != null && !Done("partied"))
             {
-                if (engine.Celebrate(day.Greeting(today))) { world["partied"] = key; SaveSoon(); }
+                if (engine.Celebrate(day.Greeting(today))) { engine.World.Wonders.Fireworks(60); world["partied"] = key; SaveSoon(); }
                 return;
             }
             // A holiday: somebody says so, in their turn.

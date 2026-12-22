@@ -349,3 +349,15 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - Big Christmas and winter trees (homes/tree_*.png, `BigTrees`/`bigTrees` in Scenery), koi and the shadows of humpbacks (places/koi.png, whale.png: 460 points long, see-through, six frames, `Distant`), all from tools/extras_art.py. The igloo is in tools/place_art.py, big enough for a door later.
 - Mac petals: the emitter ends at the ground and lives long enough to get there.
 - Ideas Manny hasn't chosen from yet: docs/ideas.md.
+
+## 2026-12-22 (Claude): the little wonders
+
+The 17 ideas Manny picked from docs/ideas.md (1, 2, 3, 6, 8, 9, 10, 11, 12, 14, 15, 17, 18, 19, 20, 26, 27) are in both apps.
+
+- Where things are, their lines and what people do with them: `src/App/Art/wonders.json` (same format as family.json, plus `at`, `place`, `night`, `dogs`, `set`, `move`...). Pictures: `python3 tools/wonders_art.py`.
+- Logic: `src/Core/Wonders.cs` and `mac/Sources/Wonders.swift` (same numbers in both; change them together). Drawing on Windows: `ShoreView.cs` (`Of`, layers sky / land / water / deep).
+- She clicks the thing itself to start it; there is no new panel. Any two people can do them.
+- No sound yet, on purpose: the record player changes the beat they dance to. The sound comes later.
+- The bottle: Manny writes the notes in Cottage Maker ("Message in a bottle", kept in his private bottle.txt), then locks the cottage again. No notes, no bottle.
+- Fireworks: New Year's, and with the party on the days in the locked cottage.
+- Tests: `tests/WondersTests.cs`, and "The little wonders" in `WorldTest.swift` (pictures o-*.png).

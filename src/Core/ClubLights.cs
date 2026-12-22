@@ -25,7 +25,7 @@ namespace ArpitaCore
     {
         public bool Playing => true;
         public string Track => null;
-        public double Bpm => 108;
+        public double Bpm { get; set; } = 108;
         public double Energy => 0.6;
         public double BeatAt(double now) => now * Bpm / 60;
     }

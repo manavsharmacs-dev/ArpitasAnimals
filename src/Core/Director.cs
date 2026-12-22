@@ -41,6 +41,7 @@ namespace ArpitaCore
             Arpita.Update(dt, ctx, pets);
             Manav.Update(dt, ctx, pets);
             Family.Update(dt, ctx, pets);
+            w.Wonders.Update(dt, ctx, pets);
             Ufo(ctx, pets);
             w.Voice.Update(dt, ctx, pets);
         }

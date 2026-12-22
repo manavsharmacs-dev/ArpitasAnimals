@@ -77,6 +77,16 @@ namespace ArpitaApp
             return new Piece { Name = name, Art = Get(name, () => dir > 0 ? Scenery.Distant(place, i, f) : Scenery.Flip(Scenery.Distant(place, i, f))), X = (dir > 0 ? at - wide : width + wide - at - wide) + s.Shift, Top = s.Waterline - (whale ? s.Height * (0.1 + 0.36 * i) : 9 + i * 7) + Math.Sin(s.Time * (whale ? 0.5 : 1.2) + i * 2) * (whale ? 9 : 2) };
         }
 
+        private readonly Dictionary<string, Canvas> wonders = new Dictionary<string, Canvas>();
+        /// <summary>One of the little wonders. Null when there's no such picture.</summary>
+        public Piece Of(Wonders.Sprite x)
+        {
+            int q = (int)Math.Ceiling(MathUtil.Clamp(x.Alpha, 0, 1) * 4);
+            string name = "w|" + x.Art + "|" + x.Frame + (x.Flip ? "L" : "R") + q;
+            if (!wonders.TryGetValue(name, out Canvas c)) wonders[name] = c = SpriteLibrary.Wonder(x.Art, x.Frame, x.Flip, q);
+            return c == null || q == 0 ? null : new Piece { Name = name, Art = c, X = x.X - c.W * Scenery.Px / 2, Top = x.Y + c.H * Scenery.Px };
+        }
+
         // ---------- Club Arpita, with its lights ----------
 
         public const int ClubPadX = 34, ClubPadTop = 40;
@@ -142,12 +152,15 @@ namespace ArpitaApp
                 using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, 1)) g.DrawImage(b, (float)(p.Pos.X - ax * k), Y(p.Pos.Y) - (float)(ground * k), (float)(f.W * k), (float)(f.H * k));
             }
 
+            void Wonder(string layer) { foreach (Wonders.Sprite x in w.Wonders.Sprites) if (x.Layer == layer && Of(x) is Piece q) Draw(q); }
+            Wonder("sky");
             if (s.Flood < 0.97)
             {
                 Draw(Land(s, w));
                 foreach (Thing t in Things(s, w, pets))
                     if (t.Home != null) Pic(WorldView.Decorated(WorldView.Picture(t.Home.Kind.Kind, w, DateTime.Now), w.SnowDepth, w.Look, w.Now), t.Home.X + s.Shift, t.Y, t.Home.Kind.Scale, t.Home.Flip);
-                    else if (t.Pet != null) Animal(t.Pet);
+                    else if (t.Wonder != null) { if (Of(t.Wonder) is Piece q) Draw(q); }
+                    else if (t.Pet != null) { if (!(w.Wonders.Pulling && t.Pet is DogPet)) Animal(t.Pet); }
                     else if (t.Toy != null) Pic(SpriteLibrary.Prop(t.Toy.Kind), t.Toy.X, t.Y, Toy.Scale);
                     else if (t.Poop != null) Pic(SpriteLibrary.Prop(t.Poop.Big ? "poop_big" : "poop_small"), t.Poop.X, t.Y, Toy.Scale);
                     else if (t.Fight != null) Pic(SpriteLibrary.Prop("cloud_" + (int)(w.Now * 12) % 4), t.Fight.X, t.Y, Toy.Scale);
@@ -159,6 +172,7 @@ namespace ArpitaApp
             {
                 for (int i = 0; i < 3; i++) Draw(School(s, i));
                 Draw(Bed(s));
+                Wonder("deep");
                 if (pets.Any(p => p.Info.Id == "inky" && !p.Done))
                 {
                     if (caveArt == null) caveArt = SpriteLibrary.LoadHome("inky_cave");
@@ -176,6 +190,7 @@ namespace ArpitaApp
             }
             foreach (DesktopPet p in pets) if (Shore.InWater(p) && !(p.Errand is Swim i && i.Inside)) Animal(p);
             Draw(Front(s));
+            Wonder("water");
             foreach (Shore.Bit b in s.Bits)
                 using (Bitmap bm = b.Drop ? null : Scenery.Bubble(b.Size).ToBitmap())
                     if (bm != null) g.DrawImage(bm, (float)b.X - bm.Width, Y(s.Waterline + b.Y) - bm.Height, bm.Width * 2, bm.Height * 2);
@@ -184,7 +199,7 @@ namespace ArpitaApp
         }
 
         /// <summary>Something standing on the land, with how far back it is.</summary>
-        public sealed class Thing { public double Lane, Y; public Home Home; public DesktopPet Pet; public Toy Toy; public Poop Poop; public FightCloud Fight; }
+        public sealed class Thing { public double Lane, Y; public Home Home; public DesktopPet Pet; public Wonders.Sprite Wonder; public Toy Toy; public Poop Poop; public FightCloud Fight; }
 
         /// <summary>Everything on the land, back first.</summary>
         public static List<Thing> Things(Shore s, World w, IReadOnlyList<DesktopPet> pets)
@@ -198,6 +213,7 @@ namespace ArpitaApp
                 list.Add(new Thing { Home = h, Lane = h.Kind.Kind == "cottage" ? lane + 1 : lane + 0.5, Y = s.LandY + lane + h.Lift });
             }
             foreach (DesktopPet p in pets) if (!p.Done && !Shore.InWater(p)) list.Add(new Thing { Pet = p, Lane = p.Lane, Y = p.Pos.Y });
+            foreach (Wonders.Sprite x in w.Wonders.Sprites) if (x.Layer == "land") list.Add(new Thing { Wonder = x, Lane = x.Lane, Y = x.Y });
             foreach (Toy t in w.Pack.Toys) if (!t.Hidden) list.Add(new Thing { Toy = t, Lane = t.Lane - 1, Y = s.LandY + t.Lane + t.Y - t.HalfH });
             foreach (Poop p in w.Pack.Poops) list.Add(new Thing { Poop = p, Lane = p.Lane + 0.2, Y = s.LandY + p.Lane });
             if (w.Pack.Fight != null) list.Add(new Thing { Fight = w.Pack.Fight, Lane = w.Pack.Fight.Lane - 2, Y = s.LandY + w.Pack.Fight.Lane - 8 + w.Pack.Fight.JitterY });
@@ -226,12 +242,20 @@ namespace ArpitaApp
         /// <summary>She clicked the water while decorating (screen pixels).</summary>
         public event Action<Point> SeaClicked;
 
+        /// <summary>She clicked one of the little wonders.</summary>
+        public event Action<string> WonderClicked;
+        private readonly Dictionary<string, string> clicks = new Dictionary<string, string>();
+        private readonly HashSet<string> shown = new HashSet<string>();
+        private readonly List<Wonders.Sprite> lastWonders = new List<Wonders.Sprite>();
+        public LayeredWindow WonderWin(Wonders.Sprite x) => Win("w:" + x.Id);
+
         private Layer Get(string name)
         {
             if (layers.TryGetValue(name, out Layer l)) return l;
             l = new Layer { Win = new LayeredWindow(true) { Text = "Arpita's Animals " + name } };
             l.Win.SetOnTop(false);
             if (name == "sea") l.Win.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left) SeaClicked?.Invoke(Cursor.Position); };
+            if (name.StartsWith("w:")) l.Win.MouseClick += (s, e) => { if (e.Button == MouseButtons.Left && clicks.TryGetValue(name, out string what) && what != null) WonderClicked?.Invoke(what); };
             layers[name] = l;
             return l;
         }
@@ -298,6 +322,17 @@ namespace ArpitaApp
                 Club(s, w, screen, dpi);
             }
             else foreach (string n in new[] { "bed", "fish0", "fish1", "fish2", "club", "clubfront", "cave" }) Hide(n);
+            // The little wonders.
+            var gone = new List<string>(shown); shown.Clear(); lastWonders.Clear(); lastWonders.AddRange(w.Wonders.Sprites);
+            foreach (Wonders.Sprite x in lastWonders)
+            {
+                string name = "w:" + x.Id;
+                if (!(Art.Of(x) is ShoreArt.Piece q)) continue;
+                shown.Add(name); clicks[name] = x.Click;
+                Show(name, q, s, screen, dpi, false);
+                Win(name)?.SetClickThrough(x.Click == null || decorating);
+            }
+            foreach (string name in gone) if (!shown.Contains(name)) Hide(name);
             Bits(s, screen, dpi);
         }
 
@@ -369,9 +404,10 @@ namespace ArpitaApp
         }
 
         /// <summary>Adds the water in front of the swimmers (front first).</summary>
-        public void AddFront(List<LayeredWindow> order) { order.AddRange(bubbles); order.Add(Win("splash")); order.Add(Win("front")); }
+        public void AddFront(List<LayeredWindow> order) { order.AddRange(bubbles); order.Add(Win("splash")); AddWonders(order, "water"); order.Add(Win("front")); }
+        public void AddWonders(List<LayeredWindow> order, string layer) { foreach (Wonders.Sprite x in lastWonders) if (x.Layer == layer) order.Add(WonderWin(x)); }
         /// <summary>Adds the water behind the swimmers.</summary>
-        public void AddBack(List<LayeredWindow> order) { foreach (string n in new[] { "cave", "club", "bed", "fish0", "fish1", "fish2", "far0", "far1", "sea", "back" }) order.Add(Win(n)); }
+        public void AddBack(List<LayeredWindow> order) { AddWonders(order, "deep"); foreach (string n in new[] { "cave", "club", "bed", "fish0", "fish1", "fish2", "far0", "far1", "sea", "back" }) order.Add(Win(n)); }
 
         public void Dispose()
         {

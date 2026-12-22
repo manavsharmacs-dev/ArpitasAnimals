@@ -35,7 +35,7 @@ namespace ArpitaTests
             Assert.True(Personality.NextOwn("quacky") == null);
         }
 
-        private static void LoadLines() => Personality.Load(File.ReadAllText(Art("personality.json")));
+        private static void LoadLines() { Family.Together.Clear(); Personality.Load(File.ReadAllText(Art("personality.json"))); }
 
         [Test]
         public static void EveryAnimalHasAPersonality()

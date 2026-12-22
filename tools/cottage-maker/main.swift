@@ -45,6 +45,7 @@ final class Maker: ObservableObject {
     static let kinds = [("anniversary", "Our anniversary"), ("met", "The day we met"), ("birthday-her", "Your birthday"), ("birthday-him", "Manav's birthday")]
     @Published var shots: [Shot] = []
     @Published var letter = ""
+    @Published var bottle = ""      // the notes in the bottle, one line each, kept in bottle.txt
     @Published var quacky = ""      // one line each, kept in quacky.txt
     @Published var days: [String: Date] = [:]
     @Published var status = ""
@@ -59,6 +60,7 @@ final class Maker: ObservableObject {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let o = (try? Data(contentsOf: draft)).flatMap { try? JSONSerialization.jsonObject(with: $0) as? [String: Any] } ?? [:]
         letter = o["letter"] as? String ?? ""
+        bottle = (try? String(contentsOf: dir.appendingPathComponent("bottle.txt"), encoding: .utf8)) ?? ""
         quacky = (try? String(contentsOf: dir.appendingPathComponent("quacky.txt"), encoding: .utf8)) ?? ""
         days = (o["days"] as? [String: String] ?? [:]).compactMapValues(calendarDay)
         let saved = o["photos"] as? [[String: Any]] ?? [], order = saved.compactMap { $0["file"] as? String }
@@ -89,6 +91,7 @@ final class Maker: ObservableObject {
             if s.dated { o["date"] = dayText(s.date) }
             return o
         }
+        try? bottle.write(to: dir.appendingPathComponent("bottle.txt"), atomically: true, encoding: .utf8)
         try? quacky.write(to: dir.appendingPathComponent("quacky.txt"), atomically: true, encoding: .utf8)
         let o: [String: Any] = ["letter": letter, "days": days.mapValues(dayText), "photos": photos]
         if let d = try? JSONSerialization.data(withJSONObject: o, options: [.prettyPrinted, .sortedKeys]) { try? d.write(to: draft, options: .atomic) }
@@ -112,15 +115,16 @@ final class Maker: ObservableObject {
     func lock(_ phrase: String, to out: URL, _ done: @escaping () -> Void = {}) {
         save(); busy = true; status = "Locking…"; good = false
         let use = shots.filter(\.use), text = letter.trimmingCharacters(in: .whitespacesAndNewlines), dir = dir
-        var seen = Set<String>(); let quacks = quacky.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && seen.insert($0).inserted }
+        func lines(_ t: String) -> [String] { var seen = Set<String>(); return t.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty && seen.insert($0).inserted } }
+        let quacks = lines(quacky), notes = lines(bottle)
         let when = Maker.kinds.compactMap { k in self.days[k.0].flatMap { d in CottagePack.day(dayText(d)).map { SpecialDay(kind: k.0, name: k.1, date: $0) } } }
         DispatchQueue.global(qos: .userInitiated).async {
-            var p = CottagePack(); p.letter = text; p.days = when; if !quacks.isEmpty { p.lines["quacky"] = quacks }
+            var p = CottagePack(); p.letter = text; p.days = when; if !quacks.isEmpty { p.lines["quacky"] = quacks }; if !notes.isEmpty { p.lines["bottle"] = notes }
             for s in use { if let j = clean(dir.appendingPathComponent(s.id)) { p.photos.append(CottagePhoto(jpeg: j, taken: s.dated ? CottagePack.day(dayText(s.date)) : nil)) } }
             var say = "Something went wrong, nothing was changed.", ok = false
             // Opens it again with the phrase before it counts.
-            if let d = p.sealed(phrase), let back = CottagePack.open(d, CottagePack.key(d, phrase)), back.photos.count == use.count, back.letter == text, back.lines["quacky"] ?? [] == quacks {
-                do { try d.write(to: out, options: .atomic); ok = true; say = "Locked: \(use.count) photos, \(text.isEmpty ? "no letter yet" : "the letter"), \(when.count) dates, \(quacks.count) Quacky lines (\(d.count / 1024) KB). Tell Claude it's locked and it goes out with the next update." }
+            if let d = p.sealed(phrase), let back = CottagePack.open(d, CottagePack.key(d, phrase)), back.photos.count == use.count, back.letter == text, back.lines["quacky"] ?? [] == quacks, back.lines["bottle"] ?? [] == notes {
+                do { try d.write(to: out, options: .atomic); ok = true; say = "Locked: \(use.count) photos, \(text.isEmpty ? "no letter yet" : "the letter"), \(when.count) dates, \(quacks.count) Quacky lines, \(notes.count) bottle notes (\(d.count / 1024) KB). Tell Claude it's locked and it goes out with the next update." }
                 catch { say = "Couldn't save it: \(error.localizedDescription)" }
             }
             DispatchQueue.main.async { self.busy = false; self.good = ok; self.status = say; done() }
@@ -156,6 +160,9 @@ struct MakerView: View {
                 Text("Quacky's private lines").font(.title2.bold())
                 Text("One on each line. He only says these once the cottage has been unlocked.").font(.callout).foregroundColor(.secondary)
                 TextEditor(text: $m.quacky).font(.system(size: 13)).frame(minHeight: 130).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.4)))
+                Text("Message in a bottle").font(.title2.bold())
+                Text("One note on each line. A bottle washes up on the beach with one of them, once the cottage has been unlocked.").font(.callout).foregroundColor(.secondary)
+                TextEditor(text: $m.bottle).font(.system(size: 13)).frame(minHeight: 110).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.4)))
                 Text("Special days").font(.title2.bold())
                 ForEach(Maker.kinds, id: \.0) { k in
                     HStack {
@@ -179,7 +186,7 @@ struct MakerView: View {
             }.padding().frame(minWidth: 400)
         }
         .textFieldStyle(.roundedBorder).frame(minWidth: 960, minHeight: 780)
-        .onChange(of: m.letter) { _ in m.save() }.onChange(of: m.quacky) { _ in m.save() }.onChange(of: m.shots) { _ in m.save() }.onChange(of: m.days) { _ in m.save() }
+        .onChange(of: m.letter) { _ in m.save() }.onChange(of: m.quacky) { _ in m.save() }.onChange(of: m.bottle) { _ in m.save() }.onChange(of: m.shots) { _ in m.save() }.onChange(of: m.days) { _ in m.save() }
     }
     private func row(_ s: Binding<Shot>) -> some View {
         HStack(spacing: 12) {

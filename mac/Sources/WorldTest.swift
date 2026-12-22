@@ -172,8 +172,8 @@ enum WorldTest {
         do {
             let all = ["arpita", "manny", "arpit", "antra", "mama", "papa", "diya", "tierra"], extra = ["zorro", "bruno", "quacky"]
             for id in Family.ids { for look in Art.skins(id) { let s = Family.art(id, look); for c in ["idle", "walk", "run", "pet", "hug", "laugh", "smile", "swim"] + (id == "arpit" ? ["hang"] : id == "mama" ? ["mad", "swing"] : []) where !s.has(c) { note("\(id) (\(look)) has no \(c)") } } }
-            func fresh(_ ids: [String]) -> OceanWorldModel { let w = OceanWorldModel(); w.layout(size: screen, dock: 0); w.sync(ids: ids, size: { _ in 1 }); w.family.rest = 1e9; play(w, 6); return w }
-            for d in Family.together { for dive in [false, true] {
+            func fresh(_ ids: [String]) -> OceanWorldModel { let w = OceanWorldModel(); w.layout(size: screen, dock: 0); w.sync(ids: ids, size: { _ in 1 }); w.family.rest = 1e9; w.teleport(.beach); play(w, 6); return w }
+            for d in Family.together where d.at == nil { for dive in [false, true] {
                 let w = fresh(all + extra), who = d.lead ?? d.buttons.first ?? "papa"
                 for _ in 0..<90 where w.family.gathering == nil { w.act(who, d.key); play(w, 0.5) }
                 guard let g = w.family.gathering, g.what.key == d.key else { note("\(d.key) never starts"); continue }
@@ -185,6 +185,44 @@ enum WorldTest {
                 play(w, 40); if w.family.gathering === g { note("\(d.key) never ends") }
                 if w.actors.contains(where: { w.family.hides($0) }) { note("somebody is still hidden after \(d.key)") }
             } }
+            // The little wonders, for just the two of them; then with Papa.
+            let place0 = UserDefaults.standard.string(forKey: "worldPlace"), real0 = Season.pretendNow
+            func sky(_ night: Bool) { Season.pretendNow = nil; Season.pretendNow = at(night ? 1500 : 300) }; let sky0 = Season.pretendSky; Season.pretendSky = "fast"
+            for d in Family.together where d.at != nil { for dive in [false, true] {
+                sky(d.night)
+                let w = fresh(["arpita", "manny", "zorro", "bruno"]); w.teleport(Wonders.place(d.place)); play(w, 1); if d.when == "puddles" { w.wonders.now("rainbow") }
+                for i in 0..<120 where w.family.gathering == nil { if d.when == "music" { if i % 40 == 0 { w.wonder("record") } } else { w.wonder(d.key) }; play(w, 0.5) }
+                guard let g = w.family.gathering, g.what.key == d.key else { note("\(d.key) never starts"); continue }
+                for _ in 0..<400 where w.family.gathering === g && g.t < 0 { play(w, 0.1) }
+                if g.t < 0 { note("\(d.key): they never get there"); continue }
+                if dive { play(w, 3); w.toggleDive(); play(w, 5); if w.family.active || w.wonders.plan != nil { note("\(d.key) goes on under water") }; continue }
+                play(w, d.special == "castle" ? 11 : d.key == "snowman" ? 12.2 : d.move == "sled" ? 5 : d.when != nil ? 4 : 8.4)
+                if w.wonders.sprites.filter({ $0.id.hasPrefix("set_") }).count != d.set.count { note("\(d.key) is missing its things") }
+                if d.dogs && !w.actors.contains(where: { w.family.hides($0) }) { note("nobody pulls the sled") }
+                if d.move == "balloon" && g.row[0].pet.y < 150 { note("the balloon never goes up") }
+                if g.row.contains(where: { $0.pet.x < 0 || $0.pet.x > screen.width }) { note("\(d.key): somebody left the screen") }
+                if let folder = folder { save(w, "\(folder)/o-\(d.key).png") }
+                play(w, d.seconds); if w.family.gathering === g { note("\(d.key) never ends") }
+                if d.special == "castle" && !g.wrecked { note("nothing got the sandcastle") }
+                if w.wonders.remains.isEmpty != !d.set.contains(where: { $0.left != nil }) { note("\(d.key) leaves the wrong things") }
+                play(w, 3); if w.actors.contains(where: { w.family.hides($0) }) || g.row.contains(where: { $0.pet.y > 60 && !w.family.has($0) }) { note("somebody is stuck after \(d.key)") }
+            } }
+            do {
+                sky(true)
+                var w = fresh(["arpita", "papa", "zorro", "bruno"]), saves = 0, day = Date(); w.wonders.changed = { saves += 1 }; w.wonders.clock = { day }
+                w.wonder("garden"); w.wonder("garden"); if w.wonders.garden != 1 || saves != 1 { note("the garden isn't once a day") }
+                day.addTimeInterval(9 * 86400); play(w, 0.5); if w.wonders.garden != 1 { note("the garden didn't wait") }
+                for _ in 0..<9 { day.addTimeInterval(86400); w.wonder("garden") }; if w.wonders.garden != Wonders.bloom { note("the garden never blooms") }
+                if w.wonders.bottleOut { note("an empty bottle") }; w.wonders.notes = { ["a test note"] }; w.wonders.bottleIn = 0; play(w, 0.5); w.wonder("bottle"); if w.wonders.bottleOut || w.actors.first(where: { $0.pet.info.id == "arpita" })?.pet.speech == nil { note("the bottle has no note") }
+                w.wonders.now("star"); w.wonders.fireworks(6); play(w, 2.2); if w.wonders.star < 0 || !w.wonders.sprites.contains(where: { $0.art.hasPrefix("firework") }) { note("nothing in the sky") }
+                if let folder = folder { save(w, "\(folder)/o-sky.png") }; w.wonder("star"); if w.wonders.star >= 0 { note("she can't wish on the star") }
+                if let s = w.wonders.sprites.first(where: { $0.id == "record" }), w.wonderAt(CGPoint(x: s.x, y: w.ground(s.y) + 30)) != "record" { note("the record player can't be clicked") }
+                w = fresh(["arpita", "papa"]); for _ in 0..<120 where w.family.gathering == nil { w.wonder("sandcastle"); play(w, 0.5) }
+                if let g = w.family.gathering { for _ in 0..<600 where g.t < 13.4 && w.family.gathering === g { play(w, 0.1) }; play(w, 0.5); if !g.wrecked || abs(g.one("papa")!.pet.x - g.center) > 4 { note("Papa left the sandcastle alone") }; if let folder = folder { save(w, "\(folder)/o-papa.png") } } else { note("Papa won't build") }
+                w = fresh(["arpita"]); w.teleport(.garden); play(w, 1); if w.wonders.sprites.filter({ $0.art == "lantern" }).count != 7 { note("no lanterns") }; if let folder = folder { save(w, "\(folder)/o-lanterns.png") }
+                w = fresh(["arpita", "bubbles"]); w.teleport(.arctic); w.toggleDive(); play(w, 8); w.wonder("chest"); play(w, 0.4); if w.wonders.chest <= 0 || w.wonders.sprites.filter({ $0.art.hasPrefix("jelly") }).count != 6 { note("no treasure") }; if let folder = folder { save(w, "\(folder)/o-under.png") }
+            }
+            Season.pretendNow = real0; Season.pretendSky = sky0; if let p = place0 { UserDefaults.standard.set(p, forKey: "worldPlace") }
             var w = fresh(all + extra); w.act("mama", "rage"); play(w, 5); if let folder = folder { save(w, "\(folder)/f-rage.png") }
             if w.family.velna == nil || w.family.dodging.isEmpty { note("nobody runs from Mama") }; if w.family.dodging.contains(where: { $0.who.pet is DogPet }) { note("a dog runs from Mama") }
             play(w, 14); if w.family.velna != nil || !w.family.dodging.isEmpty { note("Mama never calms down") }

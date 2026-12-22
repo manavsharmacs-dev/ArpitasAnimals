@@ -122,7 +122,7 @@ extension OceanWorldModel {
         voice.feeds.update(dt, out: actors.map(\.pet.info.id))
         for i in fx.indices {
             fx[i].age += dt
-            if fx[i].kind == "drop" { fx[i].vy -= 500 * CGFloat(dt) } else if fx[i].kind == "coin" { fx[i].vy -= 230 * CGFloat(dt) } else if fx[i].kind.hasPrefix("confetti") { fx[i].vy -= 45 * CGFloat(dt) }
+            if fx[i].kind == "drop" { fx[i].vy -= 500 * CGFloat(dt) } else if fx[i].kind == "snowball" { fx[i].vy -= 543 * CGFloat(dt) } else if fx[i].kind == "splash" { fx[i].vy -= 330 * CGFloat(dt) } else if fx[i].kind == "coin" { fx[i].vy -= 230 * CGFloat(dt) } else if fx[i].kind.hasPrefix("confetti") { fx[i].vy -= 45 * CGFloat(dt) }
             fx[i].x += fx[i].vx * CGFloat(dt) + (fx[i].kind == "z" ? CGFloat(sin(fx[i].age * 4)) * 0.4 : 0)
             fx[i].y += fx[i].vy * CGFloat(dt)
         }
@@ -220,7 +220,7 @@ extension OceanWorldModel {
 
     // MARK: the mouse
 
-    enum Target { case actor(OceanActor), toy(Toy), poop(Poop), cloud, bed(Home), sign, cottage }
+    enum Target { case actor(OceanActor), toy(Toy), poop(Poop), cloud, bed(Home), sign, cottage, wonder(String) }
 
     func target(at p: CGPoint) -> Target? {
         if flood < 0.3 {
@@ -234,6 +234,7 @@ extension OceanWorldModel {
             if let b = home("dog_bed"), abs(p.x - b.x) < b.kind.w * b.kind.scale / 2, p.y > ground(b.lane) - 3, p.y < ground(b.lane) + b.kind.h * b.kind.scale { return .bed(b) }
             if onCottage != nil, let b = home("cottage"), abs(p.x - b.x) < b.kind.w * b.kind.scale / 2, p.y > ground(b.lane), p.y < ground(b.lane) + b.kind.h * b.kind.scale { return .cottage }
         }
+        if let what = wonderAt(p) { return .wonder(what) }
         return nil
     }
     func wantsMouse(at p: CGPoint) -> Bool { pressed != nil || target(at: p) != nil }
@@ -297,6 +298,7 @@ extension OceanWorldModel {
         case .bed: break
         case .sign: onSign?()
         case .cottage: onCottage?()
+        case .wonder(let what): wonder(what)
         }
     }
 

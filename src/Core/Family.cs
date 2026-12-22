@@ -22,7 +22,7 @@ namespace ArpitaCore
             [Diya] = new[] { "default", "cream", "denim" }, [Tierra] = new[] { "default", "rose", "sage" },
         };
         /// <summary>Things that float by while they're at it (Art/dogprops): drawn where the effect is.</summary>
-        public static readonly HashSet<string> Props = new HashSet<string> { "camera", "phone", "chai", "note", "flash", "coin", "coin_heads", "coin_tails", "tussle", "snap_arpita", "snap_tierra", "snap_both", "camera_hand" };
+        public static readonly HashSet<string> Props = new HashSet<string> { "camera", "phone", "chai", "note", "flash", "coin", "coin_heads", "coin_tails", "tussle", "snap_arpita", "snap_tierra", "snap_both", "camera_hand", "marshmallow", "cocoa", "splash", "snowball" };
         /// <summary>What their first outfit is called.</summary>
         public static string FirstLook(string id) => id == Arpit ? "Maroon" : id == Antra ? "Black" : id == Mama ? "Pink" : id == Diya ? "Brown" : id == Tierra ? "Sky" : "Shuffle";
 
@@ -52,15 +52,21 @@ namespace ArpitaCore
 
         public sealed class Doing
         {
-            public string Key, Title, Hint, Lead, Middle, Face, Prefer, Special, Then, Call;
+            public string Key, Title, Hint, Lead, Middle, Face, Prefer, Special, Then, Call, At, Place, When, Move;
             public string[] Buttons = new string[0], Need = new string[0], From;
             public int Min = 2, Max = 6;
             public double Gap = 34, LeadGap, Seconds = 8, Hop, Weight = 1;
             public bool LeadLast;
+            // The little wonders' (wonders.json): any people at all, only in the dark, with the dogs, up in the sky; a gap down the middle, how high they stand, in front of the thing.
+            public bool Any, Night, Dogs, Sky, Front;
+            public double Split, Lift;
+            public readonly List<Prop> Set = new List<Prop>();
             public readonly Dictionary<string, List<KeyValuePair<double, string>>> Clips = new Dictionary<string, List<KeyValuePair<double, string>>>();
             public readonly List<string[]> Say = new List<string[]>();            // second, who, which lines
             public readonly List<Dictionary<string, object>> Fx = new List<Dictionary<string, object>>();
         }
+        /// <summary>Something big that's there while they're at it: from which second it shows which frames, and what's left of it afterwards.</summary>
+        public sealed class Prop { public string Art; public double X, Lane, Linger; public bool Follow; public int[] Left; public readonly List<double[]> Steps = new List<double[]>(); }
         public static readonly List<Doing> Together = new List<Doing>();
         /// <summary>How the Santa hat sits on somebody whose head is smaller than Arpita's: size, and how far down (fine pixels).</summary>
         public static readonly Dictionary<string, double[]> Hats = new Dictionary<string, double[]>();
@@ -74,6 +80,12 @@ namespace ArpitaCore
             twins = Names(Json.Get(root, "twins"));
             Hats.Clear();
             foreach (var kv in Json.Obj(Json.Get(root, "hats")) ?? new Dictionary<string, object>()) { var a = Json.Arr(kv.Value); if (a != null && a.Count == 2) Hats[kv.Key] = new[] { Json.Num(a[0]) ?? 1, Json.Num(a[1]) ?? 13 }; }
+            Add(root);
+        }
+        /// <summary>More of them, from another file (wonders.json).</summary>
+        internal static void Add(Dictionary<string, object> root)
+        {
+            string[] Names(object o) => (Json.Arr(o) ?? new List<object>()).OfType<string>().ToArray();
             foreach (object o in Json.Arr(Json.Get(root, "together")) ?? new List<object>())
             {
                 var j = Json.Obj(o);
@@ -89,6 +101,17 @@ namespace ArpitaCore
                     d.Clips[kv.Key] = (Json.Arr(kv.Value) ?? new List<object>()).Select(Json.Arr).Select(a => new KeyValuePair<double, string>(Json.Num(a[0]) ?? 0, Json.Str(a[1]))).ToList();
                 foreach (object s in Json.Arr(Json.Get(j, "say")) ?? new List<object>()) { var a = Json.Arr(s); d.Say.Add(new[] { (Json.Num(a[0]) ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture), Json.Str(a[1]), Json.Str(a[2]) }); }
                 foreach (object f in Json.Arr(Json.Get(j, "fx")) ?? new List<object>()) d.Fx.Add(Json.Obj(f));
+                bool B(string k) => Json.Bool(Json.Get(j, k)) == true;
+                d.At = S("at"); d.Place = S("place"); d.When = S("when"); d.Move = S("move"); d.Any = B("any"); d.Night = B("night"); d.Dogs = B("dogs"); d.Sky = B("sky"); d.Front = B("front"); d.Split = N("split", 0); d.Lift = N("lift", 0);
+                foreach (object q in Json.Arr(Json.Get(j, "set")) ?? new List<object>())
+                {
+                    var g = Json.Obj(q); double G(string k) => Json.Num(Json.Get(g, k)) ?? 0;
+                    var a = new Prop { Art = Json.Str(Json.Get(g, "art")), X = G("x"), Lane = G("lane"), Linger = G("linger"), Follow = Json.Bool(Json.Get(g, "follow")) == true };
+                    foreach (object st in Json.Arr(Json.Get(g, "steps")) ?? new List<object>()) a.Steps.Add(Json.Arr(st).Select(v => Json.Num(v) ?? 0).ToArray());
+                    var left = Json.Arr(Json.Get(g, "left")); if (left != null) a.Left = left.Select(v => (int)(Json.Num(v) ?? 0)).ToArray();
+                    d.Set.Add(a);
+                }
+                Together.RemoveAll(x => x.Key == d.Key);
                 Together.Add(d);
             }
         }
@@ -112,7 +135,7 @@ namespace ArpitaCore
         /// <summary>Who would be in it right now, left to right; null if it can't happen.</summary>
         private static List<DesktopPet> Cast(Doing d, PetContext ctx, IList<DesktopPet> pets, bool asked, string with)
         {
-            if (!Land(ctx)) return null;
+            if (!Land(ctx) || !Wonders.Can(d, ctx, pets)) return null;
             var free = pets.Where(p => p.Info.IsPerson && Ready(p, ctx, asked) && (d.From == null || p.Info.Id == d.Lead || d.From.Contains(p.Info.Id))).ToList();
             var cast = new List<DesktopPet>();
             foreach (string id in new[] { d.Lead }.Concat(d.Need).Where(i => i != null))
@@ -123,7 +146,7 @@ namespace ArpitaCore
             }
             if (with != null && cast.All(p => p.Info.Id != with)) { DesktopPet w = free.Find(p => p.Info.Id == with); if (w != null) cast.Add(w); }
             foreach (DesktopPet p in free.Where(p => !cast.Contains(p)).OrderBy(p => (p.Info.Id == d.Middle ? -2 : p.Info.Id == d.Prefer && Rng.Chance(0.6) ? -1 : 0) + Rng.Range(0, 0.9)).ToList()) if (cast.Count < d.Max) cast.Add(p);
-            if (cast.Count < d.Min || !cast.Exists(p => Is(p.Info.Id))) return null;
+            if (cast.Count < d.Min || !d.Any && !cast.Exists(p => Is(p.Info.Id))) return null;
             return cast;
         }
 
@@ -135,6 +158,7 @@ namespace ArpitaCore
             foreach (DesktopPet p in cast) p.EndErrand();
             var plan = new GatherPlan(d, cast, ctx, d.Special == "twins" || d.Say.Exists(s => s[1] == "same") ? twins : null);
             foreach (GatherPart part in plan.Parts) if (!part.Who.Give(part)) { plan.Over = true; return false; }
+            if (d.At != null) ctx.World.Wonders.Began(plan);
             if (d.Call != null && plan.One("lead") is DesktopPet l) { l.Hush(); ctx.World.Voice.Speak(l, d.Call); }          // over here!
             return true;
         }
@@ -225,7 +249,7 @@ namespace ArpitaCore
             foreach (DesktopPet p in pets) if (Is(p.Info.Id) && p.SpeechLine != null && p.Errand == null && (p.Activity == PetActivity.Idle || p.Activity == PetActivity.Sitting)) p.Show("smile");
             if ((rest -= dt) > 0) return;
             rest = 6;
-            if (!Land(ctx) || ctx.World.Snowing || !pets.Any(p => Is(p.Info.Id) && !p.Done)) return;
+            if (!Land(ctx) || ctx.World.Snowing || !pets.Any(p => p.Info.IsPerson && !p.Done)) return;
             if (pets.Any(p => !p.Done && (p.Errand is GatherPart || p.Errand is Rage || p.Errand is Boo))) return;
             var can = new List<KeyValuePair<double, Func<bool>>>();
             void Maybe(double w, Func<bool> f) => can.Add(new KeyValuePair<double, Func<bool>>(w, f));
@@ -233,7 +257,7 @@ namespace ArpitaCore
             if (Ready(Find(pets, Mama), ctx, false)) { Maybe(0.8, () => Anger(ctx, pets, null)); Maybe(1.6, () => Doggies(Find(pets, Mama), ctx, pets)); }
             if (Ready(Find(pets, Papa), ctx, false)) { Maybe(1.4, () => Prank(ctx, pets)); Maybe(1.6, () => Doggies(Find(pets, Papa), ctx, pets)); }
             double r = Rng.Range(0, can.Sum(c => c.Key));
-            foreach (var c in can) if ((r -= c.Key) <= 0) { if (c.Value()) rest = Rng.Range(30, 60); return; }
+            foreach (var c in can) if ((r -= c.Key) <= 0) { if (c.Value()) rest = pets.Any(p => (p.Errand as GatherPart)?.Plan.What.At != null) ? Rng.Range(80, 160) : Rng.Range(30, 60); return; }
         }
     }
 
@@ -243,6 +267,10 @@ namespace ArpitaCore
         public readonly Family.Doing What;
         public readonly List<GatherPart> Parts = new List<GatherPart>();
         public readonly double Center, Lane;
+        /// <summary>The sandcastle has been knocked down (by Papa, if he was there, or a wave).</summary>
+        public bool Wrecked;
+        public bool Finished { get; private set; }
+        private double throwIn = 1.2;
         public double T = -1;                  // below zero: still getting into place
         public bool Over;
         public bool Together => T >= 0;
@@ -260,14 +288,15 @@ namespace ArpitaCore
             What = d;
             if (twins != null && twins.Length > 0) same = twins[Rng.Source.Next(twins.Length)];
             // In the order they're standing, so nobody has to cross over; the one who belongs in the middle goes there.
+            Wonders.Thing at = ctx.World.Wonders.Spot(d, ctx);
             var row = cast.OrderBy(p => p.Pos.X).ToList();
             DesktopPet mid = row.Find(p => p.Info.Id == d.Middle), lead = row.Find(p => p.Info.Id == d.Lead);
             if (mid != null) { row.Remove(mid); row.Insert((row.Count + 1) / 2, mid); }
             if (d.LeadLast && lead != null) { row.Remove(lead); row.Insert(0, lead); }
-            double half = ((row.Count - 1) * d.Gap + d.LeadGap) / 2.0, lo = ctx.Screen.MinX + 60 + half, hi = Math.Max(lo, ctx.Screen.MaxX - 60 - half);
-            Center = MathUtil.Clamp(row.Average(p => p.Pos.X), lo, hi);
-            Lane = MathUtil.Clamp(row.Average(p => p.Lane), 8, Shore.MaxLane - 14);
-            for (int i = 0; i < row.Count; i++) Parts.Add(new GatherPart(this, row[i], Center + i * d.Gap + (i > 0 ? d.LeadGap : 0) - half, i));
+            double half = ((row.Count - 1) * d.Gap + d.LeadGap + d.Split) / 2.0, lo = ctx.Screen.MinX + 60 + half, hi = Math.Max(lo, ctx.Screen.MaxX - 60 - half);
+            Center = MathUtil.Clamp(at?.X ?? row.Average(p => p.Pos.X), lo, hi);
+            Lane = at != null ? MathUtil.Clamp(at.Lane + (at.Flat ? 22 : d.Front ? -8 : 2), 4, Shore.MaxLane - 10) : MathUtil.Clamp(row.Average(p => p.Lane), 8, Shore.MaxLane - 14);
+            for (int i = 0; i < row.Count; i++) Parts.Add(new GatherPart(this, row[i], Center + i * d.Gap + (i > 0 ? d.LeadGap : 0) + (i >= (row.Count + 1) / 2 ? d.Split : 0) - half, i));
             until = d.Seconds;
             foreach (var f in d.Fx) Next[f] = Json.Num(Json.Get(f, "at")) ?? 0;
             cloud = Rng.Range(3.5, 5.5);
@@ -291,7 +320,8 @@ namespace ArpitaCore
             while (said < What.Say.Count && T >= double.Parse(What.Say[said][0], System.Globalization.CultureInfo.InvariantCulture))
             {
                 string[] s = What.Say[said++];
-                if (s[1] == "same" && same != null) foreach (GatherPart p in Parts) p.Who.Say(same, 2.2);
+                if (s[2].StartsWith("!")) { if (One(s[1]) is DesktopPet q) { string[] any = s[2].Substring(1).Split('|'); q.Hush(); q.Say(any[Rng.Source.Next(any.Length)], 3); } }
+                else if (s[1] == "same" && same != null) foreach (GatherPart p in Parts) p.Who.Say(same, 2.2);
                 else if (One(s[1]) is DesktopPet p) { p.Hush(); w.Voice.Speak(p, s[2]); }
             }
             foreach (var f in What.Fx)
@@ -303,19 +333,43 @@ namespace ArpitaCore
             }
             if (What.Special == "coin") Coin(ctx);
             if (What.Special == "tussle") Tussle(ctx);
-            if (T > until) { Over = true; Finish(ctx); }
+            if (What.Special == "castle") Castle(ctx);
+            if (What.Special == "snowball" && T < What.Seconds - 3 && (throwIn -= dt) <= 0) Throw(ctx);
+            if (T > until) { Over = Finished = true; Finish(ctx); }
         }
 
         private void Effect(Dictionary<string, object> f, PetContext ctx)
         {
             string kind = Json.Str(Json.Get(f, "kind")), on = Json.Str(Json.Get(f, "on"));
             double y = Json.Num(Json.Get(f, "y")) ?? 60, life = Json.Num(Json.Get(f, "life")) ?? 1, rise = Json.Num(Json.Get(f, "rise")) ?? 0, floor = Parts[0].Who.RestY(ctx);
-            void Put(double x, double at) => ctx.World.Puff(kind, x, at + y, rise > 0 ? Rng.Range(-12, 12) : 0, rise, life);
+            void Put(double x, double at) { if (kind == "splash") ctx.World.Effects.Add(new Effect { Kind = kind, X = x + Rng.Range(-14, 14), Y = at + y, Vx = Rng.Range(-50, 50), Vy = rise, Gravity = 330, Life = 0.7 }); else ctx.World.Puff(kind, x, at + y, rise > 0 ? Rng.Range(-12, 12) : 0, rise, life); }
             if (on == "all") foreach (GatherPart p in Parts) Put(p.Who.Pos.X, floor);
+            else if (on == "reach") foreach (GatherPart p in Parts) Put(p.Who.Pos.X + (p.Who.FacingRight ? 26 : -26), floor);
             else if (on == "camera") Put(Center, floor - Lane * 0.7);                 // in front of them, nearer to us
             else if (on == "between") Put((Parts[0].Who.Pos.X + Parts[Parts.Count - 1].Who.Pos.X) / 2, floor);
             else if (on == "hand") { DesktopPet l = One("lead") ?? Parts[0].Who; Put(l.Pos.X + (l.FacingRight ? 34 : -34), floor); }
             else { DesktopPet p = on == "random" ? Parts[Rng.Source.Next(Parts.Count)].Who : One(on); if (p != null) Put(p.Pos.X, floor); }
+        }
+
+        private void Castle(PetContext ctx)
+        {
+            if (Wrecked || T < 13.6) return;
+            Wrecked = true;
+            bool papa = One(Family.Papa) != null; double floor = Parts[0].Who.RestY(ctx);
+            for (int i = 0; i < 12; i++) ctx.World.Effects.Add(new Effect { Kind = papa ? "dust" : "splash", X = Center + Rng.Range(-40, 40), Y = floor + Rng.Range(4, 40), Vx = Rng.Range(-60, 60), Vy = Rng.Range(30, 120), Gravity = 260, Life = 0.8 });
+            foreach (GatherPart p in Parts) p.Who.Hush();
+            if (papa) One(Family.Papa).Say("Oops! It was like that when I got here.", 4);
+            DesktopPet o = Parts.Select(p => p.Who).FirstOrDefault(p => p.Info.Id != Family.Papa); o?.Say(papa ? "PAPAAA!" : "Noooo! The WAVE!", 3);
+        }
+
+        private void Throw(PetContext ctx)
+        {
+            throwIn = Rng.Range(0.35, 0.8);
+            int half = (Parts.Count + 1) / 2, i = Rng.Source.Next(Parts.Count);
+            GatherPart from = Parts[i], to = i < half ? Parts[half + Rng.Source.Next(Parts.Count - half)] : Parts[Rng.Source.Next(half)];
+            from.Arm = T; double x = from.Who.Pos.X + (i < half ? 24 : -24), fly = 0.7;
+            ctx.World.Effects.Add(new Effect { Kind = "snowball", X = x, Y = from.Who.RestY(ctx) + 62, Vx = (to.Who.Pos.X - x) / fly, Vy = 190, Gravity = 543, Life = fly });
+            to.Hit = T + fly;
         }
 
         private void Coin(PetContext ctx)
@@ -370,6 +424,7 @@ namespace ArpitaCore
         private readonly double x;
         private readonly int place;
         internal bool Ready;
+        internal double Arm = -9, Hit = -9;
         internal GatherPart(GatherPlan plan, DesktopPet who, double x, int place) { Plan = plan; Who = who; this.x = x; this.place = place; Kind = "family"; Priority = 4; }
         public override PetActivity Activity => Plan.Together ? PetActivity.Sitting : PetActivity.Coming;
         public override bool Hides => Plan.Fighting;
@@ -386,14 +441,14 @@ namespace ArpitaCore
         public override bool Step(DesktopPet p, double dt, PetContext ctx)
         {
             T += dt;
-            if (!Plan.Over && (ctx.Shore != null && ctx.Shore.Flood > 0.02 || ctx.World.PartyOn || !Plan.Together && T > 22 || T > 0.1 && Plan.Parts.Exists(o => o != this && (o.Who.Done || o.Who.Errand != o)))) Plan.Over = true;
+            if (!Plan.Over && (ctx.Shore != null && ctx.Shore.Flood > 0.02 || ctx.World.PartyOn || !Plan.Together && T > 34 || T > 0.1 && Plan.Parts.Exists(o => o != this && (o.Who.Done || o.Who.Errand != o)))) Plan.Over = true;
             if (Plan.Over) return false;
             double lane = Plan.Lane - (p.Info.Id == Plan.What.Middle ? 1.5 : 0) - (Plan.What.Special == null && Plan.What.Key == "selfie" && p.Info.Id == Plan.What.Lead ? -1.5 : 0);
             if (p.HasLane) { p.LaneTarget = lane; p.Lane += MathUtil.Clamp(lane - p.Lane, -60 * dt, 60 * dt); }
             if (!Plan.Together)
             {
                 p.Show("walk");
-                Ready = p.MoveTo(x, 85, dt, ctx, 2);
+                Ready = p.MoveTo(x, Plan.What.At != null ? 120 : 85, dt, ctx, 2);
                 if (Ready) { p.Show("idle"); p.FacingRight = x < Plan.Center - 1 || Math.Abs(x - Plan.Center) < 1; }
                 Stand(p, ctx);
                 if (place == 0) Plan.Run(dt, ctx);
@@ -405,8 +460,25 @@ namespace ArpitaCore
             DesktopPet lead = Plan.What.Lead == null ? null : Plan.One("lead");
             p.FacingRight = Plan.What.Face == "right" || (Plan.What.Face == "beat" ? ((int)Math.Floor(beat / 2) + place) % 2 == 0 : Plan.What.Face == "lead" && lead != null && lead != p ? lead.Pos.X > p.Pos.X : x < Plan.Center - 1 || Math.Abs(x - Plan.Center) < 1);
             string clip = ClipNow();
+            double lift = Plan.What.Lift;
+            if (Plan.What.Special == "snowball")
+            {
+                clip = Plan.T - Arm < 0.4 ? "pet" : Plan.T > Hit && Plan.T < Hit + 0.8 ? "laugh" : clip;
+                if (Plan.T > Hit && Plan.T < Hit + 0.3) lift += 6;
+                if (Plan.T >= Hit && Plan.T - dt < Hit) for (int i = 0; i < 5; i++) ctx.World.Puff("dust", p.Pos.X + Rng.Range(-14, 14), p.RestY(ctx) + Rng.Range(46, 76), Rng.Range(-30, 30), Rng.Range(4, 30), 0.6);
+            }
+            if (Plan.What.Special == "castle" && p.Info.Id == Family.Papa && Plan.T > 12 && Plan.T < 15.4)      // he can't help himself
+            {
+                double k = Math.Min(1, Math.Min(Plan.T - 12, 15.4 - Plan.T) / 1.0); clip = k < 1 ? "walk" : "laugh";
+                p.Pos = new Vec(x + (Plan.Center - x) * k, p.Pos.Y); if (k >= 1) lift = Math.Abs(Math.Sin(Plan.T * 9)) * 16;
+            }
+            if (Plan.What.Move != null)
+            {
+                Moves.At m = Moves.Person(Plan.What.Move, place, Plan.Parts.Count, Plan.T, Plan.What.Seconds, Plan.Center, ctx.Screen.MaxX);
+                p.Pos = new Vec(x + (Plan.Center + m.X - x) * m.K, p.Pos.Y); lift += m.Y * m.K; if (p.HasLane) p.Lane = p.LaneTarget = lane + m.Lane * m.K; if (m.Right.HasValue && m.K > 0.5) p.FacingRight = m.Right.Value;
+            }
             p.Show(clip, clip == "hug" || clip == "smile" ? "laugh" : "idle");
-            Stand(p, ctx, Plan.What.Hop > 0 ? (place % 2 == 0 ? hop : 1 - hop) * Plan.What.Hop : 0);
+            Stand(p, ctx, lift + (Plan.What.Hop > 0 ? (place % 2 == 0 ? hop : 1 - hop) * Plan.What.Hop : 0));
             return true;
         }
 
