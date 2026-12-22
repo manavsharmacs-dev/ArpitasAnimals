@@ -178,6 +178,13 @@ internal static class Program
             Tap(window, Keys.M);
             Tap(window, Keys.T);
             Check(new ArcadePreferences(ArpitaCore.AppState.FromJson(stored.ToJson()).SettingsFor("arcade")).Reduced, "Reduced motion persists");
+            // An initial WinForms mouse move can focus any card under the runner's pointer.
+            // Hover the first card at logical (128,112) before exercising keyboard navigation.
+            float scale = Math.Min(window.ClientSize.Width / 640f, window.ClientSize.Height / 400f);
+            int x = (int)((window.ClientSize.Width - 640 * scale) / 2 + 128 * scale);
+            int y = (int)((window.ClientSize.Height - 400 * scale) / 2 + 112 * scale);
+            typeof(ArcadeWindow).GetMethod("OnMouseMove", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(window, new object[] { new MouseEventArgs(MouseButtons.None, 0, x, y, 0) });
             Tap(window, Keys.Down);
             for (int i = 3; i < 6; i++)
             {
