@@ -1,0 +1,225 @@
+{
+ "_note": "Draft manifest. Strip convention as src/App/Art/*.json. Files are flat PNGs loaded by name through ArcadeAssets. Only the sprites listed under 'drawn' exist in src/App/Art/mancade/ so far.",
+ "canvas": {
+  "w": 320,
+  "h": 200,
+  "logical": [
+   640,
+   400
+  ],
+  "scale": 2,
+  "hostReservedBottomArtPx": 20
+ },
+ "palette": {
+  "ScreenNight": "#2A1830",
+  "ScreenMid": "#4A2850",
+  "Glow": "#FF9EC0",
+  "ReedGreen": "#5E9E5A",
+  "ReedDark": "#3C6E44",
+  "WaterBlue": "#8CC8E0",
+  "Coconut": "#7A4A2E"
+ },
+ "sprites": {
+  "cabinet": {
+   "cellW": 26,
+   "cellH": 35,
+   "groundY": 34,
+   "anchorX": 13,
+   "anims": {
+    "idle": {
+     "frames": 1,
+     "seconds": 1
+    },
+    "glow": {
+     "frames": 4,
+     "seconds": 0.5
+    },
+    "hover": {
+     "frames": 2,
+     "seconds": 0.2
+    },
+    "activated": {
+     "frames": 4,
+     "seconds": 0.08
+    },
+    "return": {
+     "frames": 3,
+     "seconds": 0.1
+    }
+   },
+   "files": {
+    "idle": "cabinet-idle.png",
+    "glow": "cabinet-glow.png",
+    "hover": "cabinet-hover.png",
+    "activated": "cabinet-activated.png",
+    "return": "cabinet-return.png"
+   },
+   "cottagePlacement": {
+    "bounds4x": [
+     824,
+     398,
+     104,
+     140
+    ],
+    "note": "matches Cabinet.Bounds"
+   }
+  },
+  "quacky": {
+   "reuse": "quacky.json",
+   "drawScale": 3,
+   "extra": {
+    "hit": {
+     "file": "quacky-hit.png",
+     "frames": 3,
+     "seconds": 0.08
+    }
+   }
+  },
+  "reed": {
+   "file": "reed.png",
+   "tiles": {
+    "body": [
+     32,
+     8
+    ],
+    "cap": [
+     32,
+     10
+    ]
+   }
+  },
+  "olly": {
+   "reuse": "olly.json",
+   "extra": {
+    "catch": {
+     "file": "olly-catch.png",
+     "frames": 3,
+     "seconds": 0.07
+    },
+    "hurt": {
+     "file": "olly-hurt.png",
+     "frames": 3,
+     "seconds": 0.1
+    }
+   }
+  },
+  "banana": {
+   "reuse": "things/banana.png"
+  },
+  "coconut": {
+   "file": "coconut.png",
+   "cellW": 12,
+   "cellH": 12,
+   "anims": {
+    "fall": {
+     "frames": 2,
+     "seconds": 0.2
+    }
+   }
+  },
+  "hole": {
+   "file": "hole.png",
+   "cellW": 40,
+   "cellH": 20,
+   "layers": [
+    "back",
+    "front"
+   ]
+  },
+  "mallet": {
+   "file": "mallet.png",
+   "cellW": 24,
+   "cellH": 24,
+   "anims": {
+    "idle": {
+     "frames": 1,
+     "seconds": 1
+    },
+    "swing": {
+     "frames": 3,
+     "seconds": 0.04
+    }
+   }
+  },
+  "papa": {
+   "file": "papa-bust.png",
+   "cellW": 32,
+   "cellH": 32,
+   "anims": {
+    "rise": {
+     "frames": 3,
+     "seconds": 0.07
+    },
+    "up": {
+     "frames": 2,
+     "seconds": 0.25
+    },
+    "whacked": {
+     "frames": 3,
+     "seconds": 0.08
+    },
+    "hide": {
+     "frames": 2,
+     "seconds": 0.06
+    }
+   },
+   "likenessRef": "papa/tan-*.png (120x112, fine:2, do not downscale)"
+  },
+  "mama": {
+   "file": "mama-bust.png",
+   "cellW": 32,
+   "cellH": 32,
+   "anims": {
+    "rise": {
+     "frames": 3,
+     "seconds": 0.07
+    },
+    "up": {
+     "frames": 2,
+     "seconds": 0.25
+    },
+    "whacked": {
+     "frames": 3,
+     "seconds": 0.08
+    },
+    "hide": {
+     "frames": 2,
+     "seconds": 0.06
+    }
+   },
+   "badge": "heart-above-head",
+   "likenessRef": "mama/pink-*.png (incl. mad)"
+  }
+ },
+ "layers": {
+  "flappy": [
+   [
+    "bg-far",
+    0.2
+   ],
+   [
+    "bg-mid",
+    0.5
+   ],
+   [
+    "play",
+    1.0
+   ],
+   [
+    "fg",
+    1.2
+   ]
+  ]
+ },
+ "reducedMotion": {
+  "setting": "arcade.reducedMotion",
+  "followSystem": true
+ },
+ "drawn": [
+  "cabinet-*",
+  "heart-full",
+  "heart-empty",
+  "padlock",
+  "card-9slice"
+ ]
+}
