@@ -254,6 +254,104 @@ def arpa(v='up'):  # 24x20, faces right: Arpa the cow, long low Holstein body, s
         for x, y in [(5,2),(10,3)]: im.px(x, y, T)
     outline(im, OL); return im
 
+# ---------------- backgrounds and menu thumbnails (320x180 art px = 640x360 logical) ----------------
+import random
+def band(im, x0, y0, x1, y1, colors):
+    n = len(colors); h = y1 - y0
+    for i, c in enumerate(colors): im.rect(x0, y0 + h * i // n, x1 - x0, h * (i + 1) // n - h * i // n, c)
+def cloud(im, cx, cy, sc=1.0):
+    W = C('#f7fbff'); SH = C('#d3e6f2')
+    for dx, dy, rx, ry in [(0, 0, 9, 4), (-7, 1, 6, 3), (7, 1, 7, 3), (-2, -3, 5, 4), (4, -2, 4, 3)]:
+        ell(im, cx + dx * sc, cy + dy * sc, rx * sc, ry * sc, W)
+    for x in range(int(cx - 12 * sc), int(cx + 13 * sc)):
+        if im.p[int(cy + 3 * sc)][x][3] if 0 <= int(cy + 3 * sc) < im.h and 0 <= x < im.w else False: im.px(x, int(cy + 3 * sc), SH)
+def bg_floppy():
+    im = Img(320, 180)
+    band(im, 0, 0, 320, 150, [C(h) for h in ('#62b0e0', '#6cb7e4', '#78bee6', '#86c6ea', '#96cfee', '#a8d9f1', '#b9e2f3', '#c8e9f5')])
+    for cx, cy, sc in [(40, 24, 1.0), (140, 14, 0.8), (230, 34, 1.2), (290, 16, 0.7), (95, 52, 0.7)]: cloud(im, cx, cy, sc)
+    for x in range(320):                                                                  # far hills
+        h1 = 120 + int(5 * math.sin(x / 23.0) + 3 * math.sin(x / 9.0)); im.rect(x, h1, 1, 162 - h1, C('#9ccfa8'))
+        h2 = 134 + int(4 * math.sin(x / 17.0 + 2) + 2 * math.sin(x / 6.0)); im.rect(x, h2, 1, 162 - h2, C('#78b894'))
+    rnd = random.Random(7)
+    for _ in range(60):                                                                   # distant reed tufts along the bank
+        x = rnd.randrange(320); h = rnd.randrange(5, 11)
+        im.rect(x, 156 - h, 1, h, C('#4f8f60')); im.px(x, 155 - h, C('#6a4a30')) if rnd.random() < .3 else None
+    band(im, 0, 156, 320, 162, [C('#5aa0b0')])
+    band(im, 0, 162, 320, 180, [C('#4696be'), C('#4696be'), C('#3f8cb4'), C('#3f8cb4'), C('#3a84ac'), C('#3a84ac')])
+    for _ in range(70):                                                                   # ripples
+        x = rnd.randrange(320); y = rnd.randrange(164, 180); L = rnd.randrange(3, 8)
+        im.rect(x, y, L, 1, C('#6bb6d6'))
+    return im
+def bg_banana():
+    im = Img(320, 180)
+    band(im, 0, 0, 320, 159, [C(h) for h in ('#3f7a4c', '#4a8554', '#559160', '#609d68', '#6ca870', '#78b378', '#84bd80', '#90c688')])
+    for x0, w in [(30, 9), (118, 7), (206, 10), (286, 8)]:                                # trunks
+        im.rect(x0, 8, w, 151, C('#3a6a44')); im.rect(x0 + 1, 8, 2, 151, C('#4f8556')); im.rect(x0 + w - 2, 8, 2, 151, C('#2f5a3a'))
+    for k in range(3):                                                                    # light shafts (few, so falling items stay easy to read)
+        for y in range(0, 159):
+            x = 50 + k * 100 + y // 3
+            for dx in range(7):
+                if 0 <= x + dx < 320 and (y + dx) % 2 == 0: im.px(x + dx, y, C('#a8d494'))
+    for x in range(0, 320, 6):                                                            # canopy
+        ell(im, x + 3, 5 + 3 * math.sin(x / 11.0), 8, 9, C('#2f6a40')); ell(im, x + 6, 2 + 2 * math.sin(x / 7.0), 6, 6, C('#3b7f4a'))
+    for x in (14, 100, 190, 262, 308):                                                    # hanging vines
+        for y in range(10, 40 + (x % 5) * 6): im.px(x + int(math.sin(y / 4.0)), y, C('#2f6a40'))
+    rnd = random.Random(3)
+    for _ in range(30):                                                                   # ferns near the floor
+        x = rnd.randrange(320); y = rnd.randrange(146, 158)
+        for d in range(-3, 4): im.px(x + d, y - abs(d) // 2, C('#3b7f4a'))
+    im.rect(0, 159, 320, 21, C('#785a32')); im.rect(0, 159, 320, 3, C('#5a9a48'))  # ground top = OllyY + 8 = 318 logical
+    for x in range(0, 320, 3): im.px(x, 162, C('#7bb35a'))
+    for _ in range(40): im.px(rnd.randrange(320), rnd.randrange(164, 180), C('#60441f'))
+    return im
+def bg_whack():
+    im = Img(320, 180)
+    band(im, 0, 0, 320, 70, [C(h) for h in ('#cfe8f0', '#d9edf0', '#e4f2ee', '#eef5ea', '#f5f3e4')])
+    cloud(im, 60, 20, 0.8); cloud(im, 220, 30, 0.7)
+    for x in range(320):                                                                  # hedge
+        top = 52 + int(2 * math.sin(x / 5.0)); im.rect(x, top, 1, 90 - top, C('#7fb078'))
+        if x % 4 == 0: im.px(x, top + 1, C('#9ccb8c')); im.px(x + 2, top + 4, C('#6a9c66'))
+    for x in range(6, 320, 24):                                                           # fence posts and rails
+        im.rect(x, 58, 4, 34, C('#f0e2c0')); im.rect(x, 58, 1, 34, C('#fff6dc')); im.rect(x + 3, 58, 1, 34, C('#c8b488'))
+    im.rect(0, 66, 320, 3, C('#f0e2c0')); im.rect(0, 80, 320, 3, C('#f0e2c0')); im.rect(0, 68, 320, 1, C('#c8b488')); im.rect(0, 82, 320, 1, C('#c8b488'))
+    for i, y in enumerate(range(92, 180, 8)):                                             # mown lawn stripes
+        im.rect(0, y, 320, 8, C('#8ccb78') if i % 2 == 0 else C('#7dbf6e'))
+    rnd = random.Random(11)
+    for _ in range(46):                                                                   # flowers
+        x = rnd.randrange(320); y = rnd.randrange(94, 178)
+        if 104 <= y <= 146 and any(60 <= x - o <= 100 for o in (35, 130, 225)): continue
+        c = rnd.choice(['#fff6dc', '#f6d24a', '#f0a0b4', '#fff6dc']); im.px(x, y, C(c)); im.px(x + 1, y, C(c)); im.px(x, y + 1, C('#5a9a48'))
+    return im
+def thumb(kind):
+    """80x30 card art (drawn 2x into the 160x60 area at the top of a menu card)."""
+    t = Img(80, 30)
+    if kind == 'floppy':
+        src = bg_floppy(); ox, oy = 100, 110
+    elif kind == 'banana':
+        src = bg_banana(); ox, oy = 100, 120
+    else:
+        src = bg_whack(); ox, oy = 100, 100
+    for y in range(30):
+        for x in range(80): t.p[y][x] = src.p[oy + y][ox + x]
+    if kind == 'floppy':
+        for x, top in [(6, 14), (66, 8)]:
+            t.rect(x, 0, 12, top, C('#2f7a45')); t.rect(x - 1, top - 3, 14, 3, C('#3a9a52')); t.rect(x, 0, 1, top, C('#5ab06a'))
+            t.rect(x, top + 11, 12, 30, C('#2f7a45')); t.rect(x - 1, top + 11, 14, 3, C('#3a9a52'))
+        t.blit(arpa('up'), 28, 5)
+    elif kind == 'banana':
+        t.blit(banana(), 8, 3); t.blit(coconut(), 56, 6); t.blit(banana(), 60, 1) if False else None
+        t.blit(olly('catch'), 26, -2)
+    else:
+        for x in (4, 44): ell(t, x + 15, 29, 16, 5, C('#46322a'))
+        pa, ma = papa('idle'), mama('idle')
+        for spr, x in ((pa, 0), (ma, 40)):
+            c = Img(40, 24)
+            for y in range(24):
+                for xx in range(40): c.p[y][xx] = spr.p[y + 3][xx]
+            t.blit(c, x, 3)
+        for x in (4, 44): ell(t, x + 15, 31, 16, 4, C('#46322a'))
+    return t
+
 SPRITES = {
     'quacky': lambda: quacky('up'), 'quacky-down': lambda: quacky('down'), 'quacky-hit': lambda: quacky('hit'),
     'arpa': lambda: arpa('up'), 'arpa-down': lambda: arpa('down'), 'arpa-hit': lambda: arpa('hit'),
@@ -263,6 +361,8 @@ SPRITES = {
     'papa': lambda: papa('idle'), 'papa-bonked': lambda: papa('bonked'),
     'mama': lambda: mama('idle'), 'mama-bonked': lambda: mama('bonked'),
     'hole-back': hole_back, 'hole-front': hole_front,
+    'floppy-bg': bg_floppy, 'banana-bg': bg_banana, 'whack-bg': bg_whack,
+    'thumb-floppy-cow': lambda: thumb('floppy'), 'thumb-banana-drop': lambda: thumb('banana'), 'thumb-whack-a-papa': lambda: thumb('whack'),
 }
 
 def scale(im, s):
@@ -293,7 +393,7 @@ def mock_scenes():
         for y in range(spr.h): o.p[spr.h - 1 - y] = list(spr.p[y])
         return o
     def flappy(q, gaps):
-        f = blank('#78bee6'); f.rect(0, 324, 640, 36, C('#4696be'))
+        f = blank('#78bee6'); f.blit(scale(bg_floppy(), 2), 0, 0)
         for px, gc, gh in gaps:
             gt, gb = gc - gh // 2, gc + gh // 2
             tile(f, reed_body(), px, 0, gt - 20); put(f, reed_cap(True), px - 2, gt - 20)
@@ -304,14 +404,14 @@ def mock_scenes():
     out['flappy-down'] = flappy(arpa('down'), [(320, 170, 130), (540, 230, 120)])
     out['flappy-hit'] = flappy(arpa('hit'), [(200, 170, 130), (420, 230, 120)])
     def banana_scene(o):
-        b = blank('#d2aa5f'); b.rect(0, 336, 640, 24, C('#785a32'))
+        b = blank('#d2aa5f'); b.blit(scale(bg_banana(), 2), 0, 0)
         put(b, o, 320 - 28, 310 - 56)
         for x, y, k in [(200, 90, banana), (400, 150, coconut), (470, 240, banana), (120, 200, coconut), (560, 60, banana)]:
             r = 16 if k is banana else 18; put(b, k(), x - r, y - r)
         return b
     out['banana-idle'] = banana_scene(olly('idle')); out['banana-catch'] = banana_scene(olly('catch')); out['banana-hurt'] = banana_scene(olly('hurt'))
     def whack(states):
-        w = blank('#f5dcbe')
+        w = blank('#f5dcbe'); w.blit(scale(bg_whack(), 2), 0, 0)
         for i, x in enumerate((70, 260, 450)):
             put(w, hole_back(), x, 210)
             if i == 1:
@@ -347,3 +447,7 @@ if __name__ == '__main__':
     pv = Img(W, H); pv.rect(0, 0, W, H, C('#f5dcbe')); x = 6
     for im in sheet: pv.blit(scale(im, S), x, 6); x += im.w * S + 12
     png(pv, os.path.join(PREV, 'sprites-5x.png'))
+    th = [thumb(k) for k in ('floppy', 'banana', 'whack')]
+    tv = Img(3 * 160 + 40, 60 + 20); tv.rect(0, 0, tv.w, tv.h, C('#4a2850'))
+    for i, t in enumerate(th): tv.blit(scale(t, 2), 10 + i * 170, 10)
+    png(tv, os.path.join(PREV, 'menu-thumbs-preview.png'))
