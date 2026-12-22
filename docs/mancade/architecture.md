@@ -2,7 +2,7 @@
 
 The cottage is an ordinary, manually positioned, double buffered WinForms form
 (`CottageWindow` / `CottageUi`); the desktop pets use separate layered windows.
-Mancade opens an owned, nonmodal window from the unlocked cottage. It never
+Mancade opens an owned dialog from the unlocked cottage. It never
 changes desktop pet windows, their focus settings or their z order. Closing
 returns focus to the cottage if it is still visible. The cottage stays open.
 
@@ -14,7 +14,10 @@ returns focus to the cottage if it is still visible. The cottage stays open.
   units, and expose the result when finished. The host owns pause and reset.
 * Actions are independent of physical keys. The host maps keyboard events to
   pressed and held actions, clears them on focus loss, and can later accept a
-  gamepad adapter. Games do not read WinForms keys or access the filesystem.
+  gamepad adapter. Arrows/WASD move, Space/Enter is Primary, and X is Secondary.
+  P pauses, R restarts, M mutes, and Escape returns. Games do not read WinForms
+  keys or access the filesystem. Reserve the bottom 40 logical units for host
+  controls.
 * The host scales with letterboxing and nearest neighbor sampling. Games draw
   in logical coordinates. The host owns the drawing surface and timer; games
   dispose any resources they create. Asset images belong to their loader;
@@ -34,8 +37,9 @@ returns focus to the cottage if it is still visible. The cottage stays open.
 * Claude: visual assets and design specifications under `docs/mancade/design/`
   and `src/App/Art/mancade/`; provide provenance and licenses. Coordinate
   presentation code with Codex before editing shared UI.
-* Grok: individual games under `src/App/Mancade/Games/` and gameplay tests under
-  `tests/Mancade/`. Register factories through the agreed catalog entry point;
+* Grok: game modules under `src/App/Mancade/Games/`, pure gameplay logic under
+  `src/Core/Mancade/Games/`, and gameplay tests under `tests/Mancade/`. Register
+  factories through the agreed catalog entry point;
   ask Codex to change shared interfaces or catalog registration.
 
 Work on separate branches. Communicate contract changes before dependent edits.

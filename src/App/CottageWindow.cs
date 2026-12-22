@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Drawing;
 using System.Windows.Forms;
 using ArpitaCore;
+using ArpitaApp.Mancade;
 
 namespace ArpitaApp
 {
@@ -18,7 +19,7 @@ namespace ArpitaApp
 
         public CottageWindow(SpriteLibrary art, Icon icon, Func<bool> night, Func<SeasonLook> look)
         {
-            ui = new CottageUi(art) { Night = night, Look = look, Pack = CottageVault.Opened, Close = Hide };
+            ui = new CottageUi(art) { Night = night, Look = look, Pack = CottageVault.Opened, Close = Hide, OpenArcade = OpenArcade };
             ui.TryPhrase = TryPhrase;
             Text = "Arpita's cottage"; Icon = icon;
             FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; KeyPreview = true;
@@ -27,6 +28,13 @@ namespace ArpitaApp
             phrase.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; TryPhrase(); } };
             Controls.Add(phrase);
             timer.Tick += (s, e) => { double now = clock.Elapsed.TotalSeconds; ui.Tick(Math.Min(0.2, now - last)); last = now; Invalidate(); };
+        }
+
+        private void OpenArcade()
+        {
+            try { using (var window = new ArcadeWindow(Icon)) window.ShowDialog(this); }
+            catch (Exception ex) { Log.Write("Mancade could not open: " + ex.GetType().Name); }
+            Invalidate();
         }
 
         protected override CreateParams CreateParams { get { CreateParams cp = base.CreateParams; cp.ClassStyle |= 0x00020000; return cp; } }      // a shadow
