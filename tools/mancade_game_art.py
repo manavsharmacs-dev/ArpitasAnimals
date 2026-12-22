@@ -108,92 +108,12 @@ def glasses(im, y, x0=11, x1=23):
         im.px(x+2, y+2, BLK) if False else im.px(x+1, y+2, BLK) if False else None
     for x in range(x0+4, x1): im.px(x, y+1, FRAME)
 
-def papa(v='idle'):  # 40x50 bust: styled short hair, trimmed beard, amber glasses, tan jacket over a dark tee, cheeky smirk
-    im = Img(40, 50)
-    ell(im, 20, 44, 17, 10, SHIRT); im.rect(3, 44, 34, 6, SHIRT)                          # jacket shoulders
-    im.rect(15, 33, 10, 17, TEE)                                                           # dark tee under the open jacket
-    for y in range(33, 50):                                                                # jacket fronts open in a V
-        o = max(0, (y - 33) // 5)
-        im.rect(12 + 0, y, 3 - 0, 1, SHIRT); im.rect(25, y, 3, 1, SHIRT)
-    for x, y in [(13,34),(14,35),(15,36),(25,34),(26,35),(24,36)]: im.px(x, y, SHIRTL)    # collar flaps
-    for x in range(9, 15): im.px(x, 43, SHIRTD)                                            # pocket flaps
-    for x in range(26, 32): im.px(x, 43, SHIRTD)
-    im.rect(17, 30, 6, 4, SKIN)                                                            # neck
-    ell(im, 20, 17, 8.8, 10.2, SKIN); ell(im, 10.5, 18, 1.6, 2.4, SKIN); ell(im, 29.5, 18, 1.6, 2.4, SKIN)  # head, ears
-    for y in range(20, 30):                                                                # trimmed beard hugging the jaw
-        for x in range(10, 31):
-            inner = ((x + .5 - 20) / 6.4) ** 2 + ((y + .5 - 19) / 8.2) ** 2 <= 1
-            outer = ((x + .5 - 20) / 9.4) ** 2 + ((y + .5 - 19) / 11) ** 2 <= 1
-            if outer and not inner: im.px(x, y, BEARD)
-    for x in range(15, 26): im.px(x, 22, BEARD)                                            # moustache
-    ell(im, 20, 8, 9.2, 4.6, HAIRP); im.rect(11, 8, 2, 4, HAIRP); im.rect(27, 8, 2, 4, HAIRP)   # short sides
-    for x, y in [(19,3),(20,3),(21,3),(22,3),(23,4),(18,4)]: im.px(x, y, HAIRP)           # quiff
-    for fx in (12, 23):                                                                    # amber round glasses
-        for dx in range(5): im.px(fx+dx, 12, AMBF); im.px(fx+dx, 16, AMBF)
-        for dy in range(5): im.px(fx, 12+dy, AMBF); im.px(fx+4, 12+dy, AMBF)
-        for dx in range(1, 4):
-            for dy in range(1, 4): im.px(fx+dx, 12+dy, AMBER)
-        im.px(fx+1, 13, WHT)
-    for x in range(17, 23): im.px(x, 13, AMBF)
-    im.px(14, 14, BLK); im.px(14, 15, BLK); im.px(25, 14, BLK); im.px(25, 15, BLK)          # eyes behind the lenses
-    line(im, [(12,10),(13,10),(14,10)], HAIRP); line(im, [(24,9),(25,9),(26,9),(27,8)], HAIRP)   # one brow raised
-    for x in range(16, 25): im.px(x, 24, WHT)                                              # grin
-    for x in range(15, 26): im.px(x, 23, BLK) if x in (15, 25) else None
-    for x in range(16, 25): im.px(x, 25, SKIND)
-    im.px(26, 23, BLK); im.px(27, 22, BLK)                                                 # smirk lifts on one side
-    im.px(20, 19, SKIND); im.px(21, 19, SKIND); im.px(20, 20, SKIND)                       # nose
-    if v == 'bonked':
-        for ex in (13, 24):
-            for x, y in [(ex,14),(ex+1,14),(ex+2,15),(ex+1,16),(ex,16),(ex,15)]: im.px(x, y, BLK)
-        for x in range(16, 25): im.px(x, 24, BLK); im.px(x, 25, C('#b83a4a')) if 17 <= x <= 23 else None
-        for x, y in [(8,2),(20,0),(32,2),(14,1),(26,1)]: im.px(x, y, BAN); im.px(x, y+1, BAN)
-    outline(im, PL); return im
-
-def mama(v='idle'):  # 40x50 bust: long wavy hair with highlights, side part, big jhumkas, red lips, rose kurta with gold embroidery, velna
-    import math
-    im = Img(40, 50)
-    ell(im, 20, 46, 14, 9, PINK); im.rect(7, 46, 26, 4, PINK)                                         # kurta
-    for x in range(13, 28): im.px(x, 38, GOLD)
-    for y in range(38, 47): im.px(20, y, GOLD)
-    for x, y in [(10,44),(12,47),(28,44),(30,47),(15,42),(25,42),(17,45),(23,45),(14,48),(26,48)]: im.px(x, y, GOLD)   # embroidery dots
-    for x, y in [(9,42),(31,42),(13,45),(27,45)]: im.px(x, y, PINKL)                              # kurta highlights
-    for y in range(8, 50):                                                                         # long wavy hair: wide on the left, over the shoulder on the right
-        wl = 2 + int(round(1.6 * math.sin(y / 2.6)))
-        wr = 36 - int(round(1.6 * math.sin(y / 2.6 + 1)))
-        t = max(0.0, min(1.0, (y - 14) / 34.0))                                                 # dark roots fading to caramel ends, smooth
-        col = tuple(int(HAIRM[k] + (HAIRMH[k] - HAIRM[k]) * t * 0.85) for k in range(3)) + (255,)
-        for x in range(wl, 13): im.px(x, y, col)
-        for x in range(27, min(wr, 33) + 1): im.px(x, y, col) if y < 30 else None
-    ell(im, 20, 10, 10.5, 7, HAIRM)
-    for y in range(12, 50, 3):                                                                     # wave highlights
-        wl = 2 + int(round(1.6 * math.sin(y / 2.6)))
-        im.px(wl + 2, y, HAIRMH); im.px(wl + 3, y + 1, HAIRMH); im.px(wl + 1, y + 1, HAIRMH); im.px(wl + 4, y + 2, HAIRML)
-    for y in range(12, 30, 3): im.px(31, y, HAIRMH); im.px(32, y + 1, HAIRML)
-    ell(im, 20, 22, 8.2, 9.6, SKIN)                                                                # face
-    ell(im, 17, 8, 7, 4.5, HAIRM); ell(im, 25, 9.5, 7, 5, HAIRM)                                    # side-parted fringe sweeping right
-    for x in range(14, 27): im.px(x, 6, HAIRML) if x % 3 == 0 else None
-    for fx in (12, 22):                                                                            # gold-brown glasses
-        for dx in range(6): im.px(fx+dx, 16, AMBF); im.px(fx+dx, 20, AMBF)
-        for dy in range(5): im.px(fx, 16+dy, AMBF); im.px(fx+5, 16+dy, AMBF)
-        for dx in range(1, 5):
-            for dy in range(1, 4): im.px(fx+dx, 16+dy, C('#f4dcc0'))
-    for x in range(18, 22): im.px(x, 17, AMBF)
-    im.px(14, 18, BLK); im.px(15, 18, BLK); im.px(25, 18, BLK); im.px(26, 18, BLK)
-    im.px(20, 13, RED)                                                                             # bindi
-    for x in (13, 14, 26, 27): im.px(x, 23, PINKL)                                                 # blush
-    line(im, [(17,26),(18,27),(19,27),(20,27),(21,27),(22,27),(23,26)], LIP)                       # warm smile, red lips
-    for x in range(18, 23): im.px(x, 28, LIP) if x in (19, 20, 21) else None
-    for ex in (10, 30):                                                                            # large gold jhumkas
-        im.px(ex, 24, GOLD); im.rect(ex - 1, 25, 3, 2, GOLD); im.rect(ex - 1, 27, 3, 2, GOLD); im.px(ex, 29, GOLD)
-        im.px(ex, 26, C('#f4d070'))
-    if v == 'bonked':
-        for x, y in [(14,18),(15,18),(13,17),(14,17),(25,18),(26,18),(27,17),(26,17)]: im.px(x, y, BLK)
-        for x, y in [(12,15),(13,14),(14,14),(15,13),(24,13),(25,14),(26,14),(27,15)]: im.px(x, y, BLK)   # angry brows
-        line(im, [(17,28),(18,27),(19,27),(20,27),(21,27),(22,27),(23,28)], LIP)                        # frown
-        for x in (13, 14, 26, 27): im.px(x, 23, RED)
-    for dy in range(18): im.px(34, 28 + dy, WOODP); im.px(35, 28 + dy, WOODD)                      # velna, held upright (game prop)
-    im.rect(33, 26, 4, 2, WOODD); im.rect(33, 46, 4, 2, WOODD)
-    outline(im, PL); return im
+def _bust(name):  # busts are cut from the original family sprites by tools/mancade_busts_from_family.py
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from mancade_busts_from_family import read
+    return read(os.path.join(ART, name + '.png'))
+def papa(v='idle'): return _bust('papa-bonked' if v == 'bonked' else 'papa')
+def mama(v='idle'): return _bust('mama-bonked' if v == 'bonked' else 'mama')
 
 REEDD=C('#1f5a35'); REED=C('#2f7a45'); REEDL=C('#5ab06a'); REEDLIP=C('#3a9a52')
 def reed_body():  # 30x8, tiles vertically (period 8): three stalks with a leaf node
