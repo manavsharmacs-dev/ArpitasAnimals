@@ -1372,11 +1372,15 @@
     "I'm not leaving. I live here now.",
     "Look at that little face!",
     "We should do this every day.",
-    "Good vibes only."
+    "Good vibes only.",
+    "Careful, there's a gecko on my shoulder.",
+    "Look, he's smiling! He's always smiling.",
+    "Comfy clothes, happy gecko. Life is good."
    ],
    "click": [
     "Heyyy!",
-    "That's me!"
+    "That's me!",
+    "You can pet him. Gently!"
    ],
    "morning": [
     "Good morning, gorgeous people!"
@@ -1412,6 +1416,7 @@
     "Bye, Arpit! Be good!"
    ],
    "flee": [
+    "Hold on, little guy!!",
     "What did I DO?!"
    ],
    "pranked": [

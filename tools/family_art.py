@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation
-from friends_paint import PAINT, paint
+from friends_paint import PAINT, paint, rider
 from manav_art import dive_gear, half, ramp, lum
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,13 +43,12 @@ PEOPLE = {
         legs=(874, 940, [(252, 874), (245, 940), (235, 1000), (222, 1060), (212, 1120), (208, 1250), (214, 1400)]),
         eyes=[(219, 141, 277, 186), (303, 141, 348, 186)], mouth=(290, 229, 27), gear=(292, 165, 15)),
 }
-PEOPLE["diya"] = dict(PEOPLE["papa"], tall=191, chin=294, neck=275, slim=0.85, skin=(226, 154, 106), stride=50, eyes=[(209, 163, 264, 210), (297, 163, 332, 210)], mouth=(276, 250, 25), gear=(276, 188, 15))
-PEOPLE["tierra"] = dict(tall=188, chin=290, neck=250, slim=0.95, skin=(168, 108, 75), stride=30,
-    arm=([(357, 372), (404, 412), (424, 532), (440, 644), (456, 756), (448, 820), (430, 848), (400, 848), (378, 800), (368, 770), (364, 630), (359, 518)], 7, (371, 410)),
-    legs=(1106, 1106, [(192, 1106), (192, 1200), (190, 1300), (190, 1400)]),
-    eyes=[(188, 163, 243, 210), (286, 163, 320, 210)], mouth=(256, 250, 26), gear=(256, 188, 15))
+PEOPLE["diya"] = dict(PEOPLE["papa"], tall=187, chin=294, neck=275, slim=0.85, skin=(226, 154, 106), stride=50, eyes=[(209, 163, 264, 210), (297, 163, 332, 210)], mouth=(276, 250, 25), gear=(276, 188, 15))
+PEOPLE["tierra"] = dict(PEOPLE["arpit"], tall=187, chin=290, neck=271, slim=0.95, skin=(190, 130, 94), stride=44,
+    arm=([(x + 42, y) for x, y in PEOPLE["arpit"]["arm"][0]], 7, (402, 470)), legs=(852, 1080, [(281, 852), (271, 950), (248, 1050), (237, 1090), (233, 1200), (236, 1400)]),
+    eyes=[(209, 163, 264, 210), (307, 163, 341, 210)], mouth=(277, 250, 26), gear=(273, 188, 15))
 # for a raised arm: how much wider than what shows of it, where its colour and its shadow are, how thick it is at the top
-FULL = {"arpit": (1.45, (378, 560), (352, 560), 84), "antra": (1.1, (330, 600), (338, 640), 54), "mama": (1.45, (408, 602), (392, 632), 66), "papa": (1.3, (425, 600), (398, 520), 80), "diya": (1.3, (425, 600), (398, 520), 80), "tierra": (1.15, (384, 470), (367, 470), 62)}
+FULL = {"arpit": (1.45, (378, 560), (352, 560), 84), "antra": (1.1, (330, 600), (338, 640), 54), "mama": (1.45, (408, 602), (392, 632), 66), "papa": (1.3, (425, 600), (398, 520), 80), "diya": (1.3, (425, 600), (398, 520), 80), "tierra": (1.45, (420, 560), (394, 560), 84)}
 LOOKS = {"arpit": ["maroon", "navy", "forest"], "antra": ["black", "wine", "sage"], "mama": ["pink", "teal", "saffron"], "papa": ["tan", "olive", "denim"], **{who: looks for who, (_, looks) in PAINT.items()}}
 
 def load(who):
@@ -137,7 +136,7 @@ def step(im, who, left, right, up_l=0, up_r=0):
     for y in range(cut, crotch):
         l, r = mid[y] + round(left * grow(y)), mid[y] + round(right * grow(y))
         if r > l: out[y, l - 4:r + 4] = LINE if r - l < 14 else a[y, mid[y] - 24]
-    if who in ("mama", "tierra"): out[cut - 34:cut][a[cut - 34:cut, :, 3] > 0] = a[cut - 34:cut][a[cut - 34:cut, :, 3] > 0]
+    if who == "mama": out[cut - 34:cut][a[cut - 34:cut, :, 3] > 0] = a[cut - 34:cut][a[cut - 34:cut, :, 3] > 0]
     return Image.fromarray(out, "RGBA")
 
 def small(im, who):
@@ -155,12 +154,13 @@ def dive(cell, who):
     return dive_gear(cell, cx, cy, p["gear"][2], FLOOR - 14, FLOOR, (mx, my), t + 56, strap=22, tank_x=cell_at(who, 60, 500)[0] - 6)
 
 def clips(who, look):
-    raw = paint(who, look) if who in PAINT else recolor(load(who), who, look); f = {k: shaped(mood(raw, who, k), who) for k in ("open", "shut", "happy", "scared", "mad")}; S = lambda im: small(im, who); s = PEOPLE[who]["stride"]
+    raw = paint(who, look) if who in PAINT else recolor(load(who), who, look); f = {k: shaped(mood(raw, who, k), who) for k in ("open", "shut", "happy", "scared", "mad")}; pet = shaped(rider(look), who) if who == "tierra" else None; S = lambda im, dry=True: small(Image.alpha_composite(im, pet) if pet and dry else im, who); s = PEOPLE[who]["stride"]
     calm = S(f["open"]); sunk = breathe(calm, who); blink = breathe(S(f["shut"]), who); laugh = [S(lift(f["happy"], who, a)) for a in (120, 136, 120, 106)]
+    # (pet: Tierra's gecko, over everything, except when she swims)
     strides = [(s, -s, 0, 14), (8, 0, 0, 30), (-s, s, 14, 0), (0, 8, 30, 0)]; k = s // 2
     out = {"idle": [calm, calm, calm, sunk, sunk, blink, calm, calm, sunk, sunk], "walk": [S(step(f["open"], who, *q)) for q in strides], "pet": [S(lift(f["open"], who, 76)), S(lift(f["happy"], who, 68))],
            "hug": [S(lift(f["happy"], who, 34))], "laugh": [moved(c, 0, d) for c, d in zip(laugh, (0, -2, 0, -2))], "smile": [S(f["happy"])],
-           "swim": [dive(S(step(f["open"], who, a, b)), who) for a, b in ((k, -k), (0, 0), (-k, k), (0, 0))]}
+           "swim": [dive(S(step(f["open"], who, a, b), False), who) for a, b in ((k, -k), (0, 0), (-k, k), (0, 0))]}
     if who == "mama":          # look out
         out["mad"] = [S(lift(step(f["mad"], who, a * 2, b * 2, c, e), who, g, 196 - i % 2 * 14)) for i, ((a, b, c, e), g) in enumerate(zip(strides, (126, 130, 126, 120)))]
         out["swing"] = [S(lift(step(f["mad"], who, -s, s), who, g, q)) for g, q in ((150, 222), (84, 110), (52, 62))]

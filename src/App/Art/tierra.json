@@ -5,9 +5,9 @@
  "anchorX": 60,
  "fine": 2,
  "outfits": {
-  "default": "black",
-  "royal": "royal",
-  "rose": "rose"
+  "default": "sky",
+  "rose": "rose",
+  "sage": "sage"
  },
  "anims": {
   "idle": {

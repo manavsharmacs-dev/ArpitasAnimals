@@ -1,5 +1,5 @@
 """
-Paints Arpita's best friends, Diya and Tierra, on the same pixel grid as the family's drawings (200 pixels tall), starting from the bodies in
+Paints Arpita's best friends, Diya and Tierra (with her leopard gecko), on the same pixel grid as the family's drawings (200 pixels tall), starting from the bodies in
 mac/tools/family-art/ so they stand and move like everybody else. Used by family_art.py; run by itself it only writes a picture to look at.
 paint(who, look) -> an RGBA array 1400 tall.
 """
@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation, median_filter
 
 SRC = Path(__file__).resolve().parent.parent / "mac" / "tools" / "family-art"
-INK = (16, 11, 13); HI = 200; WI = 74
+INK = (16, 11, 13); HI = 200; WI = 78
 
 def low(name):
     """A drawing on its own pixel grid, 200 tall."""
@@ -105,49 +105,49 @@ def mouth(a, x, y, skin, lip):
     a[y:y + 5, x - 1:x + 10] = (*skin[-1], 255)
     put(a, x, y, "k......k.", ".kwwwwwk.", ".lwwwwwl.", "..lllll..", k=(92, 40, 38), w=(255, 252, 246), l=lip)
 
-# ---------------------------------------------------------------- Tierra: black braids half pulled back, a pearl, a black button-up dress with sheer sleeves
+# ---------------------------------------------------------------- Tierra: black braids half pulled back, a pearl, a big soft hoodie, sweatpants and slippers, and her leopard gecko
 
-TIERRA = {"black": [(20, 17, 20), (32, 28, 32), (45, 40, 45), (62, 56, 62)], "royal": [(22, 26, 78), (34, 44, 116), (50, 66, 154), (80, 100, 190)], "rose": [(96, 26, 50), (140, 44, 74), (178, 68, 98), (210, 104, 130)]}
+GECKO = (
+         "...kkkkkk",
+         ".kkYYYYYYkk",
+         "kYYYsYYYYYYkkkkkkkkk",
+         "kYYYYYYsYYsYYYsYYYYYkk",
+         "kYeeYYYYYYYYsYYYYsYYYYk",
+         "kYewYYYsYYYYYYYsYYYYsYYkk",
+         "kYYYYYYYYsYYsYYYYsYYYYsYYk",
+         "kLLLLLLLYYYYYYYsYYYYsYYYYYk",
+         ".kkLLLLkLYsYYYYYYYsYYYYYWWWk",
+         "...kkkkkYYYLLLLLLLYYYYkkWWWk",
+         ".......kYYkkLLLLLkkYYYk.ksssk",
+         ".......kYYk.kkkkk.kYYk.kWWWWk",
+         "......kLLLk......kLLLk.kWWWWk",
+         "......kkkkk......kkkkk.kssssk",
+         ".......................kWWWWk",
+         ".......................kWWWk",
+         ".......................kssk",
+         "........................kWk",
+         ".........................k")
+TIERRA = {      # the hoodie, and the sweatpants
+    "sky": ([(52, 84, 124), (82, 120, 164), (116, 156, 198), (146, 184, 220), (172, 206, 234)], [(104, 100, 108), (138, 134, 142), (168, 164, 172), (190, 186, 194)]),
+    "rose": ([(124, 58, 78), (164, 86, 106), (200, 120, 138), (222, 148, 164), (238, 176, 188)], [(150, 132, 116), (188, 170, 152), (214, 198, 180), (232, 218, 202)]),
+    "sage": ([(58, 82, 62), (86, 114, 88), (118, 148, 116), (146, 176, 142), (172, 200, 166)], [(52, 50, 58), (70, 68, 78), (90, 88, 98), (110, 108, 118)]),
+}
+def gecko():
+    """Her leopard gecko by itself, on the shoulder of her waving arm: family_art.py lays it over every pose, so it stays put when the arm moves."""
+    a = np.zeros((HI, WI, 4), "uint8"); w = max(map(len, GECKO)); rows = [r.ljust(w, ".")[::-1] for r in GECKO]
+    put(a, 42, 51, *rows, k=INK, Y=(248, 200, 78), L=(255, 230, 156), s=(78, 48, 38), W=(250, 240, 222), e=(18, 14, 18), w=(255, 255, 255)); return a
+
 def tierra(look):
-    cloth = TIERRA[look]; skin = [(84, 46, 30), (116, 68, 45), (148, 92, 62), (168, 108, 75)]; hairs = [(24, 19, 23), (40, 32, 36), (64, 52, 56)]; stops = [INK] + hairs
-    b = low("mama"); v = lum(b.astype(float)); rows, cols = np.mgrid[:HI, :b.shape[1]]; on = b[..., 3] > 0; r, g, bl = (b[..., i].astype(int) for i in range(3))
-    rows_, cols_ = np.mgrid[:HI, :WI]; a = np.zeros((HI, WI, 4), "uint8"); D = 3
-    # behind her: the braids that hang down her back
+    hood, sweats = TIERRA[look]; skin = [(100, 57, 39), (138, 86, 60), (172, 114, 80), (190, 130, 94)]; hairs = [(24, 19, 23), (40, 32, 36), (64, 52, 56)]; stops = [INK] + hairs
+    b = low("arpit"); b[:42] = 0; v = lum(b.astype(float)); rows, cols = np.mgrid[:HI, :b.shape[1]]; on = b[..., 3] > 0; r, g = (b[..., i].astype(int) for i in range(2)); rows_, cols_ = np.mgrid[:HI, :WI]
+    red = on & (rows < 111) & (r > g + 14) & ~is_skin(b); hand = is_skin(b) & (rows > 106); legs = on & (rows > 109) & (rows < 187) & ~hand & (v > 24) & ~binary_dilation(hand); feet = on & (rows > 184) & (v > 26) & ~legs
+    toned(b, red, v, 26, 70, hood); toned(b, hand, v, 90, 168, skin); toned(b, legs, v, 24, 56, sweats); toned(b, feet, v, 26, 170, [(190, 172, 152), (222, 206, 186), (242, 230, 214)]); b[(rows < 52) & is_skin(b)] = 0
+    b = np.insert(b, [12, 24, 33, 42], b[:, [12, 24, 33, 42]], axis=1); a = np.zeros((HI, WI, 4), "uint8")          # roomier than his
     hair(a, [(19, 20), (16, 36), (15, 52), (14, 66), (15, 84)], [(54, 20), (58, 34), (59, 50), (59, 62), (57, 80)], stops, 15, 1, .4, 17, 68)
-    # the dress: the kurta's shape and folds, without its embroidery
-    pink = on & (r > g + 34) & (bl > g - 6) & (rows > 48); smooth = v.copy(); smooth[~pink] = np.nan
-    f = np.where(np.isnan(smooth), 118, smooth); f = median_filter(f, 5)
-    shape = on & (rows > 49) & (rows < 158) & ~((rows < 106) & (cols < 18)); shape &= ~((rows < 124) & ((cols < 10) | (cols > 61))); d_hand = 0
-    d = np.zeros_like(b); d[shape] = (*cloth[1], 255); toned(d, shape, f, 84, 150, cloth); outer = shape & ~(np.roll(on, 1, 0) & np.roll(on, -1, 0) & np.roll(on, 1, 1) & np.roll(on, -1, 1)); d[outer] = (*INK, 255)
-    over(a, onto(d, D)); body = poly([(24, 52), (40, 47), (52, 49), (60, 56), (61, 70), (59, 104), (22, 104), (21, 80), (18, 62)]); under = body & (a[..., 3] == 0); fill(a, body & (rows_ < 80) & (cols_ < 32), cloth[1])
-    # arms: sheer sleeves with little dots, a black band, then bare
-    def arm(pts, seam, lit):
-        m = poly(pts); fill(a, edge(m) & ((a[..., 3] == 0) | (rows_ > 56)), INK); lo = min(p[1] for p in pts)
-        for y, x in zip(*np.where(m)):
-            xs = np.where(m[y])[0]; u = (x - xs[0]) / max(1, len(xs) - 1); s = skin[3 if .3 < u < .62 else 2 if u < .82 else 1] if lit else skin[2 if u > .25 else 1]
-            if y < seam: s = tuple(int(q * .52 + c * .48) for q, c in zip(s, cloth[0])); s = cloth[0] if x % 3 == 0 and (y + x // 3 % 2 * 2) % 4 == 0 else s
-            elif y < seam + 3: s = cloth[1] if y > seam else cloth[2]
-            a[y, x] = (*s, 255)
-    arm([(20, 54), (24, 56), (23, 76), (21, 92), (20, 111), (11, 111), (9, 92), (9, 74), (13, 60)], 76, True); arm([(58, 54), (62, 60), (64, 76), (66, 92), (67, 111), (62, 111), (60, 90), (59, 74)], 76, False)
-    zone = ((cols < 21) | (cols > 57)) & (rows > 103) & (rows < 125); hand = on & is_skin(b) & zone & ~pink & (rows > 107); hand &= median_filter(hand.astype(np.uint8), 3) > 0; ring = binary_dilation(hand, np.ones((3, 3))) & ~hand & zone & (rows > 110)
-    gold = hand & (v > 172)
-    h = np.zeros_like(b); h[hand] = b[hand]; toned(h, hand, v, 84, 172, skin); h[ring] = (*INK, 255); over(a, onto(h, D))
-    # yoke, neck, collar, buttons
-    yoke = poly([(30, 50), (41, 46), (53, 50), (58, 56), (56, 62), (47, 60), (43, 63), (37, 60), (26, 62), (26, 54)])
-    for y, x in zip(*np.where(yoke)): a[y, x] = (*(cloth[0] if x % 3 == 0 and (y + x // 3 % 2 * 2) % 4 == 0 else tuple(int(q * .55 + c * .45) for q, c in zip(skin[2], cloth[0]))), 255)
-    fill(a, line([(26, 62), (37, 60), (43, 63), (47, 60), (56, 62)]), cloth[0]); fill(a, poly([(33, 36), (47, 38), (47, 47), (43, 54), (35, 48)]), skin[2]); fill(a, poly([(33, 40), (46, 42), (45, 45), (38, 45), (33, 42)]), skin[0])
-    for pts in ([(33, 45), (42, 55), (36, 58), (30, 49)], [(47, 45), (43, 55), (50, 57), (53, 49)]): m = poly(pts); fill(a, m, cloth[1]); fill(a, edge(m) & (rows_ > 45), INK); fill(a, line([pts[0], pts[1]]), cloth[3])
-    fill(a, line([(43, 56), (44, 104)]), cloth[0])
-    for y in range(66, 152, 11): a[y, 44] = (244, 240, 236, 255); a[y + 1, 44] = (170, 164, 172, 255)
+    fill(a, poly([(30, 44), (50, 44), (50, 56), (42, 60), (30, 54)]), hood[0]); over(a, onto(b, 6))
+    fill(a, poly([(33, 36), (47, 38), (47, 47), (42, 54), (34, 49)]), skin[2]); fill(a, poly([(33, 40), (46, 42), (45, 45), (38, 45), (33, 42)]), skin[0]); fill(a, line([(34, 50), (42, 55), (48, 48)]), INK)
+    for x, y in ((39, 58), (45, 57)): fill(a, line([(x, y), (x, y + 11)]), (246, 240, 232)); fill(a, line([(x, y + 12), (x, y + 13)]), hood[0])          # the hood's strings
     fill(a, line([(35, 46), (41, 50), (46, 46)]), (214, 206, 200)); put(a, 41, 50, "pw", "gp", p=(236, 228, 220), w=(255, 255, 255), g=(188, 176, 172))
-    # legs and flats
-    for pts, lit in (([(16, 156), (31, 156), (29, 172), (27, 188), (19, 188), (16, 172)], 0), ([(38, 156), (53, 156), (50, 172), (48, 188), (39, 188), (38, 172)], 0)):
-        m = poly(pts); fill(a, edge(m) & (rows_ > 158), INK)
-        for y, x in zip(*np.where(m)):
-            if y < 158 or a[y, x, 3] and y < 160: continue
-            xs = np.where(m[y])[0]; u = (x - xs[0]) / max(1, len(xs) - 1); a[y, x] = (*skin[1 if u < .2 or y < 162 else 3 if .5 < u < .75 else 2], 255)
-    for pts in ([(16, 191), (19, 188), (27, 188), (31, 194), (30, 198), (17, 198)], [(37, 189), (40, 187), (48, 188), (57, 193), (56, 196), (38, 195)]): m = poly(pts); fill(a, edge(m), INK); fill(a, m, cloth[1]); fill(a, line([pts[2], pts[3]]), cloth[3])
-    fill(a, poly([(20, 187), (26, 187), (27, 190), (21, 190)]), skin[2]); fill(a, poly([(41, 186), (47, 187), (49, 190), (42, 189)]), skin[2])
     # her head: hair drawn back in rows of braids, a fuller face
     q = head(6, 1, skin, hairs, 1); over(a, q)
     crown = (q[..., 3] > 0) & (rows_ < 36) & (lum(q.astype(float)) < 72) & ~((cols_ > 31) & (rows_ > 17) & (cols_ < 51))
@@ -160,12 +160,18 @@ def tierra(look):
         for y, x in zip(*np.where(m)): a[y, x] = (*(stops[3] if (y + x) % 4 == 0 else stops[1] if (y + x) % 4 < 3 else stops[0]), 255)
     hair(a, [(13, 27), (14, 40), (14, 54), (14, 70), (16, 98)], [(27, 27), (28, 42), (29, 54), (29, 70), (27, 98)], stops, 6, 3, .5, 23, 66)
     braid([(36, 11), (31, 19), (29, 30), (30, 46), (30, 62)]); braid([(52, 13), (54, 24), (55, 38), (55, 54)])
-    a[33:35, 27] = (244, 240, 234, 255); mouth(a, 39, 34, skin, (164, 78, 76)); return a
+    a[33:35, 27] = (244, 240, 234, 255); mouth(a, 39, 34, skin, (176, 88, 84))
+    return a
 
 PAINT = {"diya": (diya, list(DIYA)), "tierra": (tierra, list(TIERRA))}
-def paint(who, look): a = PAINT[who][0](look); xs = np.where(a[..., 3].any(0))[0]; ys = np.where(a[..., 3].any(1))[0]; a = a[ys[0]:ys[-1] + 1, xs[0]:xs[-1] + 1]; return np.array(Image.fromarray(a, "RGBA").resize((a.shape[1] * 7, 1400), 0))
+CROP = {"tierra": (4, 76)}
+def cut(a, who, ys): x0, x1 = CROP[who]; a = a[ys[0]:ys[-1] + 1, x0:x1]; return np.array(Image.fromarray(a, "RGBA").resize((a.shape[1] * 7, 1400), 0))
+def rider(look): return cut(gecko(), "tierra", np.where(tierra(look)[..., 3].any(1))[0])          # the gecko, lined up with paint("tierra", look)
+def paint(who, look):
+    a = PAINT[who][0](look); xs = np.where(a[..., 3].any(0))[0]; ys = np.where(a[..., 3].any(1))[0]; x0, x1 = CROP.get(who, (xs[0], xs[-1] + 1)); a = a[ys[0]:ys[-1] + 1, x0:x1]
+    return np.array(Image.fromarray(a, "RGBA").resize((a.shape[1] * 7, 1400), 0))
 
 if __name__ == "__main__":
     s = Image.new("RGBA", (WI * 7 * 2 + 20, 1400), (213, 222, 228, 255))
-    for i, (w, (f, looks)) in enumerate(PAINT.items()): s.alpha_composite(Image.fromarray(f(looks[0]), "RGBA").resize((WI * 7, 1400), 0), (i * (WI * 7 + 20), 0))
+    for i, (w, (f, looks)) in enumerate(PAINT.items()): s.alpha_composite(Image.fromarray(over(f(looks[0]), gecko()) if w == "tierra" else f(looks[0]), "RGBA").resize((WI * 7, 1400), 0), (i * (WI * 7 + 20), 0))
     s.convert("RGB").save("/tmp/f/friends.png")

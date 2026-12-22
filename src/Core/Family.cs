@@ -19,12 +19,12 @@ namespace ArpitaCore
         public static readonly Dictionary<string, string[]> Outfits = new Dictionary<string, string[]>
         {
             [Arpit] = new[] { "default", "navy", "forest" }, [Antra] = new[] { "default", "wine", "sage" }, [Mama] = new[] { "default", "teal", "saffron" }, [Papa] = new[] { "default", "olive", "denim" },
-            [Diya] = new[] { "default", "cream", "denim" }, [Tierra] = new[] { "default", "royal", "rose" },
+            [Diya] = new[] { "default", "cream", "denim" }, [Tierra] = new[] { "default", "rose", "sage" },
         };
         /// <summary>Things that float by while they're at it (Art/dogprops): drawn where the effect is.</summary>
         public static readonly HashSet<string> Props = new HashSet<string> { "camera", "phone", "chai", "note", "flash", "coin", "coin_heads", "coin_tails", "tussle" };
         /// <summary>What their first outfit is called.</summary>
-        public static string FirstLook(string id) => id == Arpit ? "Maroon" : id == Antra ? "Black" : id == Mama ? "Pink" : id == Diya ? "Brown" : id == Tierra ? "Black" : "Tan";
+        public static string FirstLook(string id) => id == Arpit ? "Maroon" : id == Antra ? "Black" : id == Mama ? "Pink" : id == Diya ? "Brown" : id == Tierra ? "Sky" : "Tan";
 
         /// <summary>The ones that aren't in family.json: whose button, key, button, hint.</summary>
         private static readonly string[][] Own =
@@ -45,7 +45,7 @@ namespace ArpitaCore
             Add(Mama, "Mama Soni", "Arpita's mom", "She's coming, she's coming", "All love, until somebody tests her. She keeps a velna for that.", 0xFFD98AA0, new[] { 4, 4, 4, 5, 2 }, 34, 105);
             Add(Papa, "Papa Soni", "Arpita's dad", "He walks over in style", "Best dressed man on the beach, and behind every prank on it.", 0xFFC99A5B, new[] { 3, 4, 5, 5, 3 }, 36, 92);
             Add(Diya, "Diya", "Arpita's best friend", "On her way, two minutes", "One of Arpita's best friends. Warm smile, cozy scarf, and always up for a story.", 0xFFB08CC4, new[] { 4, 4, 3, 5, 2 }, 37, 98);
-            Add(Tierra, "Tierra", "Arpita's best friend", "She's coming, hold on", "One of Arpita's best friends. Big smile, bigger hype, and the first one to dance.", 0xFF7E93C8, new[] { 4, 5, 3, 4, 2 }, 36, 96);
+            Add(Tierra, "Tierra", "Arpita's best friend", "She's coming, hold on", "One of Arpita's best friends. Big smile, comfy hoodie, and a leopard gecko on her shoulder.", 0xFFE3B565, new[] { 4, 5, 3, 4, 2 }, 36, 96);
         }
 
         // ================= What they do together (family.json) =================
