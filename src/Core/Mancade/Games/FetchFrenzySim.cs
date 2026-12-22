@@ -3,118 +3,135 @@ using ArpitaApp.Mancade;
 
 namespace ArpitaCore.Mancade
 {
-    /// <summary>Pure Fetch Frenzy simulation. Bruno chases balls that pop up around the yard; five that time out end the round.</summary>
+    /// <summary>
+    /// Pure Fetch Frenzy simulation: a beach endless runner. Bruno (big, high jump, smashes sandcastles) and Zorro
+    /// (small, fast, ducks under driftwood arches) run side by side in one lane; switch dogs mid-run.
+    /// </summary>
     internal sealed class FetchFrenzySim
     {
         public const string GameId = "fetch-frenzy";
-        public const int MissLimit = 5, MaxBalls = 3;
-        public const double Speed = 210, DashMul = 2.1, DashDuration = 0.22, DashCooldown = 1.0;
-        public const double DogR = 22, BallR = 12, QuickSeconds = 1.5, CarryPose = 0.4;
-        public const double MinX = 30, MaxX = 610, MinY = 50, MaxY = 340;
+        public const int LivesStart = 3, MaxItems = 24;
+        public const double GroundY = 300, DogX = 150, Gravity = 1900;
+        public const double BrunoJump = 780, ZorroJump = 640, ZorroSpeedMul = 1.15;
+        public const double BrunoW = 44, BrunoH = 48, ZorroW = 28, ZorroH = 26;   // BrunoH > arch clearance (44) > ZorroH
+        public const double ArchClear = 44, ArchBeam = 16, ArchW = 56, CrabW = 28, CrabH = 16, CastleW = 36, CastleH = 32, BallR = 12;
+        public const double IFrameSeconds = 1.2, SwitchCooldown = 0.5;
 
         public enum Phase { Ready, Playing, Finished }
+        public enum Dog { Zorro, Bruno }
+        public enum Kind { Crab, Castle, Arch, Ball }
 
-        public struct Ball { public double X, Y, Age, Life; public bool Alive; }
+        public struct Item { public Kind Kind; public double X, Y; public bool Alive; }
 
-        private readonly Ball[] balls = new Ball[MaxBalls];
+        private readonly Item[] items = new Item[MaxItems];
         private readonly Random rng;
-        private double spawnTimer, elapsed, dashLeft;
+        private double nextSpawnAt, elapsed, vy, switchLeft;
 
         public Phase State { get; private set; }
-        public double DogX { get; private set; } = MancadeMath.LogicW * 0.5;
-        public double DogY { get; private set; } = MancadeMath.PlayH * 0.5;
-        public bool FacingRight { get; private set; } = true;
-        public int Score { get; private set; }
-        public int Misses { get; private set; }
-        public double DashCooldownLeft { get; private set; }
-        public double CarryLeft { get; private set; }
-        public bool Dashing => dashLeft > 0;
+        public Dog Active { get; private set; } = Dog.Zorro;
+        public double FeetY { get; private set; } = GroundY;
+        public double Distance { get; private set; }
+        public double RunTime { get; private set; }
+        public double IFrames { get; private set; }
+        public int Lives { get; private set; } = LivesStart;
+        public int BallsCollected { get; private set; }
+        public int Smashed { get; private set; }
+        public bool OnGround => FeetY >= GroundY;
         public bool Finished => State == Phase.Finished;
-        public int BallCount => balls.Length;
-        public Ball BallAt(int i) => balls[i];
-        public int LiveBalls { get { int n = 0; foreach (var b in balls) if (b.Alive) n++; return n; } }
+        public int ItemCount => items.Length;
+        public Item ItemAt(int i) => items[i];
+        public double SwitchLeft => switchLeft;
+        public int Score => (int)(Distance / 20) + BallsCollected * 5 + Smashed * 3;
+        public double Speed => MancadeMath.Lerp(260, 520, MancadeMath.Smoothstep(elapsed / 150.0)) * (Active == Dog.Zorro ? ZorroSpeedMul : 1);
 
         public FetchFrenzySim(Random rng = null) { this.rng = rng ?? new Random(); }
 
         public void Reset()
         {
-            State = Phase.Ready; DogX = MancadeMath.LogicW * 0.5; DogY = MancadeMath.PlayH * 0.5; FacingRight = true;
-            Score = Misses = 0; spawnTimer = 0.4; elapsed = dashLeft = 0; DashCooldownLeft = CarryLeft = 0;
-            for (int i = 0; i < balls.Length; i++) balls[i] = default(Ball);
+            State = Phase.Ready; Active = Dog.Zorro; FeetY = GroundY; vy = 0; Distance = RunTime = elapsed = 0;
+            IFrames = switchLeft = 0; Lives = LivesStart; BallsCollected = Smashed = 0; nextSpawnAt = 520;
+            for (int i = 0; i < items.Length; i++) items[i] = default(Item);
         }
+
+        public double HitW => Active == Dog.Bruno ? BrunoW : ZorroW;
+        public double HitH => Active == Dog.Bruno ? BrunoH : ZorroH;
 
         public void Update(double seconds, ArcadeInput input)
         {
             if (State == Phase.Finished) return;
             double dt = Math.Min(MancadeMath.MaxDt, Math.Max(0, seconds));
-            const ArcadeAction dirs = ArcadeAction.Left | ArcadeAction.Right | ArcadeAction.Up | ArcadeAction.Down;
-            if (State == Phase.Ready)
-            {
-                if ((input.Pressed & ArcadeAction.Primary) != 0 || (input.Held & dirs) != 0) State = Phase.Playing;
-                else return;
-            }
-            elapsed += dt;
-            double t = MancadeMath.Smoothstep(Math.Max(elapsed / 90.0, Score / 45.0));
+            bool jump = (input.Pressed & (ArcadeAction.Primary | ArcadeAction.Up)) != 0;
+            bool swap = (input.Pressed & (ArcadeAction.Secondary | ArcadeAction.Down)) != 0;
+            if (State == Phase.Ready) { if (jump) State = Phase.Playing; else return; }
+            elapsed += dt; RunTime += dt;
+            if (IFrames > 0) IFrames = Math.Max(0, IFrames - dt);
+            if (switchLeft > 0) switchLeft = Math.Max(0, switchLeft - dt);
+            if (swap && switchLeft <= 0) { Active = Active == Dog.Zorro ? Dog.Bruno : Dog.Zorro; switchLeft = SwitchCooldown; }
+            if (jump && OnGround) vy = -(Active == Dog.Bruno ? BrunoJump : ZorroJump);
 
-            if (DashCooldownLeft > 0) DashCooldownLeft = Math.Max(0, DashCooldownLeft - dt);
-            if (dashLeft > 0) dashLeft = Math.Max(0, dashLeft - dt);
-            if ((input.Pressed & ArcadeAction.Primary) != 0 && DashCooldownLeft <= 0 && dashLeft <= 0)
-            { dashLeft = DashDuration; DashCooldownLeft = DashCooldown; }
-            if (CarryLeft > 0) CarryLeft = Math.Max(0, CarryLeft - dt);
-
-            double mx = 0, my = 0;
-            if ((input.Held & ArcadeAction.Left) != 0) mx -= 1;
-            if ((input.Held & ArcadeAction.Right) != 0) mx += 1;
-            if ((input.Held & ArcadeAction.Up) != 0) my -= 1;
-            if ((input.Held & ArcadeAction.Down) != 0) my += 1;
-            if (mx != 0) FacingRight = mx > 0;
-            double len = Math.Sqrt(mx * mx + my * my);
-            if (len > 0)
+            if (!OnGround || vy < 0)
             {
-                double v = Speed * (dashLeft > 0 ? DashMul : 1) * dt / len;
-                DogX = MancadeMath.Clamp(DogX + mx * v, MinX, MaxX);
-                DogY = MancadeMath.Clamp(DogY + my * v, MinY, MaxY);
+                vy += Gravity * dt; FeetY += vy * dt;
+                if (FeetY >= GroundY) { FeetY = GroundY; vy = 0; }
             }
 
-            spawnTimer -= dt;
-            if (spawnTimer <= 0 && LiveBalls < Math.Round(MancadeMath.Lerp(1, MaxBalls, t)))
-            {
-                Spawn(t);
-                spawnTimer = MancadeMath.Lerp(1.5, 0.7, t);
-            }
-
-            for (int i = 0; i < balls.Length; i++)
-            {
-                if (!balls[i].Alive) continue;
-                balls[i].Age += dt;
-                double dx = balls[i].X - DogX, dy = balls[i].Y - DogY, reach = DogR + BallR;
-                if (dx * dx + dy * dy <= reach * reach)
-                {
-                    Score += balls[i].Age < QuickSeconds ? 2 : 1;
-                    balls[i].Alive = false; CarryLeft = CarryPose;
-                }
-                else if (balls[i].Age >= balls[i].Life)
-                {
-                    balls[i].Alive = false; Misses++;
-                }
-            }
-            if (Misses >= MissLimit) State = Phase.Finished;
+            double move = Speed * dt; Distance += move;
+            nextSpawnAt -= move;
+            for (int i = 0; i < items.Length; i++) if (items[i].Alive) { items[i].X -= move; if (items[i].X < -120) items[i].Alive = false; }
+            if (nextSpawnAt <= 0) SpawnGroup();
+            Collide();
+            if (Lives <= 0) State = Phase.Finished;
         }
 
-        private void Spawn(double t)
+        private void SpawnGroup()
         {
-            for (int i = 0; i < balls.Length; i++)
+            double t = MancadeMath.Smoothstep(elapsed / 150.0);
+            double x = MancadeMath.LogicW + 80;
+            double roll = rng.NextDouble();
+            Kind k = roll < 0.45 ? Kind.Crab : roll < 0.75 ? Kind.Castle : Kind.Arch;
+            Add(k, x, 0);
+            if (k != Kind.Arch) Add(Kind.Ball, x + 6, GroundY - 110);                       // a reward for jumping the obstacle
+            else Add(Kind.Ball, x + 28, GroundY - 14);                                       // under the arch: low ball for Zorro
+            double gap = Speed * MancadeMath.Lerp(1.05, 0.8, t) + 100 + rng.NextDouble() * 120;
+            if (rng.NextDouble() < 0.6) for (int j = 1; j <= 3; j++) Add(Kind.Ball, x + gap * 0.5 + j * 34, GroundY - 14);   // a trail on the ground
+            nextSpawnAt = gap;
+        }
+
+        private void Add(Kind kind, double x, double y)
+        {
+            for (int i = 0; i < items.Length; i++)
+                if (!items[i].Alive) { items[i] = new Item { Kind = kind, X = x, Y = y, Alive = true }; return; }
+        }
+
+        private void Collide()
+        {
+            double dx = DogX - HitW / 2, dy = FeetY - HitH;
+            for (int i = 0; i < items.Length; i++)
             {
-                if (balls[i].Alive) continue;
-                double x = 0, y = 0;
-                for (int tries = 0; tries < 12; tries++)
+                if (!items[i].Alive) continue;
+                var it = items[i];
+                switch (it.Kind)
                 {
-                    x = MancadeMath.Lerp(48, 592, rng.NextDouble()); y = MancadeMath.Lerp(70, 330, rng.NextDouble());
-                    if ((x - DogX) * (x - DogX) + (y - DogY) * (y - DogY) >= 80 * 80) break;
+                    case Kind.Ball:
+                        if (MancadeMath.CircleAabb(it.X, it.Y, BallR, dx, dy, HitW, HitH)) { items[i].Alive = false; BallsCollected++; }
+                        break;
+                    case Kind.Castle:
+                        if (MancadeMath.Overlaps(dx, dy, HitW, HitH, it.X, GroundY - CastleH, CastleW, CastleH))
+                        {
+                            items[i].Alive = false;
+                            if (Active == Dog.Bruno) Smashed++; else Hurt();
+                        }
+                        break;
+                    case Kind.Crab:
+                        if (MancadeMath.Overlaps(dx, dy, HitW, HitH, it.X, GroundY - CrabH, CrabW, CrabH)) { items[i].Alive = false; Hurt(); }
+                        break;
+                    case Kind.Arch:
+                        if (MancadeMath.Overlaps(dx, dy, HitW, HitH, it.X, GroundY - ArchClear - ArchBeam, ArchW, ArchBeam)) { items[i].Alive = false; Hurt(); }
+                        break;
                 }
-                balls[i] = new Ball { X = x, Y = y, Age = 0, Life = MancadeMath.Lerp(4.0, 2.6, t), Alive = true };
-                return;
             }
         }
+
+        private void Hurt() { if (IFrames > 0) return; Lives--; IFrames = IFrameSeconds; }
     }
 }

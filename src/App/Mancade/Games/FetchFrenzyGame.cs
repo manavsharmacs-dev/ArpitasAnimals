@@ -6,6 +6,7 @@ namespace ArpitaApp.Mancade
 {
     internal sealed class FetchFrenzyGame : IArcadeGame
     {
+        private const float DogScale = 1.2f;
         private readonly FetchFrenzySim sim = new FetchFrenzySim();
         private ArcadeAssets assets;
 
@@ -15,43 +16,68 @@ namespace ArpitaApp.Mancade
         public void Initialize(ArcadeAssets assets) { this.assets = assets; sim.Reset(); }
         public void Update(double seconds, ArcadeInput input) { sim.Update(seconds, input); }
 
+        private Image Art(string name) { return assets != null ? assets.Load(name) : null; }
+
         public void Render(Graphics g)
         {
-            Image bg = assets != null ? assets.Load("fetch-bg") : null;
+            Image bg = Art("fetch-bg");
             if (bg != null) g.DrawImage(bg, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
-            else using (var b = new SolidBrush(Color.FromArgb(130, 200, 120))) g.FillRectangle(b, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
+            else using (var b = new SolidBrush(Color.FromArgb(232, 214, 160))) g.FillRectangle(b, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
+            using (var dash = new SolidBrush(Color.FromArgb(70, 160, 130, 70)))      // sand specks slide past to show speed
+                for (int i = 0; i < 16; i++)
+                {
+                    double x = ((i * 97.0 - sim.Distance * 1.1) % 700 + 700) % 700 - 30;
+                    g.FillRectangle(dash, (float)x, 312 + (i * 13) % 40, 14, 2);
+                }
 
-            Image ball = assets != null ? assets.Load("fetch-ball") : null;
-            for (int i = 0; i < sim.BallCount; i++)
+            Image crab = Art("fetch-crab"), castle = Art("fetch-castle"), arch = Art("fetch-arch"), ball = Art("fetch-ball");
+            for (int i = 0; i < sim.ItemCount; i++)
             {
-                var b = sim.BallAt(i);
-                if (!b.Alive) continue;
-                double left = b.Life - b.Age;
-                if (left < 0.8 && ((int)(left * 10) & 1) == 0) continue;          // blink when about to be lost
-                float r = (float)FetchFrenzySim.BallR;
-                if (ball != null) g.DrawImage(ball, (float)b.X - r, (float)b.Y - r, r * 2, r * 2);
-                else using (var br = new SolidBrush(Color.FromArgb(220, 240, 60))) g.FillEllipse(br, (float)b.X - r, (float)b.Y - r, r * 2, r * 2);
-                using (var pen = new Pen(Color.FromArgb(220, 255, 247, 234), 3))
-                    g.DrawArc(pen, (float)b.X - r - 5, (float)b.Y - r - 5, r * 2 + 10, r * 2 + 10, -90, (float)(360 * left / b.Life));
+                var it = sim.ItemAt(i);
+                if (!it.Alive) continue;
+                float x = (float)it.X, ground = (float)FetchFrenzySim.GroundY;
+                switch (it.Kind)
+                {
+                    case FetchFrenzySim.Kind.Crab:
+                        if (crab != null) g.DrawImage(crab, new RectangleF(x - 2, ground - 20, 32, 20), new RectangleF(((int)(sim.RunTime * 6) & 1) * 16, 0, 16, 10), GraphicsUnit.Pixel);
+                        else using (var b = new SolidBrush(Color.IndianRed)) g.FillRectangle(b, x, ground - 16, 28, 16);
+                        break;
+                    case FetchFrenzySim.Kind.Castle:
+                        if (castle != null) g.DrawImage(castle, x - 2, ground - 36, 40, 36);
+                        else using (var b = new SolidBrush(Color.Tan)) g.FillRectangle(b, x, ground - 32, 36, 32);
+                        break;
+                    case FetchFrenzySim.Kind.Arch:
+                        if (arch != null) g.DrawImage(arch, x, ground - 60, 56, 60);
+                        else using (var b = new SolidBrush(Color.SaddleBrown)) g.FillRectangle(b, x, ground - 60, 56, 16);
+                        break;
+                    default:
+                        if (ball != null) g.DrawImage(ball, x - 12, (float)it.Y - 12, 24, 24);
+                        else using (var b = new SolidBrush(Color.GreenYellow)) g.FillEllipse(b, x - 12, (float)it.Y - 12, 24, 24);
+                        break;
+                }
             }
 
-            Image dog = assets != null ? assets.Load(sim.CarryLeft > 0 ? "fetch-bruno-carry" : "fetch-bruno") : null;
-            float dx = (float)sim.DogX - 39, dy = (float)sim.DogY - 32;
-            if (dog != null)
+            bool bruno = sim.Active == FetchFrenzySim.Dog.Bruno;
+            Image run = Art(bruno ? "fetch-bruno-run" : "fetch-zorro-run");
+            bool blink = sim.IFrames > 0 && ((int)(sim.IFrames * 12) & 1) == 0;
+            if (run != null && !blink)
             {
-                if (sim.FacingRight) g.DrawImage(dog, dx, dy, 78, 50);
-                else g.DrawImage(dog, new[] { new PointF(dx + 78, dy), new PointF(dx, dy), new PointF(dx + 78, dy + 50) });
+                int cw = run.Width / 4, ch = run.Height, frame = sim.OnGround ? ((int)(sim.RunTime * 12) & 3) : 0;
+                float w = cw * DogScale, h = ch * DogScale;
+                g.DrawImage(run, new RectangleF((float)FetchFrenzySim.DogX - w / 2, (float)sim.FeetY - h + 2, w, h), new RectangleF(frame * cw, 0, cw, ch), GraphicsUnit.Pixel);
             }
-            else using (var br = new SolidBrush(Color.FromArgb(40, 40, 50))) g.FillEllipse(br, dx, dy + 10, 78, 36);
+            else if (run == null)
+                using (var b = new SolidBrush(bruno ? Color.FromArgb(40, 40, 50) : Color.FromArgb(240, 230, 200)))
+                    g.FillRectangle(b, (float)(FetchFrenzySim.DogX - sim.HitW / 2), (float)(sim.FeetY - sim.HitH), (float)sim.HitW, (float)sim.HitH);
 
-            using (var ink = new SolidBrush(Color.FromArgb(30, 50, 30)))
+            using (var ink = new SolidBrush(Color.FromArgb(70, 50, 30)))
             using (var font = new Font(FontFamily.GenericSansSerif, 16, FontStyle.Bold))
             {
                 g.DrawString("Score " + sim.Score, font, ink, 12, 10);
-                g.DrawString("Misses " + sim.Misses + "/" + FetchFrenzySim.MissLimit, font, ink, 455, 10);
-                g.DrawString(sim.DashCooldownLeft > 0 ? "Dash …" : "Dash ready", font, ink, 270, 10);
+                g.DrawString("Lives " + sim.Lives, font, ink, 520, 10);
+                g.DrawString((bruno ? "Bruno" : "Zorro") + (sim.SwitchLeft > 0 ? "" : "  (X switch)"), font, ink, 250, 10);
                 if (sim.State == FetchFrenzySim.Phase.Ready)
-                    g.DrawString("Arrows move   •   Space dashes   •   fetch the balls", font, ink, 100, 150);
+                    g.DrawString("Space / ↑ jump   •   X / ↓ switch dogs", font, ink, 140, 120);
             }
         }
 

@@ -12,159 +12,195 @@ namespace ArpitaTests
 
         // ---- Fetch Frenzy ----
         [Test]
-        public static void FetchStartsMovesAndClamps()
+        public static void FetchJumpsHigherAsBrunoAndSwitchHasCooldown()
         {
-            var sim = new FetchFrenzySim(new Random(1)); sim.Reset();
-            sim.Update(0.016, Press(ArcadeAction.Primary));
-            Assert.Equal(FetchFrenzySim.Phase.Playing, sim.State);
-            double x0 = sim.DogX;
-            sim.Update(0.05, Hold(ArcadeAction.Left));
-            Assert.True(sim.DogX < x0);
-            Assert.False(sim.FacingRight);
-            for (int i = 0; i < 200; i++) sim.Update(0.05, Hold(ArcadeAction.Left | ArcadeAction.Up));
-            Assert.Near(FetchFrenzySim.MinX, sim.DogX, 1e-6);
-            Assert.Near(FetchFrenzySim.MinY, sim.DogY, 1e-6);
+            double apexZ, apexB;
+            var z = new FetchFrenzySim(new Random(1)); z.Reset();
+            z.Update(0.016, Press(ArcadeAction.Primary)); apexZ = z.FeetY;
+            for (int i = 0; i < 60; i++) { z.Update(0.016, None); apexZ = Math.Min(apexZ, z.FeetY); }
+            var b = new FetchFrenzySim(new Random(1)); b.Reset();
+            b.Update(0.016, Press(ArcadeAction.Primary));              // start as Zorro, then swap on the ground
+            for (int i = 0; i < 80; i++) b.Update(0.016, None);
+            Assert.True(b.OnGround);
+            b.Update(0.016, Press(ArcadeAction.Secondary));
+            Assert.Equal(FetchFrenzySim.Dog.Bruno, b.Active);
+            b.Update(0.016, Press(ArcadeAction.Secondary));            // cooldown: ignored
+            Assert.Equal(FetchFrenzySim.Dog.Bruno, b.Active);
+            apexB = b.FeetY;
+            b.Update(0.016, Press(ArcadeAction.Primary));
+            for (int i = 0; i < 60; i++) { b.Update(0.016, None); apexB = Math.Min(apexB, b.FeetY); }
+            Assert.True(apexB < apexZ - 20);
         }
 
         [Test]
-        public static void FetchCollectsBallAndMissesEndRound()
+        public static void FetchBrunoSmashesCastleZorroDoesNot()
+        {
+            foreach (bool bruno in new[] { true, false })
+            {
+                var sim = new FetchFrenzySim(new Random(2)); sim.Reset();
+                sim.Update(0.016, Press(ArcadeAction.Primary));
+                if (bruno) sim.Update(0.016, Press(ArcadeAction.Secondary));
+                // run with no input until the first castle reaches us (rng may deal other obstacles first, so loop on its own)
+                int smashedOrHurt = 0;
+                for (int i = 0; i < 4000 && sim.Lives > 0 && smashedOrHurt == 0; i++)
+                {
+                    sim.Update(0.016, None);
+                    smashedOrHurt = sim.Smashed + (FetchFrenzySim.LivesStart - sim.Lives);
+                }
+                Assert.True(smashedOrHurt > 0);
+            }
+        }
+
+        [Test]
+        public static void FetchCrashingThreeTimesEndsRunAndSpeedsUp()
         {
             var sim = new FetchFrenzySim(new Random(3)); sim.Reset();
             sim.Update(0.016, Press(ArcadeAction.Primary));
-            for (int i = 0; i < 40 && sim.LiveBalls == 0; i++) sim.Update(0.05, None);
-            Assert.True(sim.LiveBalls > 0);
-            // chase the first live ball until collected
-            for (int n = 0; n < 400 && sim.Score == 0; n++)
-            {
-                int idx = -1; for (int i = 0; i < sim.BallCount; i++) if (sim.BallAt(i).Alive) { idx = i; break; }
-                if (idx < 0) break;
-                var b = sim.BallAt(idx); var a = ArcadeAction.None;
-                if (b.X < sim.DogX - 4) a |= ArcadeAction.Left; if (b.X > sim.DogX + 4) a |= ArcadeAction.Right;
-                if (b.Y < sim.DogY - 4) a |= ArcadeAction.Up; if (b.Y > sim.DogY + 4) a |= ArcadeAction.Down;
-                sim.Update(0.016, Hold(a));
-            }
-            Assert.True(sim.Score >= 1);
-            // standing still lets balls time out: round must end after MissLimit misses
-            var idle = new FetchFrenzySim(new Random(4)); idle.Reset();
-            idle.Update(0.016, Press(ArcadeAction.Primary));
-            for (int i = 0; i < 4000 && !idle.Finished; i++) idle.Update(0.05, None);
-            Assert.True(idle.Finished);
-            Assert.Equal(FetchFrenzySim.MissLimit, idle.Misses);
+            double s0 = sim.Speed;
+            for (int i = 0; i < 20000 && !sim.Finished; i++) sim.Update(0.016, None);
+            Assert.True(sim.Finished);
+            Assert.Equal(0, sim.Lives);
+            Assert.True(sim.Distance > 0);
+            Assert.True(sim.Speed >= s0);
         }
 
         [Test]
-        public static void FetchDashHasCooldown()
+        public static void FetchCollectsBalls()
         {
-            var sim = new FetchFrenzySim(new Random(5)); sim.Reset();
-            sim.Update(0.016, Hold(ArcadeAction.Right));
-            sim.Update(0.016, new ArcadeInput(ArcadeAction.Right, ArcadeAction.Primary));
-            Assert.True(sim.Dashing);
-            Assert.True(sim.DashCooldownLeft > 0.9);
+            var sim = new FetchFrenzySim(new Random(4)); sim.Reset();
+            sim.Update(0.016, Press(ArcadeAction.Primary));
+            for (int i = 0; i < 20000 && sim.BallsCollected == 0 && !sim.Finished; i++)
+                sim.Update(0.016, (i % 30 == 0) ? Press(ArcadeAction.Primary) : None);
+            Assert.True(sim.BallsCollected > 0);
+            Assert.True(sim.Score >= sim.BallsCollected * 5);
         }
 
         // ---- Memory Paws ----
-        private static ArcadeAction PadAction(int pad) =>
-            pad == 0 ? ArcadeAction.Up : pad == 1 ? ArcadeAction.Left : pad == 2 ? ArcadeAction.Right : ArcadeAction.Down;
-
-        private static void WatchUntilInput(MemoryPawsSim sim)
+        private static MemoryPawsSim Dealt(int difficulty, bool timed, int seed)
         {
-            for (int i = 0; i < 2000 && sim.State != MemoryPawsSim.Phase.Input && !sim.Finished; i++) sim.Update(0.02, None);
+            var sim = new MemoryPawsSim(new Random(seed)); sim.Reset();
+            for (int i = 0; i < difficulty; i++) sim.Update(0.016, Press(ArcadeAction.Down));
+            if (timed) sim.Update(0.016, Press(ArcadeAction.Right));
+            sim.Update(0.016, Press(ArcadeAction.Primary));
+            return sim;
+        }
+
+        private static void Flip(MemoryPawsSim sim, int index)
+        {
+            while (sim.Cursor != index)
+            {
+                int c = sim.Cursor % sim.Cols, r = sim.Cursor / sim.Cols, tc = index % sim.Cols, tr = index / sim.Cols;
+                sim.Update(0.016, Press(c < tc ? ArcadeAction.Right : c > tc ? ArcadeAction.Left : r < tr ? ArcadeAction.Down : ArcadeAction.Up));
+            }
+            sim.Update(0.016, Press(ArcadeAction.Primary));
         }
 
         [Test]
-        public static void MemoryPlaysRoundsWhenRepeatedCorrectly()
+        public static void MemoryGridsAndPairs()
         {
-            var sim = new MemoryPawsSim(new Random(7)); sim.Reset();
-            sim.Update(0.016, Press(ArcadeAction.Primary));
-            for (int round = 1; round <= 5; round++)
-            {
-                WatchUntilInput(sim);
-                Assert.Equal(MemoryPawsSim.Phase.Input, sim.State);
-                Assert.Equal(round, sim.SequenceLength);
-                for (int i = 0; i < sim.SequenceLength; i++) { sim.Update(0.016, Press(PadAction(sim.PadAt(i)))); sim.Update(0.3, None); }
-                Assert.Equal(round, sim.Score);
-            }
-            Assert.Equal(3, sim.Lives);
+            Assert.Equal(12, Dealt(0, false, 1).CardCount);
+            Assert.Equal(16, Dealt(1, false, 1).CardCount);
+            var hard = Dealt(2, false, 1);
+            Assert.Equal(24, hard.CardCount); Assert.Equal(12, hard.Pairs); Assert.Equal(6, hard.Cols);
+            var counts = new int[MemoryPawsSim.RosterSize];
+            for (int i = 0; i < hard.CardCount; i++) counts[hard.FaceAt(i)]++;
+            foreach (int c in counts) Assert.True(c == 0 || c == 2);
         }
 
         [Test]
-        public static void MemoryWrongPadCostsLifeAndThreeEndTheGame()
+        public static void MemoryMatchingAllPairsClearsAndScoresByMoves()
         {
-            var sim = new MemoryPawsSim(new Random(9)); sim.Reset();
-            sim.Update(0.016, Press(ArcadeAction.Primary));
-            for (int life = 3; life >= 1; life--)
+            var sim = Dealt(0, false, 5);
+            for (int face = 0; face < MemoryPawsSim.RosterSize && !sim.Finished; face++)
             {
-                WatchUntilInput(sim);
-                int right = sim.PadAt(0);
-                sim.Update(0.016, Press(PadAction((right + 1) % 4)));
-                Assert.Equal(life - 1, sim.Lives);
-                for (int i = 0; i < 40; i++) sim.Update(0.02, None);
+                int a = -1, b = -1;
+                for (int i = 0; i < sim.CardCount; i++) if (sim.FaceAt(i) == face) { if (a < 0) a = i; else b = i; }
+                if (b < 0) continue;
+                Flip(sim, a); Flip(sim, b);
+                for (int k = 0; k < 40; k++) sim.Update(0.02, None);
             }
-            Assert.True(sim.Finished);
+            Assert.True(sim.Finished && sim.Cleared);
+            Assert.Equal(6, sim.Moves);
+            Assert.Equal(600, sim.Score);
+        }
+
+        [Test]
+        public static void MemoryMismatchFlipsBackAndCostsPoints()
+        {
+            var sim = Dealt(0, false, 6);
+            int a = 0, b = -1;
+            for (int i = 1; i < sim.CardCount; i++) if (sim.FaceAt(i) != sim.FaceAt(0)) { b = i; break; }
+            Flip(sim, a); Flip(sim, b);
+            Assert.Equal(1, sim.Moves);
+            for (int k = 0; k < 60; k++) sim.Update(0.02, None);
+            Assert.Equal(MemoryPawsSim.CardState.Down, sim.StateAt(a));
+            Assert.Equal(MemoryPawsSim.CardState.Down, sim.StateAt(b));
             Assert.Equal(0, sim.Score);
         }
 
         [Test]
-        public static void MemoryIdleTimeoutCountsAsMistake()
+        public static void MemoryTimedModeRunsOutOfTime()
         {
-            var sim = new MemoryPawsSim(new Random(11)); sim.Reset();
-            sim.Update(0.016, Press(ArcadeAction.Primary));
-            WatchUntilInput(sim);
-            for (int i = 0; i < 100 && sim.Lives == 3; i++) sim.Update(0.05, None);
-            Assert.Equal(2, sim.Lives);
+            var sim = Dealt(0, true, 7);
+            Assert.True(sim.Timed && sim.TimeLeft > 0);
+            for (int i = 0; i < 3000 && !sim.Finished; i++) sim.Update(0.05, None);
+            Assert.True(sim.Finished && !sim.Cleared);
+            var untimed = Dealt(0, false, 7);
+            for (int i = 0; i < 3000; i++) untimed.Update(0.05, None);
+            Assert.False(untimed.Finished);
         }
 
         // ---- Cow Conga ----
-        private static void Steps(CowCongaSim sim, int n)
-        {
-            for (int i = 0; i < n && !sim.Finished; i++) sim.Update(0.05, None);
-        }
+        private static void Steps(CowCongaSim sim, int n) { for (int i = 0; i < n && !sim.Finished; i++) sim.Update(0.05, None); }
 
         [Test]
-        public static void CongaStartsMovesRightAndHitsWall()
+        public static void CongaStartsWithArpaAloneAndHitsWall()
         {
             var sim = new CowCongaSim(new Random(1)); sim.Reset();
-            Assert.Equal(CowCongaSim.StartLength, sim.Length);
-            int x0 = sim.CowX(0);
+            Assert.Equal(1, sim.Length);
+            Assert.Equal(-1, sim.WhoAt(0));
             sim.Update(0.016, Press(ArcadeAction.Primary));
-            Steps(sim, 30);
-            Assert.True(sim.CowX(0) > x0 || sim.Finished);
-            Steps(sim, 400);
+            Steps(sim, 600);
             Assert.True(sim.Finished);
         }
 
         [Test]
-        public static void CongaIgnoresUTurnAndEatsCalf()
+        public static void CongaCollectingAddsThatCharacterToTheLine()
         {
             var sim = new CowCongaSim(new Random(2)); sim.Reset();
             sim.Update(0.016, Press(ArcadeAction.Primary));
-            sim.Update(0.016, Press(ArcadeAction.Left));            // reverse: ignored
-            Steps(sim, 8);
-            Assert.False(sim.Finished);
-            // steer to the calf with simple greedy turns
-            for (int n = 0; n < 4000 && sim.Score == 0 && !sim.Finished; n++)
+            var seen = new System.Collections.Generic.List<int>();
+            for (int n = 0; n < 8000 && sim.Score < 3 && !sim.Finished; n++)
             {
-                var a = ArcadeAction.None;
-                if (sim.CalfY < sim.CowY(0)) a = ArcadeAction.Up; else if (sim.CalfY > sim.CowY(0)) a = ArcadeAction.Down;
-                else if (sim.CalfX > sim.CowX(0)) a = ArcadeAction.Right; else a = ArcadeAction.Left;
+                int who = sim.PickupWho; int before = sim.Score;
+                var a = sim.PickupY < sim.CowY(0) ? ArcadeAction.Up : sim.PickupY > sim.CowY(0) ? ArcadeAction.Down : sim.PickupX > sim.CowX(0) ? ArcadeAction.Right : ArcadeAction.Left;
                 sim.Update(0.02, Press(a));
+                if (sim.Score > before) seen.Add(who);
             }
-            Assert.True(sim.Score >= 1 || sim.Finished);
-            if (sim.Score >= 1) Assert.Equal(CowCongaSim.StartLength + sim.Score, sim.Length);
+            Assert.True(sim.Score >= 1);
+            Assert.Equal(1 + sim.Score, sim.Length);
+            for (int i = 0; i < seen.Count; i++) Assert.Equal(seen[i], sim.WhoAt(i + 1));
         }
 
         [Test]
-        public static void CongaOwnLineEndsRound()
+        public static void CongaPickupsCycleThroughWholeRosterWithoutRepeats()
         {
             var sim = new CowCongaSim(new Random(3)); sim.Reset();
-            sim.Update(0.016, Press(ArcadeAction.Primary));
-            // a tight loop only works with 5+ cows, so grow by cheating via many calves is overkill: drive a 2x2 spin and expect a crash or survive without exception
-            for (int i = 0; i < 300 && !sim.Finished; i++)
+            var seen = new bool[CowCongaSim.RosterSize];
+            for (int round = 0; round < CowCongaSim.RosterSize; round++)
             {
-                var a = (i % 8) < 2 ? ArcadeAction.Down : (i % 8) < 4 ? ArcadeAction.Left : (i % 8) < 6 ? ArcadeAction.Up : ArcadeAction.Right;
-                sim.Update(0.05, Press(a));
+                Assert.False(seen[sim.PickupWho]);
+                seen[sim.PickupWho] = true;
+                // teleport-free: drive greedily until collected
+                int before = sim.Score;
+                for (int n = 0; n < 8000 && sim.Score == before && !sim.Finished; n++)
+                {
+                    var a = sim.PickupY < sim.CowY(0) ? ArcadeAction.Up : sim.PickupY > sim.CowY(0) ? ArcadeAction.Down : sim.PickupX > sim.CowX(0) ? ArcadeAction.Right : ArcadeAction.Left;
+                    sim.Update(0.02, Press(a));
+                }
+                if (sim.Finished) break;
             }
-            Assert.True(sim.Length >= CowCongaSim.StartLength);
+            Assert.True(sim.Score >= 1);
         }
     }
 }

@@ -117,7 +117,7 @@ internal static class Program
         using (var assets = new ArcadeAssets())
             foreach (string key in new[] { "cabinet-idle", "cabinet-glow", "cabinet-hover", "cabinet-activated",
                                            "arpa", "arpa-down", "arpa-hit", "reed-body", "reed-cap-top", "reed-cap-bottom",
-                                           "olly-catch", "olly-hurt", "mama-bonked", "papa-bonked", "hole-back", "hole-front", "olly", "banana", "coconut", "papa", "mama", "cabinet-return", "heart-full", "heart-empty", "padlock", "floppy-bg", "banana-bg", "whack-bg", "thumb-floppy-cow", "thumb-banana-drop", "thumb-whack-a-papa","fetch-bg","memory-bg","conga-bg","fetch-bruno","fetch-bruno-carry","fetch-ball","conga-cow","conga-calf","pad-up","pad-up-lit","pad-left","pad-left-lit","pad-right","pad-right-lit","pad-down","pad-down-lit","thumb-fetch-frenzy","thumb-memory-paws","thumb-cow-conga", "card-9slice" })
+                                           "olly-catch", "olly-hurt", "mama-bonked", "papa-bonked", "hole-back", "hole-front", "olly", "banana", "coconut", "papa", "mama", "cabinet-return", "heart-full", "heart-empty", "padlock", "floppy-bg", "banana-bg", "whack-bg", "thumb-floppy-cow", "thumb-banana-drop", "thumb-whack-a-papa","fetch-bg","memory-bg","conga-bg","fetch-bruno-run","fetch-zorro-run","fetch-crab","fetch-castle","fetch-arch","fetch-ball","card-back","card-face","card-match","face-bruno","face-zorro","face-arpa","face-olly","face-quacky","face-papa","face-mama","face-gilly","face-sheldon","face-bubbles","face-bandit","face-atlas","thumb-fetch-frenzy","thumb-memory-paws","thumb-cow-conga", "card-9slice" })
                 Check(assets.Load(key) != null, "Embedded Mancade art " + key);
     }
 
@@ -253,6 +253,7 @@ internal static class Program
                 Tap(window, Keys.P);
                 Tap(window, Keys.R);
                 Check(gameField.GetValue(window) != first && State(window) == "Playing", "Fresh restart " + entry.Id);
+                if (entry.Id == "memory-paws") Tap(window, Keys.Left);   // timer on so an idle round still ends
                 Tap(window, Keys.Space);
                 window.AdvanceFrame(0.016);
                 window.Refresh();

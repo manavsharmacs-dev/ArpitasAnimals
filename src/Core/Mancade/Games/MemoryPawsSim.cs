@@ -1,102 +1,138 @@
 using System;
-using System.Collections.Generic;
 using ArpitaApp.Mancade;
 
 namespace ArpitaCore.Mancade
 {
-    /// <summary>Pure Memory Paws simulation. Watch the paw pads light up, then repeat the sequence with the arrow keys.</summary>
+    /// <summary>
+    /// Pure Memory Paws simulation: a calm card-matching game. Pick a grid (4x3, 4x4, 6x4) and untimed or timed,
+    /// then flip cards to find the pairs of Arpita's animals and family.
+    /// </summary>
     internal sealed class MemoryPawsSim
     {
         public const string GameId = "memory-paws";
-        public const int LivesStart = 3, PadCount = 4;
-        public const double LeadIn = 0.6, InputTimeout = 4.0, FlashSeconds = 0.2, BetweenSeconds = 0.7, WrongSeconds = 0.6;
+        public const int RosterSize = 12;
+        public const double MismatchSeconds = 0.8, MatchSeconds = 0.35, FlipSpeed = 8;
+        private static readonly int[] ColsFor = { 4, 4, 6 }, RowsFor = { 3, 4, 4 }, TimeFor = { 75, 100, 180 };
 
-        public enum Phase { Ready, Showing, Input, Between, Finished }
-        public enum Pad { Up = 0, Left = 1, Right = 2, Down = 3 }
+        public enum Phase { Setup, Playing, Finished }
+        public enum CardState { Down, Up, Matched }
 
-        private readonly List<int> sequence = new List<int>();
         private readonly Random rng;
-        private int showIndex;
-        private double timer, wrongLeft, flashLeft, idleLeft;
-        private bool lit;
+        private int[] faces = new int[0];
+        private CardState[] states = new CardState[0];
+        private double[] flip = new double[0], bounce = new double[0];
+        private int first = -1, second = -1;
+        private double resolveLeft;
 
         public Phase State { get; private set; }
-        public int Score { get; private set; }
-        public int Lives { get; private set; } = LivesStart;
-        public int InputIndex { get; private set; }
-        public int SequenceLength => sequence.Count;
-        public int LitPad { get; private set; } = -1;
-        public bool Wrong => wrongLeft > 0;
+        public int Difficulty { get; private set; }                 // 0 easy 4x3, 1 medium 4x4, 2 hard 6x4
+        public bool Timed { get; private set; }
+        public int Cols => ColsFor[Difficulty];
+        public int Rows => RowsFor[Difficulty];
+        public int CardCount => faces.Length;
+        public int Pairs => Cols * Rows / 2;
+        public int Cursor { get; private set; }
+        public int Moves { get; private set; }
+        public int PairsFound { get; private set; }
+        public double TimeLeft { get; private set; }
         public bool Finished => State == Phase.Finished;
-        public int PadAt(int i) => sequence[i];
+        public bool Cleared => PairsFound == Pairs && Pairs > 0;
+        public int FaceAt(int i) => faces[i];
+        public CardState StateAt(int i) => states[i];
+        public double FlipAt(int i) => flip[i];
+        public double BounceAt(int i) => bounce[i];
+        public int Score
+        {
+            get
+            {
+                int s = PairsFound * 100 - Math.Max(0, Moves - PairsFound) * 10;
+                if (Cleared && Timed) s += (int)(TimeLeft * 2);
+                return Math.Max(0, s);
+            }
+        }
 
         public MemoryPawsSim(Random rng = null) { this.rng = rng ?? new Random(); }
 
-        public void Reset()
-        {
-            State = Phase.Ready; Score = 0; Lives = LivesStart; InputIndex = 0; LitPad = -1;
-            sequence.Clear(); wrongLeft = flashLeft = 0;
-        }
-
-        private double LitSeconds => MancadeMath.Lerp(0.55, 0.28, Math.Min(1, Score / 12.0));
-        private double GapSeconds => MancadeMath.Lerp(0.25, 0.12, Math.Min(1, Score / 12.0));
-
-        private void StartShowing() { State = Phase.Showing; showIndex = 0; timer = LeadIn; lit = false; LitPad = -1; InputIndex = 0; }
+        public void Reset() { State = Phase.Setup; Difficulty = 0; Timed = false; faces = new int[0]; states = new CardState[0]; flip = bounce = new double[0]; }
 
         public void Update(double seconds, ArcadeInput input)
         {
             if (State == Phase.Finished) return;
             double dt = Math.Min(MancadeMath.MaxDt, Math.Max(0, seconds));
-            if (wrongLeft > 0) wrongLeft = Math.Max(0, wrongLeft - dt);
-            if (flashLeft > 0) { flashLeft = Math.Max(0, flashLeft - dt); if (flashLeft == 0 && State == Phase.Input) LitPad = -1; }
-            const ArcadeAction dirs = ArcadeAction.Left | ArcadeAction.Right | ArcadeAction.Up | ArcadeAction.Down;
-            switch (State)
+            var p = input.Pressed;
+            if (State == Phase.Setup)
             {
-                case Phase.Ready:
-                    if ((input.Pressed & (ArcadeAction.Primary | dirs)) != 0) { sequence.Add(rng.Next(PadCount)); StartShowing(); }
-                    return;
-                case Phase.Showing:
-                    timer -= dt;
-                    while (timer <= 0 && State == Phase.Showing)
-                    {
-                        if (!lit) { LitPad = sequence[showIndex]; lit = true; timer += LitSeconds; }
-                        else
-                        {
-                            LitPad = -1; lit = false; timer += GapSeconds; showIndex++;
-                            if (showIndex >= sequence.Count) { State = Phase.Input; InputIndex = 0; idleLeft = InputTimeout; }
-                        }
-                    }
-                    return;
-                case Phase.Between:
-                    timer -= dt;
-                    if (timer <= 0) { sequence.Add(rng.Next(PadCount)); StartShowing(); }
-                    return;
-                case Phase.Input:
-                    if (wrongLeft > 0) return;
-                    idleLeft -= dt;
-                    int pad = PressedPad(input.Pressed);
-                    if (pad < 0 && idleLeft > 0) return;
-                    if (pad == sequence[InputIndex])
-                    {
-                        LitPad = pad; flashLeft = FlashSeconds; idleLeft = InputTimeout; InputIndex++;
-                        if (InputIndex >= sequence.Count) { Score++; State = Phase.Between; timer = BetweenSeconds; }
-                    }
-                    else
-                    {
-                        Lives--; wrongLeft = WrongSeconds; LitPad = pad;
-                        if (Lives <= 0) State = Phase.Finished; else StartShowing();
-                    }
-                    return;
+                if ((p & ArcadeAction.Up) != 0) Difficulty = Math.Max(0, Difficulty - 1);
+                if ((p & ArcadeAction.Down) != 0) Difficulty = Math.Min(2, Difficulty + 1);
+                if ((p & (ArcadeAction.Left | ArcadeAction.Right)) != 0) Timed = !Timed;
+                if ((p & ArcadeAction.Primary) != 0) Deal();
+                return;
             }
+            for (int i = 0; i < faces.Length; i++)
+            {
+                double target = states[i] == CardState.Down ? 0 : 1;
+                flip[i] = flip[i] < target ? Math.Min(target, flip[i] + FlipSpeed * dt) : Math.Max(target, flip[i] - FlipSpeed * dt);
+                if (bounce[i] > 0) bounce[i] = Math.Max(0, bounce[i] - dt);
+            }
+            if (Timed)
+            {
+                TimeLeft = Math.Max(0, TimeLeft - dt);
+                if (TimeLeft <= 0) { State = Phase.Finished; return; }
+            }
+            if (resolveLeft > 0)
+            {
+                resolveLeft -= dt;
+                if (resolveLeft <= 0) Resolve();
+                return;
+            }
+            int c = Cursor % Cols, r = Cursor / Cols;
+            if ((p & ArcadeAction.Left) != 0) c = Math.Max(0, c - 1);
+            if ((p & ArcadeAction.Right) != 0) c = Math.Min(Cols - 1, c + 1);
+            if ((p & ArcadeAction.Up) != 0) r = Math.Max(0, r - 1);
+            if ((p & ArcadeAction.Down) != 0) r = Math.Min(Rows - 1, r + 1);
+            Cursor = r * Cols + c;
+            if ((p & ArcadeAction.Primary) != 0 && states[Cursor] == CardState.Down) Flip(Cursor);
         }
 
-        private static int PressedPad(ArcadeAction a)
+        public void ClickCard(int index) { if (State == Phase.Playing && resolveLeft <= 0 && index >= 0 && index < faces.Length) { Cursor = index; if (states[index] == CardState.Down) Flip(index); } }
+
+        private void Deal()
         {
-            if ((a & ArcadeAction.Up) != 0) return (int)Pad.Up;
-            if ((a & ArcadeAction.Left) != 0) return (int)Pad.Left;
-            if ((a & ArcadeAction.Right) != 0) return (int)Pad.Right;
-            if ((a & ArcadeAction.Down) != 0) return (int)Pad.Down;
-            return -1;
+            int n = Cols * Rows;
+            var roster = new int[RosterSize]; for (int i = 0; i < roster.Length; i++) roster[i] = i;
+            Shuffle(roster);
+            faces = new int[n]; states = new CardState[n]; flip = new double[n]; bounce = new double[n];
+            for (int i = 0; i < n / 2; i++) { faces[2 * i] = roster[i]; faces[2 * i + 1] = roster[i]; }
+            Shuffle(faces);
+            Cursor = 0; Moves = 0; PairsFound = 0; first = second = -1; resolveLeft = 0;
+            TimeLeft = Timed ? TimeFor[Difficulty] : 0;
+            State = Phase.Playing;
+        }
+
+        private void Flip(int i)
+        {
+            states[i] = CardState.Up;
+            if (first < 0) { first = i; return; }
+            second = i; Moves++;
+            resolveLeft = faces[first] == faces[second] ? MatchedDelay() : MismatchSeconds;
+        }
+
+        private static double MatchedDelay() => MatchSeconds;
+
+        private void Resolve()
+        {
+            if (faces[first] == faces[second])
+            {
+                states[first] = states[second] = CardState.Matched; bounce[first] = bounce[second] = 0.6; PairsFound++;
+                if (PairsFound == Pairs) State = Phase.Finished;
+            }
+            else { states[first] = states[second] = CardState.Down; }
+            first = second = -1;
+        }
+
+        private void Shuffle(int[] a)
+        {
+            for (int i = a.Length - 1; i > 0; i--) { int j = rng.Next(i + 1); int t = a[i]; a[i] = a[j]; a[j] = t; }
         }
     }
 }
