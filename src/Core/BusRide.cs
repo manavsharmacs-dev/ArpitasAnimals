@@ -3,12 +3,15 @@ using OllyCore;
 
 namespace ArpitaCore
 {
+    /// <summary>Something has come to take them home (the bus, the rocket): it has them now, wherever they are.</summary>
+    public interface IRideHome { }
+
     /// <summary>
     /// When Arpit is called back, his girlfriend comes for him in the flying school bus with her family in the back: down comes the
     /// hook, up he goes, and off they fly with him dangling. This is the only time the bus appears. His side of it, and where the bus
     /// is (points, y up); src/App/BusView.cs draws it, mac/Sources/BusReturn.swift is the same for the Mac.
     /// </summary>
-    public sealed class BusRide : Errand
+    public sealed class BusRide : Errand, IRideHome
     {
         /// <summary>The picture of the bus, and where on it the winch is (from its left and its top).</summary>
         public const double W = 361, H = 154, WinchX = 171.5, WinchY = 121;

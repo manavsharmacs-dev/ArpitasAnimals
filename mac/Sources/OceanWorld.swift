@@ -181,6 +181,9 @@ final class OceanWorldModel: ObservableObject {
     private var weeds: [Weed] = [], decorWeeds: [Weed] = [], decorLayers: [CALayer] = []
     private struct Fish { let layer: CALayer; var x: CGFloat; let y: CGFloat; let speed: CGFloat }
     private var fish: [Fish] = []
+    /// Whales a long way off in the Arctic, koi near the top of the garden's pond (seen from the land too).
+    private struct Distant { let layer: CALayer, frames: [CGImage], whale: Bool, i: Int }
+    private var distant: [Distant] = []
     private struct Bit { let layer: CALayer; var x: CGFloat, y: CGFloat, vx: CGFloat, vy: CGFloat; var age: Double; let life: Double; let drop: Bool }
     private var bits: [Bit] = []
     private lazy var shadowImage = Scenery.shadow()
@@ -355,7 +358,7 @@ final class OceanWorldModel: ObservableObject {
         guard repaint else { return }
         defer { layoutHomes() }
 
-        landGroup.sublayers = nil; waterGroup.sublayers = nil; weeds = []; fish = []
+        landGroup.sublayers = nil; waterGroup.sublayers = nil; weeds = []; fish = []; distant = []
         let landH = Scenery.treeRoom + Scenery.landAbove + Scenery.landBelow
         let land = picture(Scenery.land(width: s.width, snow: place.snows ? snowLevel : 0, look: Season.look, place: place))
         landPicture = land
@@ -385,10 +388,17 @@ final class OceanWorldModel: ObservableObject {
             weeds.append(Weed(layer: l, frames: frames, offset: i))
         }
         for i in 0..<9 {
-            let l = picture(Scenery.fish(i / 3 + (i == 8 ? 1 : 0), place: place))
+            let l = picture(Scenery.fish(place == .garden ? i : i / 3 + (i == 8 ? 1 : 0), place: place))
             let school = i / 3
-            fish.append(Fish(layer: l, x: CGFloat(hash(school, 95)) * s.width + CGFloat(i % 3) * 38, y: -s.height * (0.3 + 0.19 * CGFloat(school)) - CGFloat((i * 7) % 3) * 17, speed: (school % 2 == 0 ? 1 : -1) * (24 + CGFloat(school) * 7)))
+            fish.append(Fish(layer: l, x: CGFloat(hash(school, 95)) * s.width + CGFloat(i % 3) * (place == .garden ? 62 : 38), y: -s.height * (0.3 + 0.19 * CGFloat(school)) - CGFloat((i * 7) % 3) * 17, speed: (school % 2 == 0 ? 1 : -1) * (24 + CGFloat(school) * 7)))
             bed.addSublayer(l)
+        }
+        if place != .beach {
+            for i in 0..<2 {
+                let whale = place == .arctic, frames = whale ? (0..<2).compactMap { Scenery.cell("whale", 128, $0) } : [Scenery.cell("koi", 30, i * 2 + 1)].compactMap { $0 }
+                guard let f = frames.first else { continue }
+                let l = picture(f); distant.append(Distant(layer: l, frames: frames, whale: whale, i: i)); bed.insertSublayer(l, at: 0)
+            }
         }
         if place == .beach { bed.addSublayer(club.layer); swimLayer.addSublayer(club.front) } else { club.layer.removeFromSuperlayer(); club.front.removeFromSuperlayer() }      // the club is at the beach
         layoutDecorations()
@@ -678,6 +688,13 @@ final class OceanWorldModel: ObservableObject {
         frontCrest.position = CGPoint(x: slide(19) - Scenery.waveLoop, y: -14)
         for l in [backCrest, frontCrest] { l.transform = CATransform3DMakeScale(1, 1 + 0.7 * slosh, 1) }
 
+        for d in distant where flood > 0 || !d.whale {
+            let k = Double(d.i), right = d.i % 2 == 0, wide: CGFloat = d.whale ? 256 : 60, span = size.width + 2 * wide + (d.whale ? 260 : 0)
+            let at = (CGFloat(hash(d.i, d.whale ? 197 : 198)) * size.width + CGFloat(elapsed * (d.whale ? 13 + k * 5 : 16 + k * 6))).truncatingRemainder(dividingBy: span) - wide / 2
+            if d.whale { d.layer.contents = d.frames[Int(elapsed * 0.7 + k * 0.5) % d.frames.count] }
+            let y = d.whale ? -size.height * (0.26 + 0.3 * CGFloat(d.i)) + CGFloat(sin(elapsed * 0.5 + k * 2)) * 9 : -24 - 7 * CGFloat(d.i) + CGFloat(sin(elapsed * 1.2 + k * 2)) * 2
+            d.layer.position = CGPoint(x: (right ? at : size.width - at).rounded(), y: y.rounded()); d.layer.transform = CATransform3DMakeScale(right ? 1 : -1, 1, 1)
+        }
         if flood > 0 {
             for w in weeds + decorWeeds { w.layer.contents = w.frames[(Int(elapsed * 2.2) + w.offset) % w.frames.count] }
             for i in fish.indices {

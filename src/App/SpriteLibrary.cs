@@ -171,7 +171,7 @@ namespace ArpitaApp
                 if (a == null) continue;
                 Frame strip = ReadPng("Art." + name + "." + prefix + clip + ".png");
                 if (strip == null) continue;
-                int count = (int)(Json.Num(Json.Get(a, "frames")) ?? 1);
+                int count = Math.Max((int)(Json.Num(Json.Get(a, "frames")) ?? 1), strip.H == ch ? strip.W / cw : 1);          // (Papa's outfits take turns: a longer strip)
                 double spf = Json.Num(Json.Get(a, "seconds")) ?? 0.2;
                 Frame[] frames = Art.Cells(strip, cw, ch, count);
                 if (frames.Length > 0) set.Add(clip, new Clip(frames, spf));

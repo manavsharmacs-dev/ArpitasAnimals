@@ -280,7 +280,7 @@ def garden():
     g = [(150, 196, 104), (128, 180, 92), (108, 162, 82), (90, 144, 74), (76, 126, 68)]
     for x in range(W):
         t0, b = top(x), shore_edge(x, 13)
-        for y in range(t0 + 1, b):
+        for y in range(t0, b):
             v = turf(x, y, 30) * .85 + (y - t0) / max(1, b - t0) * .3 - .1
             p.set(x, y, ramp(g, min(1, v), x, y))
         p.set(x, t0, (70, 120, 62)); p.set(x, t0 + 1, g[0])
@@ -334,20 +334,42 @@ def pine(p, cx, base, h, seed, far=False):
                     if hsh(x, y + seed) > .25: p.set(x, y, snow)
     p.set(cx, base - h, snow); p.set(cx, base - h - 1, snow)
 
-def igloo(p, cx, base, r=22):
-    for y in range(int(base - r * .9), base + 1):
-        for x in range(cx - r - 1, cx + r + 2):
-            dx, dy = (x - cx) / r, (base - y) / (r * .9)
-            if dx * dx + dy * dy > 1: continue
-            t = .5 + dx * .35 - dy * .25
-            c = ramp(SNOW[:4], min(1, max(0, t)), x, y)
-            if dx * dx + dy * dy > .9: c = (120, 150, 196)
-            elif (base - y) % 5 == 0 or (x + ((base - y) // 5) * 4) % 9 == 0: c = mix(c, (140, 168, 206), .6)      # the blocks
+def igloo(p, cx, base, r=46):
+    """A real one, big enough to walk into: rings of snow blocks that shrink towards the top, a tunnel to the door, light inside."""
+    tall = r * 1.12; line = (96, 124, 170); rows = 8
+    for x in range(cx - r - 16, cx + r + 34):          # its shadow, and snow banked up against the foot of it
+        for y in range(base - 3, base + 6):
+            if ((x - cx - 8) / (r + 24)) ** 2 + ((y - base - 1) / 5) ** 2 <= 1: p.set(x, y, mix(SNOW[2], (150, 178, 216), .5))
+    for y in range(int(base - tall), base + 1):
+        up = min(1, (base - y) / tall); half = r * math.sqrt(max(0, 1 - up * up))
+        ang = math.asin(up) / (math.pi / 2); row = int(ang * rows); edge = ang * rows - row
+        for x in range(int(cx - half), int(cx + half) + 1):
+            u = (x - cx) / max(1, half); lon = math.asin(max(-1, min(1, u))) / math.pi + .5          # round the dome, so the blocks narrow at the sides
+            n = max(3, int(13 * math.cos(ang * math.pi / 2)) + 1); b = lon * n + (row % 2) * .5; k = b - math.floor(b); tone = hsh(int(b) + row * 31, 77)
+            t = .36 + u * .30 - up * .22 + (tone - .5) * .20
+            c = ramp([(255, 255, 255), (238, 245, 253), (212, 228, 246), (178, 202, 232), (144, 174, 214)], min(1, max(0, t)), x, y)
+            if edge < .16 or k < .075: c = mix(c, line, .55)
+            elif edge > .86 or k > .93: c = mix(c, (255, 255, 255), .5)
+            if abs(u) > .975 or up > .985: c = line
             p.set(x, y, c)
-    for y in range(base - 8, base + 1):          # the doorway, with its little tunnel
-        for x in range(cx + 6, cx + 20):
-            dx, dy = (x - cx - 13) / 7, (base - y) / 8
-            if dx * dx + dy * dy <= 1: p.set(x, y, SNOW[2] if dx * dx + dy * dy > .55 else (40, 54, 84) if x > cx + 10 else SNOW[3])
+    dx0, dr, dh = cx + 21, 19, 30          # the tunnel in front, seen a little from the side
+    for y in range(base - dh - 1, base + 4):
+        for x in range(dx0 - dr - 1, dx0 + dr + 13):
+            for back, q in ((True, (x - dx0 - 8) / dr), (False, (x - dx0) / dr)):
+                v = (base + 3 - y) / (dh + 3)
+                if q * q + v * v > 1: continue
+                if back: c = mix((186, 208, 236), line, .55 if (base - y) % 8 == 0 else .12)
+                else:
+                    d = math.sqrt(q * q + v * v); a = math.atan2(v, q) * 3.2
+                    c = line if d > .96 or abs(a - round(a)) < .07 and d > .68 else ramp([(255, 255, 255), (232, 241, 251), (200, 219, 242)], min(1, max(0, .3 + q * .4)), x, y)
+                    if d < .68: c = line if d > .63 else ramp([(255, 226, 150), (246, 176, 92), (176, 104, 74), (92, 62, 84)], min(1, max(0, (1 - v) * -.2 + d * 1.35 - .05)), x, y)          # warm light from inside
+                p.set(x, y, c)
+    for i in range(6):          # light on the snow by the door
+        for x in range(dx0 - 11 - i, dx0 + 12 + i):
+            if (x + i) % 2 == 0 and p.solid(x, base + 4 + i): p.set(x, base + 4 + i, mix((255, 222, 160), SNOW[1], i / 6))
+    for x in range(cx - r - 8, cx + r + 6):          # drifts
+        if dx0 - dr - 2 < x < dx0 + dr + 10: continue
+        for k in range(int(2 + 3 * noise(x / 7, 88))): p.set(x, base + 2 - k, SNOW[0] if k > 1 else SNOW[1])
 
 def arctic():
     p = Pic()
@@ -392,12 +414,12 @@ def arctic():
         x = int(hsh(i, 41) * W); pine(p, x, top(x) - 2, 8 + hsh(i, 42) * 6, i, far=True)
     for i in range(36):
         x = int((i + hsh(i, 43) * .8) * W / 36)
-        if 370 < x < 460: continue          # the igloo stands here
+        if 350 < x < 500: continue          # the igloo stands here
         pine(p, x, top(x) + 4, 20 + hsh(i, 44) * 16, i)
     # The snowfield, soft blue in its hollows, sparkling.
     for x in range(W):
         t0, b = top(x), shore_edge(x, 37)
-        for y in range(t0 + 1, b):
+        for y in range(t0, b):
             v = turf(x, y, 50) * .7 + (y - t0) / max(1, b - t0) * .2
             p.set(x, y, ramp(SNOW[:4], min(1, max(0, v - .15)), x, y))
         # The ice shelf: a white lip, a cracked blue face, icicles, then blue ice under the water.
@@ -425,7 +447,7 @@ def arctic():
         x = int((i + hsh(i, 45)) * 90); y = top(x) + 8 + int(hsh(i, 46) * 20)
         ellipse_fill(p, x, y, 3 + hsh(i, 47) * 3, 2, lambda t, x, y: ramp([(120, 126, 140), (90, 96, 112), (66, 70, 86)], t, x, y), outline=(46, 50, 64))
         for xx in range(x - 3, x + 3): p.set(xx, y - 2, SNOW[0])
-    igloo(p, 412, top(412) + 20)
+    igloo(p, 418, top(418) + 33)
     return p
 
 if __name__ == '__main__':

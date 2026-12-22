@@ -452,6 +452,36 @@ namespace ArpitaTests
         }
 
         [Test]
+        public static void ARocketshipTakesTierraHome()
+        {
+            var s = Everybody(); DesktopPet her = s.Get<DesktopPet>("tierra");
+            Assert.True(Family.CallBus(her, s.Ctx(), s.Pets), "for Tierra"); var ride = (RocketRide)her.Errand; double start = her.Pos.Y; bool aboard = false, waved = false, counted = false;
+            s.Run(0.1); Assert.True(ride.Bottom > start + 200, "it comes down from above");
+            s.Run(12, () => { if (her.Done) return; if (ride.Call == "1...") { counted = true; aboard = ride.Hides && Math.Abs(ride.Bottom - her.Pos.Y) < 1; } waved |= s.Pets.Any(p => p.Errand is Wave); });
+            Assert.True(aboard, "she's in it, on the ground: " + ride.Bottom + " " + her.Pos.Y + " " + start + " " + ride.Hides); Assert.True(counted, "3, 2, 1"); Assert.True(waved, "they wave"); Assert.True(her.Done, "off she goes");
+            s = Everybody(); s.Shore.SetUnderwater(true); s.Run(12); her = s.Get<DesktopPet>("tierra");
+            Assert.True(Family.CallBus(her, s.Ctx(), s.Pets), "from under water too"); s.Run(12); Assert.True(her.Done, "gone from there too");
+        }
+
+        [Test]
+        public static void DiyaTakesTheirPicture()
+        {
+            foreach (string key in new[] { "snap_arpita", "snap_tierra", "snap_both" })
+            {
+                var s = Everybody(); DesktopPet diya = s.Get<DesktopPet>("diya"); bool print = false; GatherPlan plan = null;
+                for (int i = 0; i < 400 && !(plan?.Together ?? false); i++)          // somebody else may get in the way (Mama's velna, say): then she tries again
+                {
+                    if (plan == null || plan.Over) { plan = null; if (Family.Start(key, s.Ctx(), s.Pets)) { plan = ((GatherPart)diya.Errand).Plan; Assert.True(diya.SpeechLine != null, "she calls them over"); } }
+                    s.Run(0.1);
+                }
+                Assert.True(plan != null, key);
+                Assert.True(plan.Together, key + ": they come"); Assert.Equal(key == "snap_both" ? 3 : 2, plan.Parts.Count);
+                Assert.True(plan.Parts[0].Who == diya, "she stands to one side"); Assert.True(plan.Parts[1].Who.Pos.X - diya.Pos.X > 70, "with room for the shot");
+                s.Run(9, () => print |= s.World.Effects.Any(e => e.Kind == key)); Assert.True(print, "and there's the print");
+            }
+        }
+
+        [Test]
         public static void TheBusComesForArpitAndOnlyForHim()
         {
             var s = Everybody(); DesktopPet him = s.Get<DesktopPet>("arpit");

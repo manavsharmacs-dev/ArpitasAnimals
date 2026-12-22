@@ -214,13 +214,13 @@ def inside(name):
 
 GREEN = ["26542c", "8abe54", "6ca848", "56923e"]
 SEASONS = {
-    "winter": dict(grass=["2c5440", "94b884", "7aa274", "628c62"], bush=["8fb894", "64906e", "44705a"], flowers=["ffffff", "c8def5"], string=["dff0ff", "8fc8f5"], snow=0.45, hill="eef4ff", out=["snowman", "fir"]),
+    "winter": dict(grass=["2c5440", "94b884", "7aa274", "628c62"], bush=["8fb894", "64906e", "44705a"], flowers=["ffffff", "c8def5"], string=["dff0ff", "8fc8f5"], snow=0.45, hill="eef4ff", out=["snowman"]),
     "spring": dict(grass=["2f6a34", "a8dc6a", "84c456", "66a848"], bush=["ffc4d8", "f090b4", "c4648e"], flowers=["ff9dbd", "ffffff", "ffd65c", "c79af0"], string=["ff9dbd", "ffffff", "ffd65c", "c79af0"], fall="petal", fallColors=["ffc4d8", "ff9dbd", "ffffff"], hill="8fd468", out=["tulip", "mushroom"]),
     "summer": dict(grass=GREEN, bush=["7eb856", "569242", "3a7036"], flowers=["ffffff", "ffd65c", "ff8a5a", "ff9dbd"], string=["fff3b0", "ffd65c"], fall="firefly", fallColors=["fff08a"], hill="6cb84c", out=["sunny", "beachball", "sandcastle"]),
     "autumn": dict(grass=["543a20", "d6b054", "ba9242", "967438"], bush=["f0a03c", "d0702c", "9a4824"], flowers=["e8842c", "c9402c", "f0b83c"], string=["e8842c", "f0b83c", "c9402c"], fall="leaf", fallColors=["e8842c", "c9402c", "f0b83c", "a8542c"], hill="d09a44", out=["gourd", "leafpile", "mushroom"]),
 }
 LOOKS = {
-    "christmas": dict(string=["ff5f6e", "ffd34a", "5fc8ff", "7cdc6a"], twinkle=True, hat="santa", snow=0, fall="", out=["gift", "cane", "fir"]),
+    "christmas": dict(string=["ff5f6e", "ffd34a", "5fc8ff", "7cdc6a"], twinkle=True, hat="santa", snow=0, fall="", out=["gift", "cane"]),
     "newyear": dict(string=["fbd876", "ffffff", "8fc8f5"], twinkle=True, fall="firework", fallColors=["fbd876", "ff5fa2", "5fc8ff", "ffffff"], out=["balloons", "popper"]),
     "lohri": dict(string=["ff8a1e", "ffc42e"], twinkle=True, fall="spark", fallColors=["ffc24a", "ff8a2e"], out=["bonfire", "kite", "peanuts", "kite2"]),
     "valentine": dict(string=["ff5f7e", "ffb0c4", "ffffff"], twinkle=True, fall="heart", fallColors=["ff5f7e", "ff9dbd"], flowers=["ff5f7e", "ffb0c4"], out=["heartsign", "rose"]),

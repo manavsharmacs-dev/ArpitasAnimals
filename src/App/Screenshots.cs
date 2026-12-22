@@ -244,6 +244,7 @@ namespace ArpitaApp
                 new[] { "sheldon", "noodle", "bandit", "gilly", "pudding" },
                 new[] { "arpita", "bubbles", "clover", "pebble", "gilly" },      // a night out at Club Arpita
                 new[] { "arpita", "manny", "zorro" },      // the two of them
+                new[] { "arpita", "diya", "tierra", "papa" },      // her best friends
             };
             for (int n = 0; n < casts.Length; n++)
             {
@@ -304,6 +305,17 @@ namespace ArpitaApp
                         Snap("70-season-" + id + ".png");
                     }
                     world.Look = SeasonLook.Plain; world.SnowDepth = 0;
+                }
+                if (n == 5)
+                {
+                    world.Look = Seasons.Of("christmas"); world.SnowDepth = 0;
+                    foreach (string key in new[] { "snap_arpita", "snap_both" })
+                    {
+                        GatherPlan plan = null;
+                        for (int i = 0; i < 300 && !(plan?.Together ?? false); i++) { if ((plan == null || plan.Over) && Family.Start(key, Ctx(), pets)) plan = ((GatherPart)pets[1].Errand).Plan; Run(0.1); }
+                        Run(4.0); Snap("83-" + key + "-a.png"); Run(3.4); Snap("83-" + key + "-b.png"); Run(8);
+                    }
+                    world.Look = SeasonLook.Plain; continue;
                 }
                 if (n == 4)
                     foreach (string[] t in Manav.Together)

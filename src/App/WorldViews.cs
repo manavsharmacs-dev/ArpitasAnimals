@@ -756,7 +756,7 @@ namespace ArpitaApp
                         }
                     }
                 }
-                else if (motes.Count < 70 && Rng.Chance(dt * (kind == "firefly" ? 2.5 : kind == "spark" ? 9 : 7)))
+                else if (motes.Count < (kind == "petal" ? 130 : 70) && Rng.Chance(dt * (kind == "firefly" ? 2.5 : kind == "spark" ? 9 : 7)))
                 {
                     bool up = kind == "firefly" || kind == "spark";
                     motes.Add(new Mote { Kind = kind, X = Rng.Range(left, right), Y = up ? ctx.FloorY + Rng.Range(4, kind == "spark" ? 20 : 90) : top, VY = up ? Rng.Range(4, 10) * (kind == "spark" ? 5 : 1) : -Rng.Range(22, 44), Phase = Rng.Range(0, 6.28), Life = up ? Rng.Range(5, 11) : 60, Color = Pick() });

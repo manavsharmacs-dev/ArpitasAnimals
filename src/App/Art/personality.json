@@ -920,6 +920,11 @@
    "besties_reply": [
     "I love you guys SO much!! ♥",
     "My GIRLS!! ♥"
+   ],
+   "posing": [
+    "Wait, is my hair okay?",
+    "Ooh, send me that one!",
+    "How do I look?"
    ]
   },
   "arpit": {
@@ -1357,6 +1362,28 @@
    ],
    "dance": [
     "Okay, this is our song!"
+   ],
+   "snap_arpita": [
+    "Arpita! Come here, the light is PERFECT!",
+    "Arpita, get over here! Photo time!"
+   ],
+   "snap_tierra": [
+    "Tierra! Come here, I need a picture of you!",
+    "Tierra! Bring the gecko! Photo time!"
+   ],
+   "snap_both": [
+    "Arpita! Tierra! Over here! Photo time!",
+    "Girls! Come here, I'm taking your picture!"
+   ],
+   "snap_pose": [
+    "Okay, ready? One, two, three!",
+    "Stay right there. Big smiles!",
+    "Chin up. Gorgeous. Hold it!"
+   ],
+   "snap_done": [
+    "Oh, this one's going on the wall. ♥",
+    "Look how good it came out!",
+    "Perfect. I'm framing this."
    ]
   },
   "tierra": {
@@ -1442,6 +1469,16 @@
    "dance": [
     "Come on, show me something!",
     "Turn it UP!"
+   ],
+   "posing": [
+    "Get my good side! They're all good sides!",
+    "He's smiling too, look!",
+    "Okay, I'm ready!"
+   ],
+   "ride_home": [
+    "Oh! That's my ride!",
+    "Beam me up, girls! Bye!",
+    "Gotta blast. Love you all!"
    ]
   }
  },

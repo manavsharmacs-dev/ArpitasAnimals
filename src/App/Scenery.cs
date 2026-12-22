@@ -229,6 +229,7 @@ namespace ArpitaApp
         {
             Frame f = look.Id == "" ? null : SpriteLibrary.LoadHome("out_" + look.Id);
             if (f == null) return;
+            BigTrees(c, w, look, top, beach);
             int kinds = f.W / 30, n = Math.Max(3, w / 64);
             for (int i = 0; i < n; i++)
             {
@@ -240,6 +241,18 @@ namespace ArpitaApp
                         uint p = f.Px[yy * f.W + k + xx];
                         if (p >> 24 != 0) Set(c, x - 15 + xx, foot - 29 + yy, C(p), (p >> 24) / 255.0);
                     }
+            }
+        }
+
+        /// <summary>Christmas trees (and snowy firs in winter), taller than anybody (homes/tree_&lt;id&gt;.png).</summary>
+        private static void BigTrees(Canvas c, int w, SeasonLook look, Func<int, int> top, Func<int, int> beach)
+        {
+            Frame t = SpriteLibrary.LoadHome("tree_" + look.Id);
+            if (t == null) return;
+            foreach (double at in new[] { 0.385, 0.62, 0.9 })
+            {
+                int x = (int)(at * w), foot = Math.Min(Math.Max(t.H - 1, top(x) + 10), beach(x) - 3);
+                for (int yy = 0; yy < t.H; yy++) for (int xx = 0; xx < t.W; xx++) { uint p = t.Px[yy * t.W + xx]; if (p >> 24 != 0) Set(c, x - t.W / 2 + xx, foot - t.H + 1 + yy, C(p), (p >> 24) / 255.0); }
             }
         }
 
@@ -493,9 +506,28 @@ namespace ArpitaApp
 
         // ================= little things =================
 
+        /// <summary>Part of one of the painted strips in places/ (the koi, the whales).</summary>
+        private static Canvas Cell(string name, int w, int i, Canvas into = null, int ox = 0, int oy = 0)
+        {
+            Frame f = SpriteLibrary.ReadPng("Art.places." + name + ".png");
+            Canvas c = into ?? new Canvas(w, f?.H ?? 1);
+            if (f != null) for (int y = 0; y < f.H; y++) for (int x = 0; x < w; x++) { uint p = f.Px[y * f.W + i * w + x]; if (p >> 24 != 0) c.Px[(y + oy) * c.W + x + ox] = p; }
+            return c;
+        }
+        /// <summary>Three koi swimming together.</summary>
+        private static Canvas Koi(int i)
+        {
+            var c = new Canvas(84, 44);
+            for (int k = 0; k < 3; k++) Cell("koi", 30, (i + k) % 4, c, new[] { 50, 22, 0 }[k], new[] { 13, 0, 28 }[k]);
+            return c;
+        }
+        /// <summary>Far off: a whale in the Arctic (two frames), a koi near the top of the pond. Null at the beach.</summary>
+        public static Canvas Distant(WorldPlace place, int i, int frame) => place == WorldPlace.Arctic ? Cell("whale", 128, frame) : place == WorldPlace.Garden ? Cell("koi", 30, i * 2 + 1) : null;
+
         /// <summary>A school of three fish, facing right.</summary>
         public static Canvas School(int i, WorldPlace place = WorldPlace.Beach)
         {
+            if (place == WorldPlace.Garden) return Koi(i);
             var c = new Canvas(58, 28);
             Rgb[][] fish = Look(place).Fish;
             Rgb[] kinds = { fish[0][0], fish[1][0], fish[2][0] };

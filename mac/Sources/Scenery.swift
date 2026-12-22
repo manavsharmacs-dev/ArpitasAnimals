@@ -150,6 +150,7 @@ enum Scenery {
         }
         // What's lying about at this time of year: pumpkins, diyas, snowmen (homes/out_<id>.png, 30 x 30 each).
         if beachy, !look.id.isEmpty, let strip = Art.png("art/homes/out_\(look.id).png"), let p = Pixels(strip) {
+            bigTrees(c, w, look.id, top, beach)
             let kinds = p.w / 30, n = max(3, w / 64)
             for i in 0..<n {
                 let x = Int((Double(i) + 0.2 + hash(i, 70) * 0.6) / Double(n) * Double(w)), foot = top(x) + 10 + Int(hash(i, 71) * Double(max(1, beach(x) - top(x) - 12))), k = i % kinds * 30
@@ -181,6 +182,21 @@ enum Scenery {
         }
         return c.image()
     }
+
+    /// Christmas trees (and snowy firs in winter), taller than anybody (homes/tree_<id>.png).
+    private static func bigTrees(_ c: PixelCanvas, _ w: Int, _ id: String, _ top: (Int) -> Int, _ beach: (Int) -> Int) {
+        guard let pic = Art.png("art/homes/tree_\(id).png"), let t = Pixels(pic) else { return }
+        for at in [0.385, 0.62, 0.9] {
+            let x = Int(at * Double(w)), foot = min(max(t.h - 1, top(x) + 10), beach(x) - 3)
+            for yy in 0..<t.h { for xx in 0..<t.w {
+                let q = (yy * t.w + xx) * 4, a = Double(t.px[q + 3]) / 255
+                if a > 0 { c.set(x - t.w / 2 + xx, foot - t.h + 1 + yy, RGB(Double(t.px[q]) / a, Double(t.px[q + 1]) / a, Double(t.px[q + 2]) / a), a) }
+            } }
+        }
+    }
+
+    /// Part of one of the painted strips in places/ (the koi, the whales).
+    static func cell(_ name: String, _ w: Int, _ i: Int) -> CGImage? { Art.png("art/places/\(name).png").flatMap { $0.cropping(to: CGRect(x: i * w, y: 0, width: w, height: $0.height)) } }
 
     private static func palm(_ c: PixelCanvas, _ x: Int, _ base: Int, lean: Int) {
         let line = RGB(74, 48, 34), bark = RGB(168, 118, 74), bark2 = RGB(134, 90, 56)
@@ -349,6 +365,7 @@ enum Scenery {
     }
 
     static func fish(_ i: Int, place: WorldPlace = .beach) -> CGImage {
+        if place == .garden, let k = cell("koi", 30, i % 4) { return k }
         let kinds = PlaceLook.of(place).fish, body = kinds[i % 4].0, mark = kinds[i % 4].1
         let line = body.mix(RGB(30, 40, 80), 0.6), c = PixelCanvas(15, 9)
         for (y, (a, b)) in [(7, 9), (5, 11), (4, 12), (4, 13), (4, 12), (5, 11), (7, 9)].enumerated() {

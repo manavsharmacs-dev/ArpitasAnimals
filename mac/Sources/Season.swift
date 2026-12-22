@@ -314,7 +314,7 @@ extension OceanWorldModel {
         }
         if drift != driftfall.kind {
             driftfall.removeFromSuperlayer(); driftfall.kind = drift
-            if !drift.isEmpty { driftfall.drift(size, ground: landBase + 30, look: fallLook); root.insertSublayer(driftfall, above: landGroup) }
+            if !drift.isEmpty { driftfall.drift(size, ground: landBase + (place == .garden ? 6 : 30), look: fallLook); root.insertSublayer(driftfall, above: landGroup) }
         }
         for t in treats {
             t.layer.position = CGPoint(x: t.x.rounded(), y: (t.wet ? t.y - 8 : 16 + t.lane + t.y).rounded())
@@ -440,7 +440,7 @@ final class Snowfall: CAEmitterLayer {
     var kind = ""
     /// Petals, leaves, hearts, colours, sparks, fireflies or fireworks.
     func drift(_ size: CGSize, ground: CGFloat, look: SeasonLook) {
-        frame = CGRect(origin: .zero, size: size); emitterShape = .line; beginTime = CACurrentMediaTime()
+        frame = CGRect(origin: .zero, size: size); masksToBounds = false; emitterShape = .line; beginTime = CACurrentMediaTime()
         let fall = look.fall, up = fall == "firefly" || fall == "spark", drop = size.height - ground, wide = Float(size.width / 1470) / Float(max(1, look.fallColors.count))
         emitterPosition = CGPoint(x: size.width / 2, y: up ? ground + 20 : size.height + 6); emitterSize = CGSize(width: size.width, height: 1)
         if fall == "firework" {
@@ -464,7 +464,10 @@ final class Snowfall: CAEmitterLayer {
                 seed.emitterCells = [c]; return seed
             default:
                 let speed = fall == "powder" ? 30.0 : 44.0
-                c.birthRate = 5 * wide; c.velocity = CGFloat(speed); c.velocityRange = 14; c.emissionLongitude = -.pi / 2; c.emissionRange = 0.5; c.xAcceleration = 0.6; c.lifetime = Float(drop / CGFloat(speed)); c.lifetimeRange = 1.5
+                c.birthRate = (fall == "petal" ? 7 : 5) * wide; c.velocity = CGFloat(speed); c.velocityRange = 14; c.emissionLongitude = -.pi / 2; c.emissionRange = 0.5; c.xAcceleration = 0.6; c.lifetime = Float(drop / CGFloat(speed)); c.lifetimeRange = 1.5
+                // Every one of them comes all the way down: the slowest has time to, and the picture ends at the ground.
+                c.lifetime = Float(drop / CGFloat((speed - 14) * 0.85)); c.lifetimeRange = 0; masksToBounds = true
+                frame = CGRect(x: 0, y: ground, width: size.width, height: drop); emitterPosition = CGPoint(x: size.width / 2, y: drop + 6)
                 if fall == "petal" || fall == "leaf" { c.spin = 0.8; c.spinRange = 2 }
             }
             return c

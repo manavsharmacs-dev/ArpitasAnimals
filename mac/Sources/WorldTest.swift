@@ -204,6 +204,15 @@ enum WorldTest {
                 var t = 0.0, n = 0; while bus.pose(t) && t < 20 { play(w, 0.1); t += 0.1; n += 1; if let folder = folder, [25, 41, 55].contains(n) { save(w, "\(folder)/f-bus\(wet ? "-wet" : "")\(n).png") } }
                 if t < 4 || t > 9 { note("the bus took \(Int(t)) s") }; play(w, 5); if w.family.active { note("they never stop waving") }
             }
+            for wet in [false, true] {
+                w = fresh(all + extra); if wet { w.toggleDive(); play(w, 12) }
+                guard let a = w.actors.first(where: { $0.pet.info.id == "tierra" }) else { note("no Tierra"); continue }
+                let y = a.place == .land ? w.ground(a.lane) : w.center(a).y - 54, rocket = RocketScene(size: screen, feet: CGPoint(x: a.pet.x, y: y), scale: 1, line: "My ride!")
+                if !rocket.ready { note("the rocket has no pictures") }
+                w.goodbye(x: a.pet.x, leaving: "tierra"); w.sync(ids: (all + extra).filter { $0 != "tierra" }, size: { _ in 1 }); w.root.addSublayer(rocket.root)
+                var t = 0.0, n = 0; while rocket.pose(t) && t < 20 { play(w, 0.1); t += 0.1; n += 1; if !wet, let folder = folder, [11, 30, 48].contains(n) { save(w, "\(folder)/f-rocket\(n).png") } }
+                if t < 5 || t > 9 { note("the rocket took \(Int(t)) s") }
+            }
         }
         // Arpa's UFO: called from the land and from underwater, left alone, or with a dive in the middle of it.
         for (n, below) in [(0, false), (1, true)] { for dive in [false, true] {

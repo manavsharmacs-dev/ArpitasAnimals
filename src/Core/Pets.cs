@@ -107,7 +107,7 @@ namespace ArpitaCore
         /// <summary>Starts an errand (ignored while arriving or leaving). Returns true if it started.</summary>
         public bool Give(Errand e)
         {
-            if (Done || OwnActivity == PetActivity.Leaving || OwnActivity == PetActivity.Arriving || Busy || Errand is BusRide) return false;      // the bus has him now
+            if (Done || OwnActivity == PetActivity.Leaving || OwnActivity == PetActivity.Arriving || Busy || Errand is IRideHome) return false;      // their ride home has them now
             Errand = e;
             e.Begin(this);
             return true;

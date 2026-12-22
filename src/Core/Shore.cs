@@ -114,7 +114,7 @@ namespace ArpitaCore
         {
             WorldPlace? to = Places.Next(Place, dir);
             if (Travelling || Underwater || Flood > 0 || to == null) return false;
-            foreach (DesktopPet p in pets) if (p.Errand != null && !(p.Errand is Swim) && !(p.Errand is BusRide)) p.EndErrand();
+            foreach (DesktopPet p in pets) if (p.Errand != null && !(p.Errand is Swim) && !(p.Errand is IRideHome)) p.EndErrand();
             TravelDir = dir; travelT = 0; swapped = false; travelTo = to.Value;
             return true;
         }

@@ -18,13 +18,13 @@ namespace ArpitaCore
         public static bool Is(string id) => Array.IndexOf(Ids, id) >= 0;
         public static readonly Dictionary<string, string[]> Outfits = new Dictionary<string, string[]>
         {
-            [Arpit] = new[] { "default", "navy", "forest" }, [Antra] = new[] { "default", "wine", "sage" }, [Mama] = new[] { "default", "teal", "saffron" }, [Papa] = new[] { "default", "olive", "denim" },
+            [Arpit] = new[] { "default", "navy", "forest" }, [Antra] = new[] { "default", "wine", "sage" }, [Mama] = new[] { "default", "teal", "saffron" }, [Papa] = new[] { "default", "tan", "olive", "denim" },
             [Diya] = new[] { "default", "cream", "denim" }, [Tierra] = new[] { "default", "rose", "sage" },
         };
         /// <summary>Things that float by while they're at it (Art/dogprops): drawn where the effect is.</summary>
-        public static readonly HashSet<string> Props = new HashSet<string> { "camera", "phone", "chai", "note", "flash", "coin", "coin_heads", "coin_tails", "tussle" };
+        public static readonly HashSet<string> Props = new HashSet<string> { "camera", "phone", "chai", "note", "flash", "coin", "coin_heads", "coin_tails", "tussle", "snap_arpita", "snap_tierra", "snap_both", "camera_hand" };
         /// <summary>What their first outfit is called.</summary>
-        public static string FirstLook(string id) => id == Arpit ? "Maroon" : id == Antra ? "Black" : id == Mama ? "Pink" : id == Diya ? "Brown" : id == Tierra ? "Sky" : "Tan";
+        public static string FirstLook(string id) => id == Arpit ? "Maroon" : id == Antra ? "Black" : id == Mama ? "Pink" : id == Diya ? "Brown" : id == Tierra ? "Sky" : "Shuffle";
 
         /// <summary>The ones that aren't in family.json: whose button, key, button, hint.</summary>
         private static readonly string[][] Own =
@@ -52,10 +52,10 @@ namespace ArpitaCore
 
         public sealed class Doing
         {
-            public string Key, Title, Hint, Lead, Middle, Face, Prefer, Special, Then;
+            public string Key, Title, Hint, Lead, Middle, Face, Prefer, Special, Then, Call;
             public string[] Buttons = new string[0], Need = new string[0], From;
             public int Min = 2, Max = 6;
-            public double Gap = 34, Seconds = 8, Hop, Weight = 1;
+            public double Gap = 34, LeadGap, Seconds = 8, Hop, Weight = 1;
             public bool LeadLast;
             public readonly Dictionary<string, List<KeyValuePair<double, string>>> Clips = new Dictionary<string, List<KeyValuePair<double, string>>>();
             public readonly List<string[]> Say = new List<string[]>();            // second, who, which lines
@@ -83,7 +83,7 @@ namespace ArpitaCore
                 {
                     Key = S("key"), Title = S("title"), Hint = S("hint"), Lead = S("lead"), Middle = S("middle"), Face = S("face") ?? "center", Prefer = S("prefer"), Special = S("special"), Then = S("then"),
                     Buttons = Names(Json.Get(j, "buttons")), Need = Names(Json.Get(j, "need")), From = Json.Get(j, "from") == null ? null : Names(Json.Get(j, "from")),
-                    Min = (int)N("min", 2), Max = (int)N("max", 6), Gap = N("gap", 34), Seconds = N("seconds", 8), Hop = N("hop", 0), Weight = N("weight", 1), LeadLast = Json.Bool(Json.Get(j, "leadLast")) ?? false,
+                    Min = (int)N("min", 2), Max = (int)N("max", 6), Gap = N("gap", 34), LeadGap = N("leadGap", 0), Call = Json.Str(Json.Get(j, "call")), Seconds = N("seconds", 8), Hop = N("hop", 0), Weight = N("weight", 1), LeadLast = Json.Bool(Json.Get(j, "leadLast")) ?? false,
                 };
                 foreach (var kv in Json.Obj(Json.Get(j, "clips")) ?? new Dictionary<string, object>())
                     d.Clips[kv.Key] = (Json.Arr(kv.Value) ?? new List<object>()).Select(Json.Arr).Select(a => new KeyValuePair<double, string>(Json.Num(a[0]) ?? 0, Json.Str(a[1]))).ToList();
@@ -135,6 +135,7 @@ namespace ArpitaCore
             foreach (DesktopPet p in cast) p.EndErrand();
             var plan = new GatherPlan(d, cast, ctx, d.Special == "twins" || d.Say.Exists(s => s[1] == "same") ? twins : null);
             foreach (GatherPart part in plan.Parts) if (!part.Who.Give(part)) { plan.Over = true; return false; }
+            if (d.Call != null && plan.One("lead") is DesktopPet l) { l.Hush(); ctx.World.Voice.Speak(l, d.Call); }          // over here!
             return true;
         }
 
@@ -200,12 +201,12 @@ namespace ArpitaCore
             return true;
         }
 
-        /// <summary>Arpit is called back: here comes the bus. False when he should just walk off (he isn't really here yet).</summary>
+        /// <summary>Arpit is called back: here comes the bus (for Tierra, her rocketship). False when he should just walk off (he isn't really here yet).</summary>
         public static bool CallBus(DesktopPet p, PetContext ctx, IList<DesktopPet> pets)
         {
-            if (p.Info.Id != Arpit || p.Done || p.Activity == PetActivity.Leaving) return false;
+            if (p.Info.Id != Arpit && p.Info.Id != Tierra || p.Done || p.Activity == PetActivity.Leaving) return false;
             p.EndErrand();
-            if (!p.Give(new BusRide(ctx.Screen.MaxX, ctx.Screen.MaxY))) return false;
+            if (!p.Give(p.Info.Id == Tierra ? new RocketRide(ctx.Screen.MaxY) : (Errand)new BusRide(ctx.Screen.MaxX, ctx.Screen.MaxY))) return false;
             Goodbye(p.Pos.X, 6, ctx, pets);
             return true;
         }
@@ -215,7 +216,7 @@ namespace ArpitaCore
         {
             if (!Land(ctx)) return;
             int n = 0;
-            foreach (DesktopPet p in pets) if (p.Info.IsPerson && p.Info.Id != Arpit && (Ready(p, ctx, true) || p.Errand is GatherPart && p.Activity != PetActivity.Leaving)) { p.EndErrand(); p.Give(new Wave(x, secs, 0.6 + n++ * 1.5)); }
+            foreach (DesktopPet p in pets) if (p.Info.IsPerson && !(p.Errand is IRideHome) && (Ready(p, ctx, true) || p.Errand is GatherPart && p.Activity != PetActivity.Leaving)) { p.EndErrand(); p.Give(new Wave(x, secs, 0.6 + n++ * 1.5)); }
         }
 
         private static double rest = 25;
@@ -263,10 +264,10 @@ namespace ArpitaCore
             DesktopPet mid = row.Find(p => p.Info.Id == d.Middle), lead = row.Find(p => p.Info.Id == d.Lead);
             if (mid != null) { row.Remove(mid); row.Insert((row.Count + 1) / 2, mid); }
             if (d.LeadLast && lead != null) { row.Remove(lead); row.Insert(0, lead); }
-            double half = (row.Count - 1) / 2.0 * d.Gap, lo = ctx.Screen.MinX + 60 + half, hi = Math.Max(lo, ctx.Screen.MaxX - 60 - half);
+            double half = ((row.Count - 1) * d.Gap + d.LeadGap) / 2.0, lo = ctx.Screen.MinX + 60 + half, hi = Math.Max(lo, ctx.Screen.MaxX - 60 - half);
             Center = MathUtil.Clamp(row.Average(p => p.Pos.X), lo, hi);
             Lane = MathUtil.Clamp(row.Average(p => p.Lane), 8, Shore.MaxLane - 14);
-            for (int i = 0; i < row.Count; i++) Parts.Add(new GatherPart(this, row[i], Center + i * d.Gap - half, i));
+            for (int i = 0; i < row.Count; i++) Parts.Add(new GatherPart(this, row[i], Center + i * d.Gap + (i > 0 ? d.LeadGap : 0) - half, i));
             until = d.Seconds;
             foreach (var f in d.Fx) Next[f] = Json.Num(Json.Get(f, "at")) ?? 0;
             cloud = Rng.Range(3.5, 5.5);

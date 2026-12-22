@@ -49,7 +49,7 @@ PEOPLE["tierra"] = dict(PEOPLE["arpit"], tall=187, chin=290, neck=271, slim=0.95
     eyes=[(209, 163, 264, 210), (307, 163, 341, 210)], mouth=(277, 250, 26), gear=(273, 188, 15))
 # for a raised arm: how much wider than what shows of it, where its colour and its shadow are, how thick it is at the top
 FULL = {"arpit": (1.45, (378, 560), (352, 560), 84), "antra": (1.1, (330, 600), (338, 640), 54), "mama": (1.45, (408, 602), (392, 632), 66), "papa": (1.3, (425, 600), (398, 520), 80), "diya": (1.3, (425, 600), (398, 520), 80), "tierra": (1.45, (420, 560), (394, 560), 84)}
-LOOKS = {"arpit": ["maroon", "navy", "forest"], "antra": ["black", "wine", "sage"], "mama": ["pink", "teal", "saffron"], "papa": ["tan", "olive", "denim"], **{who: looks for who, (_, looks) in PAINT.items()}}
+LOOKS = {"arpit": ["maroon", "navy", "forest"], "antra": ["black", "wine", "sage"], "mama": ["pink", "teal", "saffron"], "papa": ["shuffle", "tan", "olive", "denim"], **{who: looks for who, (_, looks) in PAINT.items()}}
 
 def load(who):
     im = Image.open(SRC / f"{who}.png").convert("RGBA"); m = np.array(im)[..., 3] > 128
@@ -58,7 +58,7 @@ def load(who):
 
 def recolor(a, who, look):
     """The same clothes in another colour, folds and embroidery and all."""
-    if look == LOOKS[who][0]: return a
+    if look in (LOOKS[who][0], "tan"): return a
     a = a.copy(); r, g, b = (a[..., i].astype(int) for i in range(3)); v = lum(a.astype(float)); on = a[..., 3] > 0; rows, cols = np.mgrid[:N, :a.shape[1]]
     if who == "arpit":
         m = on & (rows > 285) & (rows < 800) & (r > g + 14) & (r < 160); lo, hi = 20, 72; tone = {"navy": ((22, 30, 58), (66, 92, 150)), "forest": ((18, 44, 36), (62, 118, 88))}[look]
@@ -240,12 +240,19 @@ def coins():
 
 def strip(frames): s = Image.new("RGBA", (frames[0].width * len(frames), frames[0].height)); [s.paste(f, (i * f.width, 0)) for i, f in enumerate(frames)]; return s
 
+def shuffled(who, names, rate=0.35):
+    """Every outfit in one: they change as he moves, but never more than three times a second (faster flickers). No code in the apps, no extra work for them."""
+    sets = [clips(who, n) for n in names]; out = {}
+    for c, f in sets[0].items():
+        hold = max(1, int(np.ceil(rate / SECONDS[c]))); n = hold * len(names); n *= int(np.lcm(n, len(f)) // n); out[c] = [sets[i // hold % len(names)][c][i % len(f)] for i in range(n)]
+    return out
+
 def main():
     look = Image.new("RGBA", (W * 2 * 6, H * 6), (213, 222, 228, 255)); n = 0
     for who, names in LOOKS.items():
         for d in (MAC / who, WIN / who): d.mkdir(parents=True, exist_ok=True); [f.unlink() for f in d.glob("*.png")]
         for name in names:
-            made = clips(who, name); counts = {c: len(f) for c, f in made.items()}
+            made = shuffled(who, names[1:]) if name == "shuffle" else clips(who, name); counts = {c: len(f) for c, f in made.items()}
             hat = lambda im: (lambda a: (lambda ys, xs: xs[ys < ys.min() + 2].mean())(*np.where(a)))(np.array(im)[..., 3] > 0)
             for c, frames in made.items():          # a hat goes on the top of the head: nothing they hold may come up that high
                 if c not in ("swim", "hang"): assert all(abs(hat(f) - hat(made["idle"][0])) < 3 for f in frames), (who, name, c)

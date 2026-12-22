@@ -927,6 +927,350 @@
      "rise": 34
     }
    ]
+  },
+  {
+   "key": "snap_arpita",
+   "title": "Photo of Arpita",
+   "hint": "She calls her over",
+   "buttons": [
+    "diya"
+   ],
+   "lead": "diya",
+   "need": [
+    "arpita"
+   ],
+   "from": [
+    "arpita"
+   ],
+   "min": 2,
+   "max": 2,
+   "gap": 24,
+   "leadGap": 62,
+   "leadLast": true,
+   "seconds": 10.5,
+   "face": "lead",
+   "call": "snap_arpita",
+   "weight": 0.6,
+   "clips": {
+    "lead": [
+     [
+      0,
+      "pet"
+     ],
+     [
+      6.3,
+      "laugh"
+     ]
+    ],
+    "rest": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      1.4,
+      "smile"
+     ],
+     [
+      4.6,
+      "laugh"
+     ],
+     [
+      6.2,
+      "smile"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "lead",
+     "snap_pose"
+    ],
+    [
+     2.6,
+     "rest",
+     "posing"
+    ],
+    [
+     6.8,
+     "lead",
+     "snap_done"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 0,
+     "kind": "camera_hand",
+     "on": "hand",
+     "y": 66,
+     "life": 6.2,
+     "rise": 0
+    },
+    {
+     "at": 3.6,
+     "kind": "flash",
+     "on": "hand",
+     "y": 66,
+     "life": 0.45,
+     "rise": 0
+    },
+    {
+     "at": 4.8,
+     "kind": "flash",
+     "on": "hand",
+     "y": 66,
+     "life": 0.45,
+     "rise": 0
+    },
+    {
+     "at": 6.4,
+     "kind": "snap_arpita",
+     "on": "between",
+     "y": 112,
+     "life": 4,
+     "rise": 0
+    },
+    {
+     "at": 7,
+     "every": 1.1,
+     "kind": "heart",
+     "on": "rest",
+     "y": 104,
+     "life": 1.4,
+     "rise": 34
+    }
+   ]
+  },
+  {
+   "key": "snap_tierra",
+   "title": "Photo of Tierra",
+   "hint": "Gecko included",
+   "buttons": [
+    "diya"
+   ],
+   "lead": "diya",
+   "need": [
+    "tierra"
+   ],
+   "from": [
+    "tierra"
+   ],
+   "min": 2,
+   "max": 2,
+   "gap": 24,
+   "leadGap": 62,
+   "leadLast": true,
+   "seconds": 10.5,
+   "face": "lead",
+   "call": "snap_tierra",
+   "weight": 0.6,
+   "clips": {
+    "lead": [
+     [
+      0,
+      "pet"
+     ],
+     [
+      6.3,
+      "laugh"
+     ]
+    ],
+    "rest": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      1.4,
+      "smile"
+     ],
+     [
+      4.6,
+      "laugh"
+     ],
+     [
+      6.2,
+      "smile"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "lead",
+     "snap_pose"
+    ],
+    [
+     2.6,
+     "rest",
+     "posing"
+    ],
+    [
+     6.8,
+     "lead",
+     "snap_done"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 0,
+     "kind": "camera_hand",
+     "on": "hand",
+     "y": 66,
+     "life": 6.2,
+     "rise": 0
+    },
+    {
+     "at": 3.6,
+     "kind": "flash",
+     "on": "hand",
+     "y": 66,
+     "life": 0.45,
+     "rise": 0
+    },
+    {
+     "at": 4.8,
+     "kind": "flash",
+     "on": "hand",
+     "y": 66,
+     "life": 0.45,
+     "rise": 0
+    },
+    {
+     "at": 6.4,
+     "kind": "snap_tierra",
+     "on": "between",
+     "y": 112,
+     "life": 4,
+     "rise": 0
+    },
+    {
+     "at": 7,
+     "every": 1.1,
+     "kind": "heart",
+     "on": "rest",
+     "y": 104,
+     "life": 1.4,
+     "rise": 34
+    }
+   ]
+  },
+  {
+   "key": "snap_both",
+   "title": "Photo of them both",
+   "hint": "Arpita and Tierra",
+   "buttons": [
+    "diya"
+   ],
+   "lead": "diya",
+   "need": [
+    "arpita",
+    "tierra"
+   ],
+   "from": [
+    "arpita",
+    "tierra"
+   ],
+   "min": 3,
+   "max": 3,
+   "gap": 24,
+   "leadGap": 62,
+   "leadLast": true,
+   "seconds": 10.5,
+   "face": "lead",
+   "call": "snap_both",
+   "weight": 1,
+   "clips": {
+    "lead": [
+     [
+      0,
+      "pet"
+     ],
+     [
+      6.3,
+      "laugh"
+     ]
+    ],
+    "rest": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      1.4,
+      "smile"
+     ],
+     [
+      4.6,
+      "laugh"
+     ],
+     [
+      6.2,
+      "smile"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "lead",
+     "snap_pose"
+    ],
+    [
+     2.6,
+     "rest",
+     "posing"
+    ],
+    [
+     6.8,
+     "lead",
+     "snap_done"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 0,
+     "kind": "camera_hand",
+     "on": "hand",
+     "y": 66,
+     "life": 6.2,
+     "rise": 0
+    },
+    {
+     "at": 3.6,
+     "kind": "flash",
+     "on": "hand",
+     "y": 66,
+     "life": 0.45,
+     "rise": 0
+    },
+    {
+     "at": 4.8,
+     "kind": "flash",
+     "on": "hand",
+     "y": 66,
+     "life": 0.45,
+     "rise": 0
+    },
+    {
+     "at": 6.4,
+     "kind": "snap_both",
+     "on": "between",
+     "y": 112,
+     "life": 4,
+     "rise": 0
+    },
+    {
+     "at": 7,
+     "every": 1.1,
+     "kind": "heart",
+     "on": "rest",
+     "y": 104,
+     "life": 1.4,
+     "rise": 34
+    }
+   ]
   }
  ],
  "hats": {

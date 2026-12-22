@@ -66,6 +66,17 @@ namespace ArpitaApp
             return new Piece { Name = name, Art = Get(name, () => dir > 0 ? Scenery.School(i, place) : Scenery.Flip(Scenery.School(i, place))), X = (dir > 0 ? at - 120 : width + 120 - at) + s.Shift, Top = s.Waterline - s.Height * (0.3 + 0.19 * i) + Math.Sin(s.Time * 1.4 + i) * 5 };
         }
 
+        /// <summary>Two whales passing slowly a long way off in the Arctic; two koi near the top of the garden's pond, seen from the land too. Null when there's nothing.</summary>
+        public Piece Distant(Shore s, int i)
+        {
+            if (place == WorldPlace.Beach || place == WorldPlace.Arctic && s.Flood <= 0) return null;
+            bool whale = place == WorldPlace.Arctic;
+            double dir = i % 2 == 0 ? 1 : -1, wide = whale ? 256 : 60, span = width + 2 * wide + (whale ? 260 : 0), at = (Scenery.Hash(i, whale ? 197 : 198) * width + s.Time * (whale ? 13 + i * 5 : 16 + i * 6)) % span;
+            int f = whale ? (int)(s.Time * 0.7 + i * 0.5) % 2 : 0;
+            string name = "far" + i + f + (dir > 0 ? "R" : "L");
+            return new Piece { Name = name, Art = Get(name, () => dir > 0 ? Scenery.Distant(place, i, f) : Scenery.Flip(Scenery.Distant(place, i, f))), X = (dir > 0 ? at - wide : width + wide - at - wide) + s.Shift, Top = s.Waterline - (whale ? s.Height * (0.2 + 0.3 * i) : 9 + i * 7) + Math.Sin(s.Time * (whale ? 0.5 : 1.2) + i * 2) * (whale ? 9 : 2) };
+        }
+
         // ---------- Club Arpita, with its lights ----------
 
         public const int ClubPadX = 34, ClubPadTop = 40;
@@ -143,6 +154,7 @@ namespace ArpitaApp
             }
             Draw(Back(s));
             Draw(Sea(s));
+            for (int i = 0; i < 2; i++) if (Distant(s, i) is Piece far) Draw(far);
             if (s.Flood > 0)
             {
                 for (int i = 0; i < 3; i++) Draw(School(s, i));
@@ -269,6 +281,7 @@ namespace ArpitaApp
             Show("back", Art.Back(s), s, screen, dpi);
             Show("sea", Art.Sea(s), s, screen, dpi);
             Show("front", Art.Front(s), s, screen, dpi);
+            for (int i = 0; i < 2; i++) if (Art.Distant(s, i) is ShoreArt.Piece far) Show("far" + i, far, s, screen, dpi, false); else Hide("far" + i);
             // Underwater the sea takes the clicks, not the apps hidden behind it.
             Win("sea")?.SetClickThrough(!(s.Flood > 0.5 || decorating));
             if (s.Flood > 0)
@@ -358,7 +371,7 @@ namespace ArpitaApp
         /// <summary>Adds the water in front of the swimmers (front first).</summary>
         public void AddFront(List<LayeredWindow> order) { order.AddRange(bubbles); order.Add(Win("splash")); order.Add(Win("front")); }
         /// <summary>Adds the water behind the swimmers.</summary>
-        public void AddBack(List<LayeredWindow> order) { foreach (string n in new[] { "cave", "club", "bed", "fish0", "fish1", "fish2", "sea", "back" }) order.Add(Win(n)); }
+        public void AddBack(List<LayeredWindow> order) { foreach (string n in new[] { "cave", "club", "bed", "fish0", "fish1", "fish2", "far0", "far1", "sea", "back" }) order.Add(Win(n)); }
 
         public void Dispose()
         {

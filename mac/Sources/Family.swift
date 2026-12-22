@@ -11,7 +11,7 @@ enum Family {
     static let ids = ["arpit", "antra", "mama", "papa", "diya", "tierra"]
     struct Doing {
         let key: String, title: String, buttons: [String], lead: String?, need: [String], from: [String]?, middle: String?, prefer: String?, special: String?, then: String?, face: String
-        let min: Int, max: Int, gap: CGFloat, seconds: Double, hop: CGFloat, weight: Double, leadLast: Bool
+        let min: Int, max: Int, gap: CGFloat, seconds: Double, hop: CGFloat, weight: Double, leadLast: Bool, leadGap: CGFloat, call: String?
         let clips: [String: [(Double, String)]], say: [(Double, String, String)], fx: [[String: Any]]
     }
     private static let root = Res.json("art/family.json") as? [String: Any] ?? [:]
@@ -25,7 +25,7 @@ enum Family {
         for (who, list) in j["clips"] as? [String: [[Any]]] ?? [:] { clips[who] = list.map { (num($0[0]) ?? 0, $0[1] as? String ?? "idle") } }
         return Doing(key: s("key") ?? "", title: s("title") ?? "", buttons: j["buttons"] as? [String] ?? [], lead: s("lead"), need: j["need"] as? [String] ?? [], from: j["from"] as? [String], middle: s("middle"), prefer: s("prefer"),
                      special: s("special"), then: s("then"), face: s("face") ?? "center", min: Int(n("min", 2)), max: Int(n("max", 6)), gap: CGFloat(n("gap", 34)), seconds: n("seconds", 8), hop: CGFloat(n("hop", 0)), weight: n("weight", 1),
-                     leadLast: j["leadLast"] as? Bool ?? false, clips: clips, say: (j["say"] as? [[Any]] ?? []).map { (num($0[0]) ?? 0, $0[1] as? String ?? "", $0[2] as? String ?? "") }, fx: j["fx"] as? [[String: Any]] ?? [])
+                     leadLast: j["leadLast"] as? Bool ?? false, leadGap: CGFloat(n("leadGap", 0)), call: s("call"), clips: clips, say: (j["say"] as? [[Any]] ?? []).map { (num($0[0]) ?? 0, $0[1] as? String ?? "", $0[2] as? String ?? "") }, fx: j["fx"] as? [[String: Any]] ?? [])
     }
     /// The buttons somebody has (the first ones aren't in family.json).
     static func actions(_ id: String) -> [(key: String, title: String)] {
@@ -43,7 +43,7 @@ enum Family {
         set.cellW = 120; set.cellH = 112; set.groundRow = 107; set.anchorX = 60
         for (name, v) in (Res.json("art/\(id).json") as? [String: Any])?["anims"] as? [String: [String: Any]] ?? [:] {
             guard let strip = Art.png("art/\(id)/\(look)-\(name).png") else { continue }
-            let n = Int(num(v["frames"]) ?? 1), w = strip.width / max(1, n)
+            let w = strip.height * 120 / 112, n = max(Int(num(v["frames"]) ?? 1), strip.width / max(1, w))          // (Papa's outfits take turns: a longer strip)
             let frames = (0..<n).compactMap { strip.cropping(to: CGRect(x: $0 * w, y: 0, width: w, height: strip.height)) }
             set.clips[name] = Clip(frames: frames, seconds: num(v["seconds"]) ?? 0.2)
             set.bodies[name] = CGRect(x: 42, y: 8, width: 36, height: 100)
@@ -64,11 +64,11 @@ final class Gathering {
         if let i = r.firstIndex(where: { $0.pet.info.id == d.middle }) { let m = r.remove(at: i); r.insert(m, at: (r.count + 1) / 2) }
         if d.leadLast, let i = r.firstIndex(where: { $0.pet.info.id == d.lead }) { let l = r.remove(at: i); r.insert(l, at: 0) }
         row = r
-        let half = CGFloat(r.count - 1) / 2 * d.gap, lo = 60 + half, hi = Swift.max(lo, width - 60 - half), n = CGFloat(r.count)
+        let half = (CGFloat(r.count - 1) * d.gap + d.leadGap) / 2, lo = 60 + half, hi = Swift.max(lo, width - 60 - half), n = CGFloat(r.count)
         center = clamp(r.reduce(0) { $0 + $1.pet.x } / n, lo, hi); lane = clamp(r.reduce(0) { $0 + $1.lane } / n, 8, OceanActor.maxLane - 14)
         next = d.fx.map { num($0["at"]) ?? 0 }
     }
-    func place(_ i: Int) -> CGFloat { center + (CGFloat(i) - CGFloat(row.count - 1) / 2) * what.gap }
+    func place(_ i: Int) -> CGFloat { center + CGFloat(i) * what.gap + (i > 0 ? what.leadGap : 0) - (CGFloat(row.count - 1) * what.gap + what.leadGap) / 2 }
     func one(_ who: String?) -> OceanActor? {
         guard let who = who else { return nil }
         if who.hasPrefix("first:") { return who.dropFirst(6).split(separator: ",").lazy.compactMap { self.one(String($0)) }.first ?? row[0] }
@@ -122,7 +122,9 @@ extension OceanWorldModel {
     }
     @discardableResult func gather(_ key: String, asked: Bool = true, with: String? = nil) -> Bool {
         guard let d = Family.together.first(where: { $0.key == key }), let c = cast(d, asked, with: with) else { return false }
-        c.forEach(take); family.gathering = Gathering(d, c, width: size.width); return true
+        c.forEach(take); let g = Gathering(d, c, width: size.width); family.gathering = g
+        if let call = d.call, let l = g.one("lead") { l.pet.hush(); voice.speak(l.pet, call) }          // over here!
+        return true
     }
     func endGathering() { guard let g = family.gathering else { return }; family.gathering = nil; g.row.forEach(letGo) }
     func endFamily() {
@@ -148,10 +150,10 @@ extension OceanWorldModel {
         take(p); family.doting.append(Doting(p, d)); return true
     }
     /// The bus has come for Arpit: everybody on the land waves.
-    func goodbye(x: CGFloat) {
+    func goodbye(x: CGFloat, leaving: String = "arpit") {
         guard dryLand else { return }
         if family.gathering != nil { endGathering() }
-        for (n, a) in actors.filter({ humans.contains($0.pet.info.id) && $0.pet.info.id != "arpit" && kinReady($0, true) }).enumerated() { take(a); family.waving.append(Waving(a, x, 6, 0.6 + Double(n) * 1.5)) }
+        for (n, a) in actors.filter({ humans.contains($0.pet.info.id) && $0.pet.info.id != leaving && kinReady($0, true) }).enumerated() { take(a); family.waving.append(Waving(a, x, 6, 0.6 + Double(n) * 1.5)) }
     }
     private func newOutfit(_ a: OceanActor) -> Bool {
         guard let change = Family.nextOutfit, a.place == .land else { return false }

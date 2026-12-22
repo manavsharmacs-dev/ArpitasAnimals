@@ -5,7 +5,8 @@
  "anchorX": 60,
  "fine": 2,
  "outfits": {
-  "default": "tan",
+  "default": "shuffle",
+  "tan": "tan",
   "olive": "olive",
   "denim": "denim"
  },

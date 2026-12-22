@@ -341,3 +341,11 @@ Both apps now have the same world. **Windows no longer has its own Ocean World i
 - They're in Family.Ids, so they join photos, hugs, bhangra, chai, pranks, the bus's goodbye and visits. New in family.json: Spill the tea (Diya), Hype up Arpita (Tierra), Besties, Dance break. Lines in personality.json, chat voices in chat.json.
 - 8 people can be out at once now (was 6), and family things take up to 8. The People page still has exactly 4 open spots.
 - Tierra, after Manny's notes: a comfy hoodie, sweatpants and slippers (sky, rose, sage) on Arpit's body, slightly lighter skin, and a leopard gecko on her shoulder. It sits on the shoulder of her waving arm and is laid over each pose after the arm moves. The gecko stays home when she swims. (Tried redrawing her face from a second photo: it turned into a caricature and Manny rejected it. Don't exaggerate anyone's features.)
+
+## 21-22 Dec 2026: snapshots, the rocketship, Papa's outfits, trees, petals, koi, whales, the igloo
+- Diya's camera: snap_arpita, snap_tierra, snap_both in family.json ('leadGap' stands her further off, 'call' is what she shouts); prints in dogprops/snap_*.png.
+- Tierra leaves by rocketship: src/Core/RocketRide.cs, src/App/RocketView.cs, mac/Sources/RocketLaunch.swift (same numbers). IRideHome marks the bus and the rocket.
+- Papa's first look is "shuffle": every outfit in one strip, changing at most three times a second (tools/family_art.py `shuffled`). It's only art, so it costs nothing. Picking Tan, Olive or Denim stops it.
+- Big Christmas and winter trees (homes/tree_*.png, `BigTrees`/`bigTrees` in Scenery), koi and whales (places/koi.png, whale.png, `Distant`), all from tools/extras_art.py. The igloo is in tools/place_art.py, big enough for a door later.
+- Mac petals: the emitter ends at the ground and lives long enough to get there.
+- Ideas Manny hasn't chosen from yet: docs/ideas.md.
