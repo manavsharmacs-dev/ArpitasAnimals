@@ -203,7 +203,10 @@ internal static class Program
         var prefs = new ArcadePreferences(stored.SettingsFor("arcade"));
         using (var window = new ArcadeWindow(SystemIcons.Application, scores: new ArcadeScores(), save: scores => { }, preferences: prefs))
         {
+            bool shown = false;
+            window.Shown += (sender, args) => shown = true;
             window.Show();
+            PumpUntil(() => shown);
             if (!prefs.Reduced)
             {
                 for (int frame = 0; frame < 9; frame++) window.AdvanceFrame(0.05);
