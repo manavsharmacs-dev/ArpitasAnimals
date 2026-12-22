@@ -33,8 +33,11 @@ namespace ArpitaApp.Mancade
 
         public void Render(Graphics g)
         {
-            using (var bg = new SolidBrush(Color.FromArgb(245, 220, 190)))
-                g.FillRectangle(bg, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
+            Image backdrop = Load("whack-bg");
+            if (backdrop != null) g.DrawImage(backdrop, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
+            else
+                using (var bg = new SolidBrush(Color.FromArgb(245, 220, 190)))
+                    g.FillRectangle(bg, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
 
             Image holeBack = Load("hole-back");
             Image holeFront = Load("hole-front");

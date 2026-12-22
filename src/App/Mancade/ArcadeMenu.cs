@@ -100,8 +100,10 @@ namespace ArpitaApp.Mancade
                 NineSlice(g, r, locked ? 3 : !focused ? 0 : pressLeft > 0 ? 2 : 1);
                 if (focused && locked) using (var pen = new Pen(Theme.Crimson, 3)) g.DrawRectangle(pen, r.X, r.Y, r.Width, r.Height);
                 string key = locked ? "padlock" : entry.Id == "banana-drop" ? "banana" : entry.Id == "whack-a-papa" ? "papa" : "arpa";
-                Image thumbnail = assets.Load(key);
-                if (thumbnail != null)
+                Image card = locked ? null : assets.Load(entry.Id == "banana-drop" ? "thumb-banana-drop" : entry.Id == "whack-a-papa" ? "thumb-whack-a-papa" : "thumb-floppy-cow");
+                Image thumbnail = card != null ? null : assets.Load(key);
+                if (card != null) g.DrawImage(card, new RectangleF(r.X + 8, r.Y + 4, 160, 60));
+                else if (thumbnail != null)
                 {
                     float scale = Math.Min(2, 48f / thumbnail.Height);
                     float w = thumbnail.Width * scale, h = thumbnail.Height * scale;

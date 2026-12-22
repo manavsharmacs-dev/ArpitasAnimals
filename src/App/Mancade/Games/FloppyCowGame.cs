@@ -25,10 +25,15 @@ namespace ArpitaApp.Mancade
 
         public void Render(Graphics g)
         {
-            using (var sky = new SolidBrush(Color.FromArgb(120, 190, 230)))
-                g.FillRectangle(sky, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
-            using (var water = new SolidBrush(Color.FromArgb(70, 150, 190)))
-                g.FillRectangle(water, 0, MancadeMath.PlayH - 36, MancadeMath.LogicW, 36);
+            Image backdrop = Load("floppy-bg");
+            if (backdrop != null) g.DrawImage(backdrop, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
+            else
+            {
+                using (var sky = new SolidBrush(Color.FromArgb(120, 190, 230)))
+                    g.FillRectangle(sky, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
+                using (var water = new SolidBrush(Color.FromArgb(70, 150, 190)))
+                    g.FillRectangle(water, 0, MancadeMath.PlayH - 36, MancadeMath.LogicW, 36);
+            }
 
             Image body = Load("reed-body");
             Image capTop = Load("reed-cap-top");

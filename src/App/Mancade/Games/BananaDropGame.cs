@@ -35,13 +35,17 @@ namespace ArpitaApp.Mancade
 
         public void Render(Graphics g)
         {
-            using (var bg = new SolidBrush(Color.FromArgb(210, 170, 95)))
-                g.FillRectangle(bg, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
-
-            // Feet end at OllyY+8. Keep OllyY / hit boxes; raise the visual ground to meet him.
-            float groundY = (float)(sim.OllyY + 8);
-            using (var ground = new SolidBrush(Color.FromArgb(120, 90, 50)))
-                g.FillRectangle(ground, 0, groundY, MancadeMath.LogicW, MancadeMath.PlayH - groundY);
+            // Feet end at OllyY+8. Keep OllyY / hit boxes; the backdrop's ground starts at y 318 to meet him.
+            Image backdrop = assets != null ? assets.Load("banana-bg") : null;
+            if (backdrop != null) g.DrawImage(backdrop, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
+            else
+            {
+                using (var bg = new SolidBrush(Color.FromArgb(210, 170, 95)))
+                    g.FillRectangle(bg, 0, 0, MancadeMath.LogicW, MancadeMath.PlayH);
+                float groundY = (float)(sim.OllyY + 8);
+                using (var ground = new SolidBrush(Color.FromArgb(120, 90, 50)))
+                    g.FillRectangle(ground, 0, groundY, MancadeMath.LogicW, MancadeMath.PlayH - groundY);
+            }
 
             for (int i = 0; i < sim.ObjectCount; i++)
             {
