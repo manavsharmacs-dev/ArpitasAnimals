@@ -91,7 +91,9 @@ namespace ArpitaApp.Mancade
             for (float y = y0; y < y1 - 0.5f; y += ReedTileH)
             {
                 float h = Math.Min(ReedTileH, y1 - y);
-                g.DrawImage(body, x, y, (float)FloppyCowSim.ReedW, h);
+                // crop the last tile instead of squashing it
+                g.DrawImage(body, new RectangleF(x, y, (float)FloppyCowSim.ReedW, h),
+                    new RectangleF(0, 0, body.Width, body.Height * h / ReedTileH), GraphicsUnit.Pixel);
             }
         }
 
