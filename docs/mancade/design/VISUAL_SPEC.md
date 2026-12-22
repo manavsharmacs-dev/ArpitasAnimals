@@ -1,6 +1,6 @@
 # Mancade Visual Spec
 
-**Status:** design spec plus rough P0 placeholder sprites in `src/App/Art/mancade/`. Sprite sizes, palettes and file names here are the source of truth for `sprite-manifest.json`.
+**Status:** design spec plus rough P0 placeholder sprites in `src/App/Art/mancade/`. This is the early design. For shipped files, sizes, frames, timings and integration, `sprite-manifest.json` wins.
 
 ## 0. Existing art and conventions
 - Windows app: `src/` (C# WinForms, .NET Framework 4.8). The Mac Swift side is out of scope.

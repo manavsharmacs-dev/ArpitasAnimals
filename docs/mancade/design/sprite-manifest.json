@@ -1,0 +1,513 @@
+{
+ "_note": "Final manifest for shipped Mancade art. Every file is a flat PNG loaded by ArcadeAssets.Load(loadName); 1 art px = 2 logical units. The games already request quacky, olly, banana, coconut, papa and mama; every other name is an optional extra that needs a renderer change (see 'integration').",
+ "canvas": {
+  "w": 320,
+  "h": 200,
+  "logical": [
+   640,
+   400
+  ],
+  "scale": 2,
+  "hostReservedBottomArtPx": 20,
+  "note": "Games draw into 640x360; the bottom 40 of the 640x400 view belong to the host."
+ },
+ "palette": {
+  "ScreenNight": "#2A1830",
+  "ScreenMid": "#4A2850",
+  "Glow": "#FF9EC0",
+  "ReedGreen": "#5E9E5A",
+  "ReedDark": "#3C6E44",
+  "WaterBlue": "#8CC8E0",
+  "Coconut": "#7A4A2E"
+ },
+ "sprites": {
+  "cabinet": {
+   "cellW": 26,
+   "cellH": 35,
+   "groundY": 34,
+   "anchorX": 13,
+   "anims": {
+    "idle": {
+     "frames": 1,
+     "seconds": 1
+    },
+    "glow": {
+     "frames": 4,
+     "seconds": 0.5
+    },
+    "hover": {
+     "frames": 2,
+     "seconds": 0.2
+    },
+    "activated": {
+     "frames": 4,
+     "seconds": 0.08
+    },
+    "return": {
+     "frames": 3,
+     "seconds": 0.1
+    }
+   },
+   "files": {
+    "idle": "cabinet-idle.png",
+    "glow": "cabinet-glow.png",
+    "hover": "cabinet-hover.png",
+    "activated": "cabinet-activated.png",
+    "return": "cabinet-return.png"
+   },
+   "cottagePlacement": {
+    "bounds4x": [
+     824,
+     398,
+     104,
+     140
+    ],
+    "note": "matches Cabinet.Bounds"
+   }
+  },
+  "quacky": {
+   "loadName": "quacky",
+   "file": "src/App/Art/mancade/quacky.png",
+   "cell": [
+    24,
+    20
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "quacky"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     48,
+     40
+    ],
+    "topLeft": "(QuackyX-24, QuackyY-20)"
+   },
+   "use": "Flight, wing up: while Vy < 0 (rising) and in Ready bob",
+   "anchor": "top-left of the 48x40 rect; body centre = hitbox centre"
+  },
+  "quacky-down": {
+   "loadName": "quacky-down",
+   "file": "src/App/Art/mancade/quacky-down.png",
+   "cell": [
+    24,
+    20
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "quacky-down"
+   ],
+   "timing": "alternates with quacky on the sign of Vy",
+   "drawnAtLogical": {
+    "size": [
+     48,
+     40
+    ],
+    "topLeft": "(QuackyX-24, QuackyY-20)"
+   },
+   "use": "Flight, wing down: while Vy >= 0 (falling)"
+  },
+  "quacky-hit": {
+   "loadName": "quacky-hit",
+   "file": "src/App/Art/mancade/quacky-hit.png",
+   "cell": [
+    24,
+    20
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "quacky-hit"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     48,
+     40
+    ],
+    "topLeft": "(QuackyX-24, QuackyY-20)"
+   },
+   "use": "GameOver / collision frame, held"
+  },
+  "reed-body": {
+   "loadName": "reed-body",
+   "file": "src/App/Art/mancade/reed-body.png",
+   "cell": [
+    30,
+    8
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "reed-body"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     60,
+     16
+    ],
+    "tile": "repeat down the reed, from y=0 to the cap (top reed) or from the cap to PlayH (bottom reed)",
+    "x": "pair.X"
+   },
+   "use": "Reed shaft; tiles vertically (period 16 logical)"
+  },
+  "reed-cap-top": {
+   "loadName": "reed-cap-top",
+   "file": "src/App/Art/mancade/reed-cap-top.png",
+   "cell": [
+    32,
+    10
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "reed-cap-top"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     64,
+     20
+    ],
+    "topLeft": "(pair.X-2, gapTop-20)"
+   },
+   "use": "Cap of the TOP reed; its lip faces the gap. 2 logical overhang each side; collision stays 60 wide"
+  },
+  "reed-cap-bottom": {
+   "loadName": "reed-cap-bottom",
+   "file": "src/App/Art/mancade/reed-cap-bottom.png",
+   "cell": [
+    32,
+    10
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "reed-cap-bottom"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     64,
+     20
+    ],
+    "topLeft": "(pair.X-2, gapBottom)"
+   },
+   "use": "Cap of the BOTTOM reed; lip faces the gap"
+  },
+  "olly": {
+   "loadName": "olly",
+   "file": "src/App/Art/mancade/olly.png",
+   "cell": [
+    28,
+    32
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "olly"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     56,
+     64
+    ],
+    "topLeft": "(OllyX-28, OllyY-56)"
+   },
+   "use": "Idle and moving (arms up, ready to catch)"
+  },
+  "olly-catch": {
+   "loadName": "olly-catch",
+   "file": "src/App/Art/mancade/olly-catch.png",
+   "cell": [
+    28,
+    32
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "olly-catch"
+   ],
+   "timing": "0.25 s, then back to olly",
+   "drawnAtLogical": {
+    "size": [
+     56,
+     64
+    ],
+    "topLeft": "(OllyX-28, OllyY-56)"
+   },
+   "use": "Shown after a banana is caught"
+  },
+  "olly-hurt": {
+   "loadName": "olly-hurt",
+   "file": "src/App/Art/mancade/olly-hurt.png",
+   "cell": [
+    28,
+    32
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "olly-hurt"
+   ],
+   "timing": "for the i-frame duration",
+   "drawnAtLogical": {
+    "size": [
+     56,
+     64
+    ],
+    "topLeft": "(OllyX-28, OllyY-56)"
+   },
+   "use": "Shown during the coconut-hit invulnerability window"
+  },
+  "banana": {
+   "loadName": "banana",
+   "file": "src/App/Art/mancade/banana.png",
+   "cell": [
+    16,
+    16
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "banana"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     32,
+     32
+    ],
+    "topLeft": "(x-16, y-16)"
+   },
+   "use": "Falling banana (BananaR 16). Crescent silhouette, yellow"
+  },
+  "coconut": {
+   "loadName": "coconut",
+   "file": "src/App/Art/mancade/coconut.png",
+   "cell": [
+    18,
+    18
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "coconut"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     36,
+     36
+    ],
+    "topLeft": "(x-18, y-18)"
+   },
+   "use": "Falling coconut (CoconutR 18). Round silhouette, dark brown"
+  },
+  "papa": {
+   "loadName": "papa",
+   "file": "src/App/Art/mancade/papa.png",
+   "cell": [
+    40,
+    50
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "papa"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     80,
+     100
+    ],
+    "topLeft": "(laneX+20, bodyY)"
+   },
+   "use": "Papa while Rising, Active and Falling"
+  },
+  "papa-bonked": {
+   "loadName": "papa-bonked",
+   "file": "src/App/Art/mancade/papa-bonked.png",
+   "cell": [
+    40,
+    50
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "papa-bonked"
+   ],
+   "timing": "BonkedDuration 0.25 s, then Falling",
+   "drawnAtLogical": {
+    "size": [
+     80,
+     100
+    ],
+    "topLeft": "(laneX+20, bodyY)"
+   },
+   "use": "Papa while LanePhase.Bonked"
+  },
+  "mama": {
+   "loadName": "mama",
+   "file": "src/App/Art/mancade/mama.png",
+   "cell": [
+    40,
+    50
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "mama"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     80,
+     100
+    ],
+    "topLeft": "(laneX+20, bodyY)"
+   },
+   "use": "Mama while Rising, Active and Falling"
+  },
+  "mama-bonked": {
+   "loadName": "mama-bonked",
+   "file": "src/App/Art/mancade/mama-bonked.png",
+   "cell": [
+    40,
+    50
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "mama-bonked"
+   ],
+   "timing": "BonkedDuration 0.25 s, then Falling",
+   "drawnAtLogical": {
+    "size": [
+     80,
+     100
+    ],
+    "topLeft": "(laneX+20, bodyY)"
+   },
+   "use": "Mama while LanePhase.Bonked"
+  },
+  "hole-back": {
+   "loadName": "hole-back",
+   "file": "src/App/Art/mancade/hole-back.png",
+   "cell": [
+    60,
+    35
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "hole-back"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     120,
+     70
+    ],
+    "topLeft": "(laneX, 210)"
+   },
+   "use": "Replaces the FillEllipse/DrawEllipse hole; draw before the character"
+  },
+  "hole-front": {
+   "loadName": "hole-front",
+   "file": "src/App/Art/mancade/hole-front.png",
+   "cell": [
+    60,
+    18
+   ],
+   "frames": 1,
+   "frameOrder": [
+    "hole-front"
+   ],
+   "timing": "static (swap by state)",
+   "drawnAtLogical": {
+    "size": [
+     120,
+     36
+    ],
+    "topLeft": "(laneX, 245)"
+   },
+   "use": "Draw AFTER the character; hides its clipped lower edge"
+  }
+ },
+ "layers": {
+  "flappy": [
+   [
+    "bg-far",
+    0.2
+   ],
+   [
+    "bg-mid",
+    0.5
+   ],
+   [
+    "play",
+    1.0
+   ],
+   [
+    "fg",
+    1.2
+   ]
+  ]
+ },
+ "reducedMotion": {
+  "setting": "arcade.reducedMotion",
+  "followSystem": true
+ },
+ "drawn": [
+  "cabinet-*",
+  "heart-full",
+  "heart-empty",
+  "padlock",
+  "card-9slice"
+ ],
+ "retiredNames": {
+  "papa-bust, mama-bust": "replaced by papa, papa-bonked, mama, mama-bonked",
+  "reuse entries for quacky/olly/banana": "not used: see existingAssetsChecked"
+ },
+ "existingAssetsChecked": {
+  "quacky": {
+   "path": "mac/art/quacky/fly.png",
+   "cell": [
+    16,
+    16
+   ],
+   "frames": 4,
+   "seconds": 0.09,
+   "note": "frame 0 is closest but square; the game draws 48x40 (20% stretch)"
+  },
+  "olly": {
+   "path": "mac/art/olly/idle.png",
+   "cell": [
+    64,
+    64
+   ],
+   "frames": 6,
+   "seconds": 0.4,
+   "note": "frame 0 is square; the game draws 56x64 (12.5% stretch)"
+  },
+  "banana": {
+   "path": "mac/art/things/banana.png",
+   "cell": [
+    12,
+    8
+   ],
+   "frames": 1,
+   "note": "wide; the game draws a 32x32 square"
+  },
+  "papa, mama": {
+   "path": "src/App/Art/{papa,mama}/*.png",
+   "cell": [
+    120,
+    112
+   ],
+   "note": "full-body, fine:2 sheets: too big and a different pixel density for 80x100 busts"
+  }
+ },
+ "integration": {
+  "whackRise": "Recommended bodyY = 250 - rise * 105. The current 230 - rise*110 leaves the bust floating 25 units above the hole at full rise. Clip the character at y = 245 (SetClip), then draw hole-front over it.",
+  "whackStates": {
+   "Hidden": "nothing",
+   "Rising, Active, Falling": "papa or mama",
+   "Bonked": "papa-bonked or mama-bonked"
+  },
+  "flappy": "sprite = Vy < 0 ? quacky : quacky-down; on collision / GameOver use quacky-hit; draw reed-body tiles then reed-cap-*",
+  "bananaDrop": "olly normally; olly-catch for 0.25 s after a catch; olly-hurt while invulnerable",
+  "fallback": "Load() may return null; keep the placeholder drawing as the fallback"
+ }
+}
