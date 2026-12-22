@@ -76,21 +76,23 @@ enum Scenery {
     static let landAbove: CGFloat = 116, landBelow: CGFloat = 28, treeRoom: CGFloat = 104
 
     /// `snow`: 0 (none) to 3 (deep), settling on the grass, bushes and palms.
-    static func land(width: CGFloat, snow: Int = 0, look: SeasonLook = .plain) -> CGImage {
+    static func land(width: CGFloat, snow: Int = 0, look: SeasonLook = .plain, place: WorldPlace = .beach) -> CGImage {
         let white = RGB(255, 255, 255), cold = RGB(222, 235, 248)
         let w = Int(width / scenePx) + 1
         let sky = Int(treeRoom / scenePx), shoreRow = sky + Int(landAbove / scenePx)
         let c = PixelCanvas(w, shoreRow + Int(landBelow / scenePx))
-        let grass = look.grass ?? [RGB(38, 84, 44), RGB(138, 190, 84), RGB(108, 168, 72), RGB(86, 146, 62)], edge = grass[0], g1 = grass[1], g2 = grass[2], g3 = grass[3]
-        let bush = look.bush ?? [RGB(126, 184, 86), RGB(86, 146, 66), RGB(58, 112, 54)]
-        let s1 = RGB(244, 220, 160), s2 = RGB(230, 200, 138), wet = RGB(196, 160, 104)
+        let here = PlaceLook.of(place), beachy = place == .beach        // the seasons colour the beach; the other worlds keep their own look
+        if !beachy, let pic = Art.png("art/places/\(place.rawValue)-land.png"), let p = Pixels(pic) { return painted(c, p, snow: snow, sky: sky) }
+        let grass = (beachy ? look.grass : nil) ?? here.grass, edge = grass[0], g1 = grass[1], g2 = grass[2], g3 = grass[3]
+        let bush = (beachy ? look.bush : nil) ?? here.bush
+        let s1 = here.shore[0], s2 = here.shore[1], wet = here.shore[2]
 
         func top(_ x: Int) -> Int { sky + 2 + Int(noise(Double(x) / 46, 1) * 6 + noise(Double(x) / 11, 2) * 2) }
         func beach(_ x: Int) -> Int { shoreRow - 17 + Int(noise(Double(x) / 38, 3) * 7 + noise(Double(x) / 9, 4) * 2) }
 
         // Trees and bushes along the back, behind the animals.
-        for (i, f) in [0.055, 0.93].enumerated() { palm(c, Int(Double(w) * f), top(Int(Double(w) * f)) + 5, lean: i == 0 ? 1 : -1) }
-        for i in 0..<9 {
+        if beachy { for (i, f) in [0.055, 0.93].enumerated() { palm(c, Int(Double(w) * f), top(Int(Double(w) * f)) + 5, lean: i == 0 ? 1 : -1) } }
+        for i in 0..<(beachy ? 9 : 0) {
             let x = Int((Double(i) + 0.25 + hash(i, 7) * 0.5) / 9 * Double(w)), r = 6 + Int(hash(i, 8) * 5)
             c.blob(x, top(x) - 1, r, r * 2 / 3, bush[0], bush[1], bush[2], edge)
             c.blob(x + r, top(x) + 1, r * 2 / 3, r / 2, bush[0], bush[1], bush[2], edge)
@@ -120,8 +122,8 @@ enum Scenery {
             if hash(x, 13) > 0.7 { c.set(x, b + 1, g3) }
         }
         // Tufts, flowers, pebbles and shells.
-        let petals = look.flowers ?? [RGB(255, 255, 255), RGB(255, 160, 188), RGB(255, 214, 92), RGB(190, 150, 236)]
-        let blooms = look.base == "spring" ? 0.65 : look.base == "autumn" || look.id == "holi" ? 0.5 : 0.3
+        let petals = (beachy ? look.flowers : nil) ?? here.flowers
+        let blooms = !beachy ? 0.45 : look.base == "spring" ? 0.65 : look.base == "autumn" || look.id == "holi" ? 0.5 : 0.3
         for i in 0..<(w / 9) {
             let x = Int(hash(i, 40) * Double(w)), t = top(x) + 6, b = beach(x) - 3
             guard b > t else { continue }
@@ -131,7 +133,7 @@ enum Scenery {
                 c.set(x, y + 1, p); c.set(x - 1, y, p); c.set(x + 1, y, p); c.set(x, y - 1, p); c.set(x, y, RGB(250, 190, 60)); c.set(x, y + 2, edge)
             } else { c.set(x, y, edge); c.set(x, y - 1, g3); c.set(x - 1, y - 1, edge); c.set(x + 1, y - 2, edge); c.set(x + 1, y - 1, g3) }
         }
-        for i in 0..<(w / 60) {
+        for i in 0..<(beachy ? w / 60 : 0) {
             let x = Int(hash(i, 50) * Double(w)), y = shoreRow - 9 + Int(hash(i, 51) * 4)
             if hash(i, 52) < 0.5 { c.blob(x, y, 2 + Int(hash(i, 53) * 2), 1, RGB(214, 212, 206), RGB(172, 170, 168), RGB(130, 128, 130), RGB(86, 82, 86)) }
             else { c.rect(x, y, 3, 1, RGB(255, 190, 180)); c.set(x + 1, y - 1, RGB(255, 214, 204)); c.rect(x, y + 1, 3, 1, RGB(206, 130, 126)) }
@@ -147,7 +149,7 @@ enum Scenery {
             }
         }
         // What's lying about at this time of year: pumpkins, diyas, snowmen (homes/out_<id>.png, 30 x 30 each).
-        if !look.id.isEmpty, let strip = Art.png("art/homes/out_\(look.id).png"), let p = Pixels(strip) {
+        if beachy, !look.id.isEmpty, let strip = Art.png("art/homes/out_\(look.id).png"), let p = Pixels(strip) {
             let kinds = p.w / 30, n = max(3, w / 64)
             for i in 0..<n {
                 let x = Int((Double(i) + 0.2 + hash(i, 70) * 0.6) / Double(n) * Double(w)), foot = top(x) + 10 + Int(hash(i, 71) * Double(max(1, beach(x) - top(x) - 12))), k = i % kinds * 30
@@ -156,6 +158,25 @@ enum Scenery {
                     let q = (yy * p.w + k + xx) * 4, a = Double(p.px[q + 3]) / 255
                     if a > 0 { c.set(x - 15 + xx, foot - 29 + yy, RGB(Double(p.px[q]) / a, Double(p.px[q + 1]) / a, Double(p.px[q + 2]) / a), a) }
                 } }
+            }
+        }
+        return c.image()
+    }
+
+    /// The other worlds' land is painted (tools/place_art.py): repeated across the screen, with the snow settling on it.
+    private static func painted(_ c: PixelCanvas, _ p: Pixels, snow: Int, sky: Int) -> CGImage {
+        let white = RGB(255, 255, 255), cold = RGB(222, 235, 248)
+        for y in 0..<min(c.h, p.h) { for x in 0..<c.w {
+            let i = (y * p.w + x % p.w) * 4, a = Double(p.px[i + 3]) / 255
+            if a > 0 { c.set(x, y, RGB(Double(p.px[i]) / a, Double(p.px[i + 1]) / a, Double(p.px[i + 2]) / a), a) }
+        } }
+        if snow > 0 {
+            for x in 0..<c.w {
+                var y = 1
+                while y < sky + 14 {
+                    if c.solid(x, y) && !c.solid(x, y - 1) { for k in 0..<snow where c.solid(x, y + k) { c.set(x, y + k, k == snow - 1 && snow > 1 ? cold : white) }; y += 4 }
+                    y += 1
+                }
             }
         }
         return c.image()
@@ -191,9 +212,8 @@ enum Scenery {
     // MARK: the sea
 
     static let seaTop = RGB(86, 196, 214)
-    private static let sea: [(Double, RGB)] = [(0, seaTop), (0.14, RGB(54, 166, 200)), (0.45, RGB(30, 116, 170)), (0.8, RGB(18, 76, 132)), (1, RGB(14, 58, 108))]
 
-    private static func seaColor(_ t: Double) -> RGB {
+    private static func seaColor(_ t: Double, _ sea: [(Double, RGB)]) -> RGB {
         for i in 1..<sea.count where t <= sea[i].0 { return sea[i - 1].1.mix(sea[i].1, (t - sea[i - 1].0) / (sea[i].0 - sea[i - 1].0)) }
         return sea.last!.1
     }
@@ -202,12 +222,13 @@ enum Scenery {
     static let seabed: CGFloat = 112
 
     /// The whole sea, surface at the top and seabed at the bottom.
-    static func water(width: CGFloat, depth: CGFloat) -> CGImage {
+    static func water(width: CGFloat, depth: CGFloat, place: WorldPlace = .beach) -> CGImage {
+        let here = PlaceLook.of(place)
         let w = Int(width / scenePx) + 1, h = Int(depth / scenePx)
         let c = PixelCanvas(w, h)
         let bands = 18.0, bedH = Int(seabed / scenePx)
         var colors: [RGB] = []
-        for i in 0...Int(bands) { colors.append(seaColor(Double(i) / bands)) }
+        for i in 0...Int(bands) { colors.append(seaColor(Double(i) / bands, here.sea)) }
         for y in 0..<h {
             let v = Double(y) / Double(h) * bands
             for x in 0..<w {
@@ -219,7 +240,7 @@ enum Scenery {
         for r in 0..<9 {
             let x0 = (Double(r) + hash(r, 60) * 0.8) / 9 * Double(w) * 1.15 - 10, wide = 7 + hash(r, 61) * 16, len = Double(h) * (0.4 + hash(r, 62) * 0.35)
             for y in 0..<Int(len) {
-                let a = 0.17 * (1 - Double(y) / len)
+                let a = here.beam * (1 - Double(y) / len)
                 let left = Int(x0 - Double(y) * 0.28), span = Int(wide + Double(y) * 0.09)
                 for x in left..<(left + span) where a * 6 > bayer[(y & 3) * 4 + (x & 3)] * 0.55 { c.set(x, y, RGB(210, 246, 250), a) }
             }
@@ -227,16 +248,17 @@ enum Scenery {
         // Far dunes, then the sandy seabed.
         for x in 0..<w {
             let far = h - bedH - 8 - Int(noise(Double(x) / 70, 70) * 18)
-            for y in far..<h { c.set(x, y, RGB(30, 92, 132)) }
+            for y in far..<h { c.set(x, y, here.far) }
             let near = h - bedH + Int(noise(Double(x) / 52, 71) * 9)
             for y in near..<h {
                 let t = Double(y - near) / Double(bedH)
                 let ripple = sin(Double(y) * 0.9 + noise(Double(x) / 16, 72) * 7) > 0.72
-                let sand = RGB(214, 196, 146).mix(RGB(112, 132, 140), 0.25 + t * 0.4)
-                c.set(x, y, y == near ? RGB(236, 224, 178) : ripple ? sand.mix(RGB(60, 90, 110), 0.22) : sand)
+                let sand = here.bed.0.mix(here.far.mix(RGB(112, 132, 140), 0.5), 0.25 + t * 0.4)
+                c.set(x, y, y == near ? here.bed.1 : ripple ? sand.mix(here.far, 0.22) : sand)
             }
         }
-        for i in 0..<(w / 46) {
+        paintBed(c, place, w, h, bedH: bedH)
+        for i in 0..<(place == .beach ? w / 46 : 0) {
             let x = Int((Double(i) + hash(i, 80)) * 46), y = h - bedH + 8 + Int(hash(i, 81) * 12), r = 4 + Int(hash(i, 82) * 9)
             let k = hash(i, 83)
             if k < 0.42 { c.blob(x, y, r, r * 2 / 3, RGB(120, 140, 152), RGB(86, 106, 122), RGB(60, 78, 96), RGB(34, 48, 66)) }
@@ -275,8 +297,8 @@ enum Scenery {
     static func coral(_ kind: Int) -> CGImage { let c = PixelCanvas(34, 32); paintCoral(c, 17, 31, 26, kind: kind); return c.image() }
 
     /// Seaweed, four frames of gentle sway. `thin` = a clump of sea grass.
-    static func weed(height: Int, thin: Bool, seed: Int) -> [CGImage] {
-        let dark = RGB(20, 78, 66), mid = RGB(38, 130, 84), hi = RGB(96, 184, 104)
+    static func weed(height: Int, thin: Bool, seed: Int, place: WorldPlace = .beach) -> [CGImage] {
+        let k = PlaceLook.of(place).weed, dark = k[0], mid = k[1], hi = k[2]
         return (0..<4).map { f in
             let c = PixelCanvas(30, height + 2)
             for s in 0..<(thin ? 6 : 3) {
@@ -296,42 +318,49 @@ enum Scenery {
     }
 
     /// The top of the water, seen at a shallow angle, with glints. Repeats like the waves do.
-    static func waterTop(width: CGFloat, height: CGFloat) -> CGImage {
-        let c = PixelCanvas(Int((width + waveLoop) / scenePx) + 1, Int(height / scenePx))
+    static func waterTop(width: CGFloat, height: CGFloat, place: WorldPlace = .beach) -> CGImage {
+        let c = PixelCanvas(Int((width + waveLoop) / scenePx) + 1, Int(height / scenePx)), top = PlaceLook.of(place).top
         for y in 0..<c.h { for x in 0..<c.w {
             let t = Double(y) / Double(c.h), d = bayer[(y & 3) * 4 + (x & 3)]
-            c.set(x, y, t + d * 0.3 > 0.7 ? RGB(96, 204, 218) : RGB(120, 218, 226))
+            c.set(x, y, t + d * 0.3 > 0.7 ? top.0 : top.1)
         } }
         for i in 0..<14 {
             let x = Int(hash(i, 100) * 64), y = 4 + Int(hash(i, 101) * Double(max(1, c.h - 7))), n = 3 + Int(hash(i, 102) * 6)
-            for k in stride(from: 0, to: c.w, by: 64) { c.rect(k + x, y, n, 1, i % 3 == 0 ? RGB(232, 251, 253) : RGB(160, 234, 238)) }
+            for k in stride(from: 0, to: c.w, by: 64) { c.rect(k + x, y, n, 1, i % 3 == 0 ? RGB(232, 251, 253) : place == .beach ? RGB(160, 234, 238) : top.1.mix(RGB(255, 255, 255), 0.35)) }
         }
+        paintPads(c, place)
         return c.image()
     }
 
     /// The waves along the surface. It repeats every 128 points, so sliding it loops forever.
     static let waveLoop: CGFloat = 128
-    static func crest(width: CGFloat, front: Bool) -> CGImage {
+    static func crest(width: CGFloat, front: Bool, place: WorldPlace = .beach) -> CGImage {
+        let seaTop = PlaceLook.of(place).sea[0].1
         let c = PixelCanvas(Int((width + waveLoop) / scenePx) + 1, 10)
         for x in 0..<c.w {
             let a = Double(x) / 64 * 2 * .pi
             let t = 3 + Int((sin(a * 2 + (front ? 0 : 2)) * 1.3 + sin(a * 3) * 0.8).rounded())
             for y in t..<c.h {
                 let k = y - t
-                c.set(x, y, k == 0 ? RGB(244, 253, 255) : k == 1 ? RGB(170, 232, 240) : seaTop, k < 2 ? (front ? 0.95 : 0.9) : front ? 0.55 : 1)
+                c.set(x, y, k == 0 ? RGB(244, 253, 255) : k == 1 ? (place == .beach ? RGB(170, 232, 240) : seaTop.mix(RGB(255, 255, 255), 0.4)) : seaTop, k < 2 ? (front ? 0.95 : 0.9) : front ? 0.55 : 1)
             }
         }
         return c.image()
     }
 
-    static func fish(_ i: Int) -> CGImage {
-        let body = [RGB(255, 170, 70), RGB(250, 226, 96), RGB(130, 214, 236), RGB(244, 130, 160)][i % 4]
+    static func fish(_ i: Int, place: WorldPlace = .beach) -> CGImage {
+        let kinds = PlaceLook.of(place).fish, body = kinds[i % 4].0, mark = kinds[i % 4].1
         let line = body.mix(RGB(30, 40, 80), 0.6), c = PixelCanvas(15, 9)
         for (y, (a, b)) in [(7, 9), (5, 11), (4, 12), (4, 13), (4, 12), (5, 11), (7, 9)].enumerated() {
             for x in a...b { c.set(x, y + 1, x == a || x == b || y == 0 || y == 6 ? line : y < 3 ? body : body.mix(RGB(255, 255, 255), 0.35)) }
         }
         for (x, y) in [(3, 4), (2, 3), (2, 5), (1, 2), (1, 6), (1, 3), (1, 5)] { c.set(x, y, line) }
-        c.set(11, 3, RGB(20, 24, 40)); if i % 2 == 0 { c.rect(8, 2, 1, 5, RGB(255, 255, 255)) }
+        c.set(11, 3, RGB(20, 24, 40))
+        switch place {
+        case .beach: if i % 2 == 0 { c.rect(8, 2, 1, 5, RGB(255, 255, 255)) }
+        case .arctic: if i % 2 == 0 { c.rect(6, 5, 6, 2, mark) } else { c.rect(5, 3, 7, 1, mark) }      // an Arctic char's red belly; a stripe
+        case .garden: c.rect(5 + i % 3, 2, 3, 3, mark); if i % 2 == 1 { c.rect(9, 5, 2, 2, mark) }      // koi patches
+        }
         return c.image()
     }
 

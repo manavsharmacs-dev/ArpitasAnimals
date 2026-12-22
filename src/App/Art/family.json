@@ -407,7 +407,7 @@
    ],
    "lead": "papa",
    "min": 2,
-   "max": 6,
+   "max": 8,
    "gap": 36,
    "seconds": 9.5,
    "face": "lead",
@@ -458,7 +458,7 @@
     "arpit"
    ],
    "min": 2,
-   "max": 6,
+   "max": 8,
    "middle": "arpita",
    "gap": 33,
    "seconds": 8.5,
@@ -482,7 +482,7 @@
    "say": [
     [
      0.2,
-     "first:papa,mama,arpit,antra",
+     "first:papa,mama,arpit,antra,diya,tierra",
      "photo"
     ],
     [
@@ -536,7 +536,7 @@
     "antra"
    ],
    "min": 3,
-   "max": 6,
+   "max": 8,
    "middle": "arpita",
    "gap": 17,
    "seconds": 6,
@@ -558,7 +558,7 @@
    "say": [
     [
      0.3,
-     "first:mama,papa,antra,arpit",
+     "first:mama,papa,antra,arpit,diya,tierra",
      "group_hug"
     ]
    ],
@@ -583,7 +583,7 @@
     "papa"
    ],
    "min": 2,
-   "max": 6,
+   "max": 8,
    "gap": 42,
    "seconds": 12,
    "face": "beat",
@@ -599,7 +599,7 @@
    "say": [
     [
      0.2,
-     "first:papa,antra,arpit,mama",
+     "first:papa,antra,arpit,mama,diya,tierra",
      "bhangra"
     ],
     [
@@ -620,8 +620,326 @@
     }
    ],
    "weight": 1
+  },
+  {
+   "key": "gossip",
+   "title": "Spill the tea",
+   "hint": "Arpita has to hear this",
+   "buttons": [
+    "diya"
+   ],
+   "lead": "diya",
+   "need": [
+    "arpita"
+   ],
+   "from": [
+    "arpita",
+    "tierra"
+   ],
+   "min": 2,
+   "max": 3,
+   "middle": "diya",
+   "gap": 30,
+   "seconds": 11.5,
+   "face": "center",
+   "weight": 1.4,
+   "clips": {
+    "diya": [
+     [
+      0,
+      "pet"
+     ],
+     [
+      3,
+      "smile"
+     ],
+     [
+      5.6,
+      "pet"
+     ],
+     [
+      8.6,
+      "laugh"
+     ]
+    ],
+    "rest": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      3,
+      "laugh"
+     ],
+     [
+      5.6,
+      "idle"
+     ],
+     [
+      8.4,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "lead",
+     "gossip"
+    ],
+    [
+     3.1,
+     "arpita",
+     "gossip_reply"
+    ],
+    [
+     5.7,
+     "lead",
+     "gossip_more"
+    ],
+    [
+     8.6,
+     "first:tierra,arpita",
+     "gossip_reply"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 0.1,
+     "kind": "chai",
+     "on": "lead",
+     "y": 112,
+     "life": 3,
+     "rise": 0
+    },
+    {
+     "at": 3.1,
+     "kind": "sparkle",
+     "on": "rest",
+     "y": 104,
+     "life": 0.8,
+     "rise": 8
+    }
+   ]
+  },
+  {
+   "key": "hype",
+   "title": "Hype up Arpita",
+   "hint": "As loud as possible",
+   "buttons": [
+    "tierra"
+   ],
+   "lead": "tierra",
+   "need": [
+    "arpita"
+   ],
+   "from": [
+    "arpita",
+    "diya"
+   ],
+   "min": 2,
+   "max": 3,
+   "middle": "arpita",
+   "gap": 32,
+   "seconds": 10,
+   "face": "center",
+   "weight": 1.4,
+   "clips": {
+    "arpita": [
+     [
+      0,
+      "idle"
+     ],
+     [
+      3.4,
+      "laugh"
+     ]
+    ],
+    "all": [
+     [
+      0,
+      "laugh"
+     ],
+     [
+      3.4,
+      "smile"
+     ],
+     [
+      5.6,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "lead",
+     "hype"
+    ],
+    [
+     3.5,
+     "arpita",
+     "hyped"
+    ],
+    [
+     6,
+     "lead",
+     "hype_more"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 0.5,
+     "every": 0.6,
+     "kind": "sparkle",
+     "on": "arpita",
+     "y": 100,
+     "life": 0.8,
+     "rise": 10
+    }
+   ]
+  },
+  {
+   "key": "besties",
+   "title": "Besties",
+   "hint": "The three of them",
+   "buttons": [
+    "diya",
+    "tierra"
+   ],
+   "need": [
+    "arpita"
+   ],
+   "from": [
+    "arpita",
+    "diya",
+    "tierra"
+   ],
+   "min": 2,
+   "max": 3,
+   "middle": "arpita",
+   "gap": 17,
+   "seconds": 8,
+   "face": "center",
+   "weight": 1.2,
+   "clips": {
+    "arpita": [
+     [
+      0,
+      "laugh"
+     ]
+    ],
+    "all": [
+     [
+      0,
+      "hug"
+     ],
+     [
+      5.4,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.3,
+     "first:diya,tierra",
+     "besties"
+    ],
+    [
+     3.6,
+     "arpita",
+     "besties_reply"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 0.6,
+     "every": 0.5,
+     "kind": "heart",
+     "on": "random",
+     "y": 102,
+     "life": 1.5,
+     "rise": 46
+    }
+   ]
+  },
+  {
+   "key": "girls_dance",
+   "title": "Dance break",
+   "hint": "Girls only",
+   "buttons": [
+    "tierra",
+    "diya"
+   ],
+   "need": [
+    "arpita"
+   ],
+   "from": [
+    "arpita",
+    "diya",
+    "tierra",
+    "antra"
+   ],
+   "min": 2,
+   "max": 4,
+   "gap": 40,
+   "seconds": 11,
+   "face": "beat",
+   "hop": 8,
+   "weight": 1,
+   "clips": {
+    "all": [
+     [
+      0,
+      "laugh"
+     ],
+     [
+      4,
+      "pet"
+     ],
+     [
+      6,
+      "laugh"
+     ]
+    ]
+   },
+   "say": [
+    [
+     0.2,
+     "first:tierra,diya",
+     "dance"
+    ],
+    [
+     5.5,
+     "arpita",
+     "dance"
+    ]
+   ],
+   "fx": [
+    {
+     "at": 0.5,
+     "every": 0.35,
+     "kind": "note",
+     "on": "random",
+     "y": 108,
+     "life": 1.3,
+     "rise": 34
+    }
+   ]
   }
  ],
+ "hats": {
+  "_": "Santa hat for slimmer heads with shorter hair on top: [size, how far down it sits in fine pixels; Arpita and Manav are 1, 13]",
+  "mama": [
+   0.9,
+   5
+  ],
+  "papa": [
+   0.8,
+   8
+  ]
+ },
  "twins": [
   "Pizza!",
   "I'm hungry.",

@@ -37,7 +37,7 @@ struct PickerView: View {
                 ScrollView {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
                         ForEach(page, id: \.id) { p in card(p) }
-                        // Always at least four free places for whoever comes next (six for people), and no ragged last row.
+                        // Always at least four free places for whoever comes next (exactly four for people), and no ragged last row.
                         ForEach(0..<PickerView.openSlots(page.count, people), id: \.self) { _ in soonCard }
                     }.padding(.vertical, 4)
                 }
@@ -57,7 +57,7 @@ struct PickerView: View {
     }
 
     private var page: [PetInfo] { Roster.all.filter { $0.isPerson == people } }
-    static func openSlots(_ n: Int, _ people: Bool) -> Int { let open = people ? 6 : 4; return open + (4 - (n + open) % 4) % 4 }
+    static func openSlots(_ n: Int, _ people: Bool) -> Int { people ? 4 : 4 + (4 - (n + 4) % 4) % 4 }
 
     private func pill(_ title: String, on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {

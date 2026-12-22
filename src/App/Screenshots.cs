@@ -68,6 +68,7 @@ namespace ArpitaApp
                 Shot(new MainUi(new SelectModel(new AppState { Selected = "mama" }), art), 0.1, Path.Combine(dir, "07k-select-family.png"));
                 foreach (string id in Family.Ids) Shot(new MainUi(new SelectModel(dockState), art, id), 0.1, Path.Combine(dir, "07l-" + id + "-controls.png"));
                 Shot(new MainUi(new SelectModel(dockState), art, "mama") { ShowLooks = true }, 0.1, Path.Combine(dir, "07m-family-outfits.png"));
+                foreach (string id in new[] { Family.Diya, Family.Tierra }) Shot(new MainUi(new SelectModel(dockState), art, id) { ShowLooks = true }, 0.1, Path.Combine(dir, "07n-" + id + "-outfits.png"));
 
                 // The chat: the key page, the first hello, and a conversation
                 var talk = new PetChat();
@@ -315,6 +316,18 @@ namespace ArpitaApp
                 Run(1.0); Snap((38 + n * 3) + "-flooding-" + n + ".png");
                 foreach (DesktopPet p in pets) (p.Errand as Swim)?.GoClub();
                 Run(14); Snap((39 + n * 3) + "-underwater-" + n + ".png");
+                if (n == 0)
+                {
+                    // The worlds beside the beach: halfway there, there, and under their water.
+                    shore.SetUnderwater(false); Run(4);
+                    foreach (int way in new[] { -1, 1, 1 })
+                    {
+                        if (!shore.Go(way, pets)) continue;
+                        Run(1.0); Snap("80-trip-" + Places.Key(shore.Place) + way + ".png"); Run(3); Snap("81-" + Places.Key(shore.Place) + ".png");
+                        if (shore.Place == WorldPlace.Beach) continue;
+                        shore.SetUnderwater(true); Run(14); Snap("82-" + Places.Key(shore.Place) + "-under.png"); shore.SetUnderwater(false); Run(4);
+                    }
+                }
             }
         }
 

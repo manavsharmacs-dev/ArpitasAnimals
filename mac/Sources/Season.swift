@@ -226,7 +226,7 @@ extension OceanWorldModel {
     // MARK: the party
 
     @discardableResult func startParty() -> Bool {
-        if underwater { return flood == 1 && everyoneToClub() }      // down here the party is at Club Arpita
+        if underwater { return flood == 1 && place == .beach && everyoneToClub() }      // down here the party is at Club Arpita
         guard flood == 0, party == nil, !actors.isEmpty else { return false }
         endFamily(); endCouple(); endLove()
         for d in pack.dogs { if d.leashed { d.toggleLeash() }; d.letOut() }
@@ -254,7 +254,7 @@ extension OceanWorldModel {
 
     // MARK: snow
 
-    /// Off to shelter when it snows: their own home if they have one. Pebble plays, Tater soaks, Arpita goes in.
+    /// Off to shelter when it snows: their own home if they have one. Pebble plays, Tater soaks; the people stay out in it.
     private func shelter(_ a: OceanActor) {
         let id = a.pet.info.id
         // Pudding's home is down on the seabed, and she's a seal: she plays too.
@@ -278,7 +278,7 @@ extension OceanWorldModel {
         for a in actors where a.place == .land {
             if let v = a.visit, v.shelter, !snow { v.shelter = false; v.left = rnd(1, 6) }
             // They notice one by one.
-            if snow, party == nil, !underwater, free(a), a.visit?.shelter != true, chance(dt * 0.5), treats.allSatisfy({ $0.claimed !== a }) {
+            if snow, place == .beach, !a.pet.info.isPerson, party == nil, !underwater, free(a), a.visit?.shelter != true, chance(dt * 0.5), treats.allSatisfy({ $0.claimed !== a }) {
                 if let d = a.pet as? DogPet, [.goNap, .nap, .bed].contains(d.mode) { continue }
                 shelter(a)
             }
@@ -298,19 +298,23 @@ extension OceanWorldModel {
         // Snow settles on the land in steps, and on the roofs.
         let level = snowDepth > 0.66 ? 3 : snowDepth > 0.33 ? 2 : snowDepth > 0.06 ? 1 : 0
         let look = Season.look
-        if level != snowLevel || look.key != landLook { snowLevel = level; landLook = look.key; landPicture.contents = Scenery.land(width: size.width, snow: level, look: look) }
+        if level != snowLevel || look.key != landLook { snowLevel = level; landLook = look.key; landPicture.contents = Scenery.land(width: size.width, snow: place.snows ? level : 0, look: look, place: place) }
         let cap = snowDepth > 0.6 ? 3 : snowDepth > 0.25 ? 2 : snowDepth > 0.05 ? 1 : 0, bulbs = look.twinkle ? Int(elapsed * 2) % max(1, look.string.count) : 0
         for h in homes { h.dress(cap: cap, bulbs: bulbs, look: look) }
         let kind = Outside.shared.now?.kind, wet = (kind == "rain" || kind == "storm") && flood < 0.97
         if wet != (rainfall.superlayer != nil) { if wet { rainfall.start(size, ground: landBase + 30, rain: true); root.insertSublayer(rainfall, above: landGroup) } else { rainfall.removeFromSuperlayer() } }
-        let falling = (Season.snowing || kind == "snow") && flood < 0.97
+        let falling = (Season.snowing || kind == "snow" || place.alwaysSnowing) && flood < 0.97 && place.snows
         if falling != (snowfall.superlayer != nil) {
             if falling { snowfall.start(size, ground: landBase + 30); root.insertSublayer(snowfall, above: landGroup) } else { snowfall.removeFromSuperlayer() }
         }
-        let drift = Season.drifting && !wet && !falling && flood < 0.3 ? look.key : ""
+        // The garden always has petals drifting down.
+        var drift = Season.drifting && !wet && !falling && flood < 0.3 && place == .beach ? look.key : "", fallLook = look
+        if drift.isEmpty && !wet && !falling && flood < 0.3 {
+            if place == .garden { drift = "garden"; fallLook = SeasonLook(fall: "petal", fallColors: [RGB(255, 206, 222), RGB(250, 170, 198), RGB(255, 240, 244)]) }
+        }
         if drift != driftfall.kind {
             driftfall.removeFromSuperlayer(); driftfall.kind = drift
-            if !drift.isEmpty { driftfall.drift(size, ground: landBase + 30, look: look); root.insertSublayer(driftfall, above: landGroup) }
+            if !drift.isEmpty { driftfall.drift(size, ground: landBase + 30, look: fallLook); root.insertSublayer(driftfall, above: landGroup) }
         }
         for t in treats {
             t.layer.position = CGPoint(x: t.x.rounded(), y: (t.wet ? t.y - 8 : 16 + t.lane + t.y).rounded())
@@ -325,9 +329,10 @@ extension OceanWorldModel {
         guard !kind.isEmpty, !(person && a.place != .land), let at = HatArt.spot(img, center: person), let pic = kind == "witch" ? HatArt.witch : HatArt.image else { a.hat.isHidden = true; return }
         if a.hat.superlayer == nil { a.hat.magnificationFilter = .nearest; a.hat.anchorPoint = CGPoint(x: 0.5, y: 0); a.layer.addSublayer(a.hat) }
         a.hat.isHidden = false; a.hat.contents = pic
-        let px = a.layer.bounds.width / CGFloat(img.width), s = person ? 3 * a.pet.scale / a.pet.info.scale : min(a.pet.scale, 1.6 * a.pet.scale / a.pet.info.scale)
+        let fit = person ? Family.hats[a.pet.info.id] : nil          // a smaller head than Arpita's
+        let px = a.layer.bounds.width / CGFloat(img.width), s = person ? 3 * (fit?.size ?? 1) * a.pet.scale / a.pet.info.scale : min(a.pet.scale, 1.6 * a.pet.scale / a.pet.info.scale)
         a.hat.bounds = CGRect(x: 0, y: 0, width: CGFloat(pic.width) * s, height: CGFloat(pic.height) * s)
-        a.hat.position = CGPoint(x: CGFloat(at.x) * px, y: a.layer.bounds.height - CGFloat(at.y) * px - 2.2 * s)
+        a.hat.position = CGPoint(x: CGFloat(at.x) * px, y: a.layer.bounds.height - CGFloat(at.y) * px - (fit.map { $0.drop * px } ?? 2.2 * s))
     }
 }
 

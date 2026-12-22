@@ -62,7 +62,7 @@ namespace ArpitaApp
         }
 
         /// <summary>Front to back; he goes between the hook and the bus.</summary>
-        public void AddTo(List<LayeredWindow> order) { if (Shown) { order.Add(bubble); order.Add(hook); order.Add(bus); order.Add(rope); } }
+        public void AddTo(List<LayeredWindow> order, Action him) { if (!Shown) return; order.Add(bubble); order.Add(hook); him(); order.Add(bus); order.Add(rope); }
         public void Hide() { if (!Shown) return; Shown = false; lineH = -1; shownFrame = -1; foreach (LayeredWindow w in new[] { bus, hook, rope, bubble }) w.HideWindow(); }
         private void Clear() { for (int i = 0; i < Frames; i++) { body[i]?.Dispose(); body[i] = null; } hookPic?.Dispose(); speech?.Dispose(); line?.Dispose(); line = null; lineH = -1; }
         public void Dispose() { Clear(); foreach (LayeredWindow w in new[] { bus, hook, rope, bubble }) w.Dispose(); }

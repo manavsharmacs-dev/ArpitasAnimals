@@ -1,14 +1,14 @@
 import AppKit
 
-// Arpita's family: Arpit (her twin), Antra (her sister), Mama Soni and Papa Soni. What they do together (photos, hugs, bhangra,
+// Arpita's family: Arpit (her twin), Antra (her sister), Mama Soni and Papa Soni; and her best friends, Diya and Tierra. What they do together (photos, hugs, bhangra,
 // arguments, the siblings' tussle, a coin toss) is in art/family.json; Mama's velna, Papa's pranks and waving at the bus are here.
 // Their words are in personality.json, their pictures come from tools/family_art.py. The Windows app has the same in src/Core/Family.cs.
 
 /// Everyone who's a person.
-let humans: Set<String> = ["arpita", "manny", "arpit", "antra", "mama", "papa"]
+let humans: Set<String> = ["arpita", "manny", "arpit", "antra", "mama", "papa", "diya", "tierra"]
 
 enum Family {
-    static let ids = ["arpit", "antra", "mama", "papa"]
+    static let ids = ["arpit", "antra", "mama", "papa", "diya", "tierra"]
     struct Doing {
         let key: String, title: String, buttons: [String], lead: String?, need: [String], from: [String]?, middle: String?, prefer: String?, special: String?, then: String?, face: String
         let min: Int, max: Int, gap: CGFloat, seconds: Double, hop: CGFloat, weight: Double, leadLast: Bool
@@ -16,6 +16,8 @@ enum Family {
     }
     private static let root = Res.json("art/family.json") as? [String: Any] ?? [:]
     static let twins = root["twins"] as? [String] ?? []
+    /// How the Santa hat sits on somebody whose head is smaller than Arpita's: size, and how far down (fine pixels).
+    static let hats: [String: (size: CGFloat, drop: CGFloat)] = (root["hats"] as? [String: Any] ?? [:]).compactMapValues { v in (v as? [Any]).flatMap { a in a.count == 2 ? (CGFloat(num(a[0]) ?? 1), CGFloat(num(a[1]) ?? 13)) : nil } }
     static let together: [Doing] = (root["together"] as? [[String: Any]] ?? []).map { j in
         func s(_ k: String) -> String? { j[k] as? String }
         func n(_ k: String, _ d: Double) -> Double { num(j[k]) ?? d }
@@ -136,7 +138,7 @@ extension OceanWorldModel {
     }
     @discardableResult func prank(asked: Bool = false) -> Bool {
         guard dryLand, family.boo == nil, let p = member("papa"), kinReady(p, asked) else { return false }
-        let can = actors.filter { $0 !== p && !($0.pet is DogPet) && $0.pet.info.id != "atlas" && kinReady($0, asked) }.map { ($0, (humans.contains($0.pet.info.id) ? 0.0 : 1) + rnd(0, 1.4)) }.sorted { $0.1 < $1.1 }
+        let can = actors.filter { $0 !== p && !($0.pet is DogPet) && $0.pet.info.id != "atlas" && kinReady($0, asked) }.map { ($0, (humans.contains($0.pet.info.id) ? 0.0 : 1) + rnd(0, 1.4) + Double(abs($0.pet.x - p.pet.x)) / 600) }.sorted { $0.1 < $1.1 }
         guard let them = can.first?.0 else { return false }
         take(p); family.boo = Boo(p, them); voice.speak(p.pet, "prank"); return true
     }
@@ -340,7 +342,8 @@ extension OceanWorldModel {
         switch b.part {
         case 0:             // shhh
             p.pet.play("walk")
-            let side: CGFloat = right ? -1 : 1, there = slide(p, to: t.pet.x + side * (humans.contains(t.pet.info.id) ? 34 : 24 + t.body("idle").width * t.pet.scale / 2), 46, dt, lane: t.lane - 1, 40)
+            let side: CGFloat = right ? -1 : 1, behind = t.pet.x + side * (humans.contains(t.pet.info.id) ? 34 : 24 + t.body("idle").width * t.pet.scale / 2)
+            let there = slide(p, to: behind, abs(behind - p.pet.x) > 140 ? 95 : 46, dt, lane: t.lane - 1, 40)      // hurries over, tiptoes the last bit
             if there { b.part = 1; b.t = 0; p.pet.facingRight = right } else if b.t > 20 { family.boo = nil; letGo(p) }
         case 1:
             p.pet.play("idle"); p.pet.facingRight = right

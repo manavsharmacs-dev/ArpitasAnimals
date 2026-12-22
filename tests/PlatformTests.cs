@@ -78,15 +78,15 @@ namespace ArpitaTests
         [Test]
         public static void RosterHasAllAnimalsAndGrowsToFitThem()
         {
-            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover,inky,boop,teddy,arpita,manny,arpit,antra,mama,papa", string.Join(",", Roster.All.Select(p => p.Id)));
+            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover,inky,boop,teddy,arpita,manny,arpit,antra,mama,papa,diya,tierra", string.Join(",", Roster.All.Select(p => p.Id)));
             var m = new SelectModel(new AppState());
             PetInfo[] slots = m.Slots();
             Assert.Equal(24, slots.Length);                       // always at least four free places
             Assert.Equal(19, slots.Count(p => p != null));
             Assert.True(slots.All(p => p == null || !p.IsPerson), "people aren't among the animals");
             m.ShowPage(true);                                     // the people have their own page
-            Assert.Equal("arpita,manny,arpit,antra,mama,papa", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
-            Assert.Equal(12, m.Slots().Length);       // six of them and six open spots
+            Assert.Equal("arpita,manny,arpit,antra,mama,papa,diya,tierra", string.Join(",", m.Slots().Where(p => p != null).Select(p => p.Id)));
+            Assert.Equal(12, m.Slots().Length);       // eight of them and four open spots
             Assert.True(new SelectModel(new AppState { Selected = "arpita" }).People, "opens on the page of whoever is selected");
             foreach (PetInfo p in Roster.All) Assert.Equal(5, p.Stats.Length, p.Id);
         }

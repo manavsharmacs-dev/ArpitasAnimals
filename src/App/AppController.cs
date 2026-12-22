@@ -92,6 +92,7 @@ namespace ArpitaApp
             };
 
             dock.Dive += ToggleDive;
+            dock.Travel += dir => { treats.Hide(); engine.Travel(dir); };
             dock.Chat += () => ShowChat(null);
             engine.Buttons = () => dock.Window;
 
@@ -266,6 +267,7 @@ namespace ArpitaApp
         {
             if (dock == null) return;
             dock.SetUnderwater(engine.Underwater);
+            dock.SetPlace(engine.Place, !engine.Underwater && !engine.Travelling);
             if (diveItem != null) diveItem.Text = engine.Underwater ? "Back up to the land" : "Go underwater";
             RefreshDock();
             dock.ReassertZOrder();

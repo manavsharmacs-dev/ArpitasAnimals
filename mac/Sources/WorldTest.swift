@@ -89,7 +89,7 @@ enum WorldTest {
             Season.pretendSnow = true
             play(w, 45)
             // Out for two looks in a row (someone may just have come out of the sea).
-            func out() -> Set<String> { Set(w.actors.filter { $0.place == .land && $0.visit?.shelter != true && $0.task == nil && !($0.pet is DogPet) }.map(\.pet.info.id)) }
+            func out() -> Set<String> { Set(w.actors.filter { $0.place == .land && $0.visit?.shelter != true && $0.task == nil && !($0.pet is DogPet) && !$0.pet.info.isPerson }.map(\.pet.info.id)) }
             let early = out(); play(w, 12); let late = out()
             for id in early.intersection(late) { note("\(id) is out in the snow") }
             for d in w.pack.dogs where ![.goNap, .nap, .bed].contains(d.mode) { note("\(d.info.id) is out in the snow (\(d.mode))") }
@@ -148,9 +148,29 @@ enum WorldTest {
             if w.actors.contains(where: { $0.club != nil }) { note("left behind in the club") }
         }
         Outside.shared.pretend = nil
+        // The worlds beside the beach: there and back, on the land and under the water, with everyone coming along.
+        do {
+            let was = UserDefaults.standard.string(forKey: "worldPlace")
+            let w = OceanWorldModel(); w.layout(size: screen, dock: 0); w.teleport(.beach)
+            let cast = ["arpita", "manny", "mama", "zorro", "bruno", "quacky", "clover", "bubbles", "gilly", "olly"]
+            w.sync(ids: cast, size: { _ in 1 }); play(w, 8)
+            for (dir, to) in [(-1, WorldPlace.arctic), (1, .beach), (1, .garden)] {
+                guard w.go(dir) else { note("can't go \(dir) from \(w.place)"); continue }
+                play(w, 1.1); if let folder = folder, to != .beach { save(w, "\(folder)/w-\(to.rawValue)-trip.png") }
+                play(w, 2); if w.place != to || w.travelling { note("didn't get to \(to.rawValue)") }
+                if Set(w.actors.map(\.pet.info.id)) != Set(cast) { note("somebody got left behind on the way to \(to.rawValue)") }
+                play(w, 10); if let folder = folder { save(w, "\(folder)/w-\(to.rawValue).png") }
+                if to != .beach && w.homes.contains(where: { $0.kind.kind != "sign" }) { note("a home came along to \(to.rawValue)") }
+                w.toggleDive(); play(w, 8); if let folder = folder { save(w, "\(folder)/w-\(to.rawValue)-under.png") }
+                if w.go(-dir) { note("travelled while under water") }
+                w.toggleDive(); play(w, 8)
+            }
+            if w.go(1) { note("there's a world right of the garden") }
+            if was != nil { UserDefaults.standard.set(was, forKey: "worldPlace") } else { UserDefaults.standard.removeObject(forKey: "worldPlace") }
+        }
         // The family: everything they do together, with a dive halfway through some of it; and the bus.
         do {
-            let all = ["arpita", "manny", "arpit", "antra", "mama", "papa"], extra = ["zorro", "bruno", "quacky"]
+            let all = ["arpita", "manny", "arpit", "antra", "mama", "papa", "diya", "tierra"], extra = ["zorro", "bruno", "quacky"]
             for id in Family.ids { for look in Art.skins(id) { let s = Family.art(id, look); for c in ["idle", "walk", "run", "pet", "hug", "laugh", "smile", "swim"] + (id == "arpit" ? ["hang"] : id == "mama" ? ["mad", "swing"] : []) where !s.has(c) { note("\(id) (\(look)) has no \(c)") } } }
             func fresh(_ ids: [String]) -> OceanWorldModel { let w = OceanWorldModel(); w.layout(size: screen, dock: 0); w.sync(ids: ids, size: { _ in 1 }); w.family.rest = 1e9; play(w, 6); return w }
             for d in Family.together { for dive in [false, true] {

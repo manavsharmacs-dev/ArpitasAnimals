@@ -64,7 +64,7 @@ namespace ArpitaTests
             Assert.True(atlas.Graph == null, "Atlas must keep AtlasPet");
             Assert.Equal(4, atlas.Skins.Count);
             Assert.True(Panels.For(Roster.Find("atlas")).Any(i => i.Key == Panels.SkinSetting));
-            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover,inky,boop,teddy,arpita,manny,arpit,antra,mama,papa", string.Join(",", Roster.All.Select(p => p.Id)));
+            Assert.Equal("olly,quacky,zorro,bruno,atlas,sheldon,bubbles,bandit,noodle,mochi,gilly,sprout,pebble,pudding,tater,clover,inky,boop,teddy,arpita,manny,arpit,antra,mama,papa,diya,tierra", string.Join(",", Roster.All.Select(p => p.Id)));
         }
     }
 

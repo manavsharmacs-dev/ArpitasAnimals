@@ -26,10 +26,10 @@ extension OceanWorldModel {
     func layoutHomes() {
         guard size.width > 0 else { return }
         let w = size.width
-        var needed = ["cottage"]
+        var needed = place == .beach ? ["cottage"] : []      // in the other worlds only the signpost comes along
         if SignArt.on { needed.append("sign") }      // before the homes, so they keep clear of it
-        if birdhouseSide != "off" { needed.append("birdhouse") }
-        for a in actors { if let k = homeKind(of: a.pet.info.id)?.kind, !needed.contains(k) { needed.append(k) } }
+        if birdhouseSide != "off" && place == .beach { needed.append("birdhouse") }
+        for a in actors where place == .beach { if let k = homeKind(of: a.pet.info.id)?.kind, !needed.contains(k) { needed.append(k) } }
         for h in homes where !needed.contains(h.kind.kind) { h.layer.removeFromSuperlayer() }
         homes.removeAll { !needed.contains($0.kind.kind) }
         for k in needed where home(k) == nil {
@@ -59,6 +59,7 @@ extension OceanWorldModel {
 
     /// A trip home. Atlas prefers the cottage roof.
     func homeVisit(_ a: OceanActor, night: Bool) -> HomeVisit? {
+        guard place == .beach else { return nil }      // the homes are at the beach
         let id = a.pet.info.id, secs = night ? rnd(60, 140) : rnd(15, 32)
         if id == "atlas" {
             guard let c = home("cottage") else { return nil }
@@ -72,8 +73,9 @@ extension OceanWorldModel {
     /// Now and then someone heads home, or over to see their best friend. True if they set off.
     func maybeVisit(_ a: OceanActor, _ dt: Double) -> Bool {
         guard !(a.pet is DogPet), !underwater, flood == 0, !a.headingIn, [.idle, .sitting, .walking].contains(a.pet.activityNow), !inSocial(a), party == nil, !Season.snowing else { return false }
-        let night = Personality.isNight
-        if chance(dt / (night ? 70 : 200)), let v = homeVisit(a, night: night) { a.visit = v; return true }
+        let night = Personality.isNight, person = a.pet.info.isPerson
+        // People stay out a while after they're brought out (Director.PeopleSettle on Windows), then go in a quarter as often.
+        if (!person || a.outFor > 180) && chance(dt / (night ? 70 : 200) * (person ? 0.25 : 1)), let v = homeVisit(a, night: night) { a.visit = v; return true }
         if !night && chance(dt / 260), let f = actors.first(where: { $0.pet.info.id == Personality.all[a.pet.info.id]?.friend }), f.place == .land, f.visit == nil, f.pet.activityNow != .leaving {
             let side: CGFloat = a.pet.x < f.pet.x ? -1 : 1, gap = (a.body("idle").width * a.pet.scale + f.body("idle").width * f.pet.scale) * 0.55
             a.visit = HomeVisit(x: clamp(f.pet.x + side * gap, 50, size.width - 50), lane: f.lane, clips: ["sit", "loaf", "lounge", "idle"], seconds: rnd(8, 18), faceRight: side < 0)
@@ -193,7 +195,7 @@ extension OceanWorldModel {
         }
         for (id, l) in leashes where !pack.dogs.contains(where: { $0.info.id == id }) { l.isHidden = true }
 
-        if flood > 0 { let at = CGPoint(x: ClubRoom.x(size.width).rounded(), y: -seaDepth + ClubRoom.up); club.layer.position = at; club.front.position = at; club.update(elapsed) }
+        if flood > 0 && place == .beach { let at = CGPoint(x: ClubRoom.x(size.width).rounded(), y: -seaDepth + ClubRoom.up); club.layer.position = at; club.front.position = at; club.update(elapsed) }
         club.front.isHidden = flood == 0
 
         for a in actors { bubble(a) }
@@ -338,6 +340,7 @@ extension OceanWorldModel {
             if let kind = CoupleScene.Kind(rawValue: String(k.dropFirst(7))), !startCouple(kind) { a.pet.say(underwater || flood > 0 ? "When we're back on land!" : actors.contains { $0.pet.info.id == "arpita" } ? "In a minute, she's busy!" : "Where's Arpita?", 2.5) }
         case "club":
             // Down we go; they're off to dance as soon as they're in the water.
+            if place != .beach { a.pet.say("The club's back at the beach!", 2.5); return }
             if !underwater { toggleDive() }
             a.club = nil; a.wantsClub = true
         case "found": voice.tellFound(a.pet)

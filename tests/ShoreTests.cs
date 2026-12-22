@@ -357,10 +357,48 @@ namespace ArpitaTests
 
         // ---------------- her family ----------------
 
+        [Test]
+        public static void EveryoneGoesToTheOtherWorldsAndBack()
+        {
+            var s = Everybody("zorro", "clover");
+            s.Shore.SetPlace(WorldPlace.Beach);
+            int changed = 0; s.Shore.PlaceChanged += () => changed++;
+            foreach (var (dir, to) in new[] { (-1, WorldPlace.Arctic), (1, WorldPlace.Beach), (1, WorldPlace.Garden) })
+            {
+                Assert.True(s.Shore.Go(dir, s.Pets), "off to " + to);
+                Assert.False(s.Shore.Go(dir, s.Pets), "not twice at once");
+                double most = 0;
+                for (int i = 0; i < 40 && s.Shore.Travelling; i++) { s.Shore.Update(0.1, s.Ctx(), s.Pets); most = Math.Max(most, Math.Abs(s.Shore.Shift)); }
+                Assert.False(s.Shore.Travelling, "got there"); Assert.Equal(to, s.Shore.Place); Assert.Equal(0.0, s.Shore.Shift);
+                Assert.True(most > s.Shore.Width * 0.9, "the scenery slid right across: " + most);
+                s.Run(3);
+                if (to != WorldPlace.Beach) Assert.True(s.World.Homes.TrueForAll(h => h.Kind.Kind == "sign"), "only the signpost comes along");
+                Assert.True(Arpita.GoInside(s.Ctx(), 5) == null || to == WorldPlace.Beach, "the cottage is at the beach");
+            }
+            Assert.Equal(3, changed);
+            Assert.False(s.Shore.Go(1, s.Pets), "nothing right of the garden");
+            s.Shore.SetUnderwater(true); s.Run(3); Assert.False(s.Shore.Go(-1, s.Pets), "not from under the water");
+            s.Shore.SetUnderwater(false); s.Run(3); Assert.True(s.Shore.Go(-1, s.Pets), "back again once we're up");
+        }
+
+        [Test]
+        public static void PeopleStayOutAWhileAndInTheSnow()
+        {
+            var s = Everybody("zorro");
+            s.Director.DayVisitRate = s.Director.NightBedtimeRate = 5;          // the animals would all be off home at once
+            bool inside = false;
+            s.Run(Director.PeopleSettle - 20, () => inside |= s.Pets.Any(p => p.Info.IsPerson && p.Errand is Visit));
+            Assert.False(inside, "nobody went in straight after coming out");
+            s.Director.DayVisitRate = s.Director.NightBedtimeRate = 0;
+            s.World.Snowing = true;
+            s.Run(30, () => inside |= s.Pets.Any(p => p.Info.IsPerson && p.Errand?.Kind == "shelter"));
+            Assert.False(inside, "they stay out in the snow");
+        }
+
         private static Sim Everybody(params string[] extra)
         {
             Family.Load(System.IO.File.ReadAllText(ArtFile("family.json"))); Personality.Load(System.IO.File.ReadAllText(ArtFile("personality.json")));
-            var s = new Sim(new[] { "arpita", "arpit", "antra", "mama", "papa" }.Concat(extra).ToArray());
+            var s = new Sim(new[] { "arpita", "arpit", "antra", "mama", "papa", "diya", "tierra" }.Concat(extra).ToArray());
             s.Run(6); return s;
         }
         private static string ArtFile(string name)
@@ -406,7 +444,11 @@ namespace ArpitaTests
         {
             var s = Everybody(); bool began = false, boo = false;
             for (int i = 0; i < 300 && !began; i++) { began = Family.Prank(s.Ctx(), s.Pets, true); if (!began) s.Run(0.5); }
-            Assert.True(began, "he has an idea"); s.Run(30, () => boo |= s.Get<DesktopPet>("papa").SpeechLine == "BOO!!"); Assert.True(boo, "BOO!!");
+            Assert.True(began, "he has an idea");
+            // Something else may interrupt him (Mama's velna, say): then he tries again.
+            DesktopPet papa = s.Get<DesktopPet>("papa");
+            for (int tries = 0; tries < 4 && !boo; tries++) { s.Run(30, () => boo |= papa.SpeechLine == "BOO!!"); if (!boo && !(papa.Errand is Boo)) Family.Prank(s.Ctx(), s.Pets, true); }
+            Assert.True(boo, "BOO!!");
         }
 
         [Test]
@@ -430,11 +472,11 @@ namespace ArpitaTests
         }
 
         [Test]
-        public static void SixPeopleFitBesideFiveAnimals()
+        public static void EightPeopleFitBesideFiveAnimals()
         {
             var st = new AppState(); var m = new SelectModel(st);
-            foreach (string id in new[] { "olly", "quacky", "zorro", "bruno", "atlas", "arpita", "manny", "arpit", "antra", "mama", "papa" }) Assert.Equal(BringOutResult.Ok, m.BringOut(id), id);
-            Assert.Equal(BringOutResult.Full, m.BringOut("sheldon")); st.Sanitize(); Assert.Equal(11, st.Out.Count);
+            foreach (string id in new[] { "olly", "quacky", "zorro", "bruno", "atlas", "arpita", "manny", "arpit", "antra", "mama", "papa", "diya", "tierra" }) Assert.Equal(BringOutResult.Ok, m.BringOut(id), id);
+            Assert.Equal(BringOutResult.Full, m.BringOut("sheldon")); st.Sanitize(); Assert.Equal(13, st.Out.Count);
         }
     }
 }

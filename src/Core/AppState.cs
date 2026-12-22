@@ -12,8 +12,8 @@ namespace ArpitaCore
     {
         /// <summary>Most animals that can be out on the desktop at once.</summary>
         public const int MaxOut = 5;
-        /// <summary>People have places of their own: the whole family, Arpita and Manav.</summary>
-        public const int MaxPeople = 6;
+        /// <summary>People have places of their own: the whole family, her best friends, Arpita and Manav.</summary>
+        public const int MaxPeople = 8;
         private static bool Person(string id) => Roster.Find(id)?.IsPerson == true;
         public bool IsFull(bool people) => Out.FindAll(id => Person(id) == people).Count >= (people ? MaxPeople : MaxOut);
         public const double MinSize = 0.6, MaxSize = 1.8;
@@ -25,6 +25,8 @@ namespace ArpitaCore
         public List<string> Favorites = new List<string>();
         /// <summary>Decorations on the seabed (kind, and x, y on a 1280x760 canvas: y 590..650 is back to front).</summary>
         public List<Dictionary<string, object>> OceanDecorations = new List<Dictionary<string, object>>();
+        /// <summary>Which world they were last in (Places.cs).</summary>
+        public string Place = "beach";
         public bool FavoritesOnly;
         public string Selected = "olly";
 
@@ -94,6 +96,7 @@ namespace ArpitaCore
                 ["out"] = new List<object>(Out),
                 ["favorites"] = new List<object>(Favorites),
                 ["oceanDecorations"] = OceanDecorations,
+                ["place"] = Place,
                 ["favoritesOnly"] = FavoritesOnly,
                 ["selected"] = Selected,
                 ["alwaysOnTop"] = AlwaysOnTop,
@@ -128,6 +131,7 @@ namespace ArpitaCore
                     if ((kind == "coral" || kind == "kelp" || kind == "shell" || kind == "grass") && x.HasValue && y.HasValue)
                         s.OceanDecorations.Add(new Dictionary<string, object> { ["kind"] = kind, ["x"] = MathUtil.Clamp(x.Value, 32, 1248), ["y"] = MathUtil.Clamp(y.Value, 590, 650) });
                 }
+            s.Place = Json.Str(Json.Get(d, "place")) ?? "beach";
             s.FavoritesOnly = Json.Bool(Json.Get(d, "favoritesOnly")) ?? false;
             s.Selected = Json.Str(Json.Get(d, "selected")) ?? s.Selected;
             s.AlwaysOnTop = Json.Bool(Json.Get(d, "alwaysOnTop")) ?? true;

@@ -212,6 +212,16 @@ namespace ArpitaApp
         /// <summary>Rows added above the frame so the hat fits.</summary>
         public const int Pad = 8, PersonPad = 20;
         private static readonly Frame personHat = Bigger(Pix.Hat, 3), personHatLeft = Pix.Mirror(personHat), personWitch = Bigger(Pix.Witch, 3), personWitchLeft = Pix.Mirror(personWitch);
+        private static readonly Dictionary<Frame, Dictionary<double, Frame>> resized = new Dictionary<Frame, Dictionary<double, Frame>>();
+        private static Frame Resized(Frame f, double k)
+        {
+            if (!resized.TryGetValue(f, out var by)) resized[f] = by = new Dictionary<double, Frame>();
+            if (by.TryGetValue(k, out Frame done)) return done;
+            int w = Math.Max(1, (int)Math.Round(f.W * k)), h = Math.Max(1, (int)Math.Round(f.H * k));
+            var px = new uint[w * h];
+            for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) px[y * w + x] = f.Px[Math.Min(f.H - 1, (int)(y / k)) * f.W + Math.Min(f.W - 1, (int)(x / k))];
+            return by[k] = new Frame(w, h, px);
+        }
         private static Frame Bigger(Frame f, int k)
         {
             var px = new uint[f.W * k * f.H * k];
@@ -227,7 +237,7 @@ namespace ArpitaApp
             pad = person ? PersonPad : Pad;
             if (!person) return On(f, p.FacingRight, p.Info.DesktopScale >= 2.2);
             if (p.InWorld && Shore.InWater(p)) { pad = 0; return f; }
-            return On(f, p.FacingRight, false, true);
+            return On(f, p.FacingRight, false, true, Family.Hats.TryGetValue(p.Info.Id, out double[] fit) ? fit : null);
         }
 
         /// <summary>Some pictures say where the hat goes: the pixel in one of these colours ("crowns" in the animal's json). For the others it's the top of the body.</summary>
@@ -280,7 +290,7 @@ namespace ArpitaApp
 
         /// <summary>The frame (already turned the way the animal faces) with a Santa hat on the top of its head.
         /// small: for animals drawn with bigger pixels (Quacky), so every hat looks the same size.</summary>
-        public static Frame On(Frame f, bool facingRight, bool small = false, bool person = false)
+        public static Frame On(Frame f, bool facingRight, bool small = false, bool person = false, double[] fit = null)
         {
             var c0 = small ? smallCache : cache;
             if (c0.TryGetValue(f, out Frame done)) return done;
@@ -309,7 +319,9 @@ namespace ArpitaApp
                     for (int x = 0; x < f.W; x++) if (body[top * f.W + x] || body[(top + 1) * f.W + x]) { sum += x; n++; }
                     cx = sum / Math.Max(1, n);
                 }
-                int x0 = cx - hat.W / 2, y0 = pad + top + (person ? 7 : 2) - hat.H;
+                int sink = person ? 7 : 2;
+                if (fit != null) { hat = Resized(hat, fit[0]); sink = (int)Math.Round(fit[1] / 2); }        // a smaller head (the people's pictures are half the fine size here)
+                int x0 = cx - hat.W / 2, y0 = pad + top + sink - hat.H;
                 for (int yy = 0; yy < hat.H; yy++)
                     for (int xx = 0; xx < hat.W; xx++)
                     {
@@ -692,7 +704,7 @@ namespace ArpitaApp
                 double s = Math.Max(1, h.Kind.Scale * dpi);
                 int cap = w.SnowDepth > 0.6 ? 3 : w.SnowDepth > 0.25 ? 2 : w.SnowDepth > 0.05 ? 1 : 0;
                 int blink = w.Look.Twinkle ? (int)(w.Now * 2) % Math.Max(1, w.Look.String.Length) : 0;
-                int left = (int)Math.Round(primary.X + h.X * dpi - h.Kind.W * s / 2.0);
+                int left = (int)Math.Round(primary.X + (h.X + (ctx.Shore?.Shift ?? 0)) * dpi - h.Kind.W * s / 2.0);      // slides by with the scenery
                 double ground = ctx.FloorY + h.Lift + (ctx.Shore == null ? 0 : h.Kind.Kind == "cottage" || h.Kind.Kind == "birdhouse" ? Shore.CottageLane : Shore.HomeLane);
                 int top = (int)Math.Round(primary.Bottom - ground * dpi) - (int)Math.Round((h.Kind.H + 3) * s);
                 string look = (h.Kind.Kind == "sign" ? SignArt.Key(w, DateTime.Now) : "") + cap + "|" + w.Look.Key + blink + "|" + s + h.Flip, key = look + "|" + left + "," + top;
@@ -719,7 +731,13 @@ namespace ArpitaApp
         {
             string kind = w.Look.Fall;
             uint[] colors = w.Look.FallColors;
-            if (w.Drifting && colors.Length > 0 && !(ctx.Shore != null && ctx.Shore.Flood > 0.3))
+            bool drifting = w.Drifting && (ctx.Shore == null || ctx.Shore.Place == WorldPlace.Beach);
+            // The garden always has petals drifting down.
+            if (!drifting && ctx.Shore != null && !w.Flakes && !w.Raining)
+            {
+                if (ctx.Shore.Place == WorldPlace.Garden) { drifting = true; kind = "petal"; colors = new uint[] { 0xFFFFCEDE, 0xFFFAAAC6, 0xFFFFF0F4 }; }
+            }
+            if (drifting && colors.Length > 0 && !(ctx.Shore != null && ctx.Shore.Flood > 0.3))
             {
                 uint Pick() => colors[Rng.Source.Next(colors.Length)];
                 double left = ctx.Screen.MinX, right = ctx.Screen.MaxX;

@@ -1,0 +1,42 @@
+{
+ "cellW": 120,
+ "cellH": 112,
+ "groundY": 107,
+ "anchorX": 60,
+ "fine": 2,
+ "outfits": {
+  "default": "black",
+  "royal": "royal",
+  "rose": "rose"
+ },
+ "anims": {
+  "idle": {
+   "frames": 10,
+   "seconds": 0.35
+  },
+  "walk": {
+   "frames": 4,
+   "seconds": 0.15
+  },
+  "pet": {
+   "frames": 2,
+   "seconds": 0.3
+  },
+  "hug": {
+   "frames": 1,
+   "seconds": 0.3
+  },
+  "laugh": {
+   "frames": 4,
+   "seconds": 0.16
+  },
+  "smile": {
+   "frames": 1,
+   "seconds": 0.5
+  },
+  "swim": {
+   "frames": 4,
+   "seconds": 0.17
+  }
+ }
+}

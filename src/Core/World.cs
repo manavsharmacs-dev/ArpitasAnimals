@@ -48,7 +48,9 @@ namespace ArpitaCore
         public bool Shower = true;
         public bool Raining => Shower && Outside != null && (Outside.Kind == "rain" || Outside.Kind == "storm");
         /// <summary>Snow in the air: a Christmas shower (everyone runs for shelter) or the real thing (they get on with their day).</summary>
-        public bool Flakes => Snowing || Shower && Outside != null && Outside.Kind == "snow";
+        public bool Flakes => Snowing || Flurries || Shower && Outside != null && Outside.Kind == "snow";
+        /// <summary>Light snow that is only for looking at (always falling in the Arctic): nobody runs for shelter.</summary>
+        public bool Flurries;
         public bool Cloudy => Outside != null && Outside.Kind != "clear";
         /// <summary>0 → 1 across the current day (or the current night).</summary>
         public double Progress => (Clock % HalfCycle) / HalfCycle;

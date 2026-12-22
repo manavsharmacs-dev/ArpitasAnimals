@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Makes Arpita's family (Arpit, Antra, Mama Soni, Papa Soni) and the flying school bus from the drawings in mac/tools/family-art/.
+Makes Arpita's family (Arpit, Antra, Mama Soni, Papa Soni), her best friends (Diya and Tierra, painted by friends_paint.py) and the flying school bus from the drawings in mac/tools/family-art/.
 Run: python3 tools/family_art.py  ->  mac/art/<id>/<outfit>-<clip>.png (240x224 cells, the Mac), src/App/Art/<id>/ and <id>.json
      (the same at 120x112, Windows), mac/art/bus/ and src/App/Art/bus/, and family-art/preview.png
 
@@ -14,6 +14,7 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import binary_dilation
+from friends_paint import PAINT, paint
 from manav_art import dive_gear, half, ramp, lum
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -42,9 +43,14 @@ PEOPLE = {
         legs=(874, 940, [(252, 874), (245, 940), (235, 1000), (222, 1060), (212, 1120), (208, 1250), (214, 1400)]),
         eyes=[(219, 141, 277, 186), (303, 141, 348, 186)], mouth=(290, 229, 27), gear=(292, 165, 15)),
 }
+PEOPLE["diya"] = dict(PEOPLE["papa"], tall=191, chin=294, neck=275, slim=0.85, skin=(226, 154, 106), stride=50, eyes=[(209, 163, 264, 210), (297, 163, 332, 210)], mouth=(276, 250, 25), gear=(276, 188, 15))
+PEOPLE["tierra"] = dict(tall=188, chin=290, neck=250, slim=0.95, skin=(168, 108, 75), stride=30,
+    arm=([(357, 372), (404, 412), (424, 532), (440, 644), (456, 756), (448, 820), (430, 848), (400, 848), (378, 800), (368, 770), (364, 630), (359, 518)], 7, (371, 410)),
+    legs=(1106, 1106, [(192, 1106), (192, 1200), (190, 1300), (190, 1400)]),
+    eyes=[(188, 163, 243, 210), (286, 163, 320, 210)], mouth=(256, 250, 26), gear=(256, 188, 15))
 # for a raised arm: how much wider than what shows of it, where its colour and its shadow are, how thick it is at the top
-FULL = {"arpit": (1.45, (378, 560), (352, 560), 84), "antra": (1.1, (330, 600), (338, 640), 54), "mama": (1.45, (408, 602), (392, 632), 66), "papa": (1.3, (425, 600), (398, 520), 80)}
-LOOKS = {"arpit": ["maroon", "navy", "forest"], "antra": ["black", "wine", "sage"], "mama": ["pink", "teal", "saffron"], "papa": ["tan", "olive", "denim"]}
+FULL = {"arpit": (1.45, (378, 560), (352, 560), 84), "antra": (1.1, (330, 600), (338, 640), 54), "mama": (1.45, (408, 602), (392, 632), 66), "papa": (1.3, (425, 600), (398, 520), 80), "diya": (1.3, (425, 600), (398, 520), 80), "tierra": (1.15, (384, 470), (367, 470), 62)}
+LOOKS = {"arpit": ["maroon", "navy", "forest"], "antra": ["black", "wine", "sage"], "mama": ["pink", "teal", "saffron"], "papa": ["tan", "olive", "denim"], **{who: looks for who, (_, looks) in PAINT.items()}}
 
 def load(who):
     im = Image.open(SRC / f"{who}.png").convert("RGBA"); m = np.array(im)[..., 3] > 128
@@ -131,7 +137,7 @@ def step(im, who, left, right, up_l=0, up_r=0):
     for y in range(cut, crotch):
         l, r = mid[y] + round(left * grow(y)), mid[y] + round(right * grow(y))
         if r > l: out[y, l - 4:r + 4] = LINE if r - l < 14 else a[y, mid[y] - 24]
-    if who == "mama": out[cut - 34:cut][a[cut - 34:cut, :, 3] > 0] = a[cut - 34:cut][a[cut - 34:cut, :, 3] > 0]
+    if who in ("mama", "tierra"): out[cut - 34:cut][a[cut - 34:cut, :, 3] > 0] = a[cut - 34:cut][a[cut - 34:cut, :, 3] > 0]
     return Image.fromarray(out, "RGBA")
 
 def small(im, who):
@@ -149,14 +155,14 @@ def dive(cell, who):
     return dive_gear(cell, cx, cy, p["gear"][2], FLOOR - 14, FLOOR, (mx, my), t + 56, strap=22, tank_x=cell_at(who, 60, 500)[0] - 6)
 
 def clips(who, look):
-    raw = recolor(load(who), who, look); f = {k: shaped(mood(raw, who, k), who) for k in ("open", "shut", "happy", "scared", "mad")}; S = lambda im: small(im, who); s = PEOPLE[who]["stride"]
+    raw = paint(who, look) if who in PAINT else recolor(load(who), who, look); f = {k: shaped(mood(raw, who, k), who) for k in ("open", "shut", "happy", "scared", "mad")}; S = lambda im: small(im, who); s = PEOPLE[who]["stride"]
     calm = S(f["open"]); sunk = breathe(calm, who); blink = breathe(S(f["shut"]), who); laugh = [S(lift(f["happy"], who, a)) for a in (120, 136, 120, 106)]
     strides = [(s, -s, 0, 14), (8, 0, 0, 30), (-s, s, 14, 0), (0, 8, 30, 0)]; k = s // 2
     out = {"idle": [calm, calm, calm, sunk, sunk, blink, calm, calm, sunk, sunk], "walk": [S(step(f["open"], who, *q)) for q in strides], "pet": [S(lift(f["open"], who, 76)), S(lift(f["happy"], who, 68))],
            "hug": [S(lift(f["happy"], who, 34))], "laugh": [moved(c, 0, d) for c, d in zip(laugh, (0, -2, 0, -2))], "smile": [S(f["happy"])],
            "swim": [dive(S(step(f["open"], who, a, b)), who) for a, b in ((k, -k), (0, 0), (-k, k), (0, 0))]}
     if who == "mama":          # look out
-        out["mad"] = [S(lift(step(f["mad"], who, a * 2, b * 2, c, e), who, g, 196 - i % 2 * 14)) for i, ((a, b, c, e), g) in enumerate(zip(strides, (128, 136, 128, 120)))]
+        out["mad"] = [S(lift(step(f["mad"], who, a * 2, b * 2, c, e), who, g, 196 - i % 2 * 14)) for i, ((a, b, c, e), g) in enumerate(zip(strides, (126, 130, 126, 120)))]
         out["swing"] = [S(lift(step(f["mad"], who, -s, s), who, g, q)) for g, q in ((150, 222), (84, 110), (52, 62))]
     if who == "arpit": out["hang"] = [S(lift(step(f["scared"], who, a, b), who, 160)) for a, b in ((40, -20), (70, 10), (40, -20), (0, -60))]        # off the ground on the bus's hook
     return out
@@ -235,11 +241,14 @@ def coins():
 def strip(frames): s = Image.new("RGBA", (frames[0].width * len(frames), frames[0].height)); [s.paste(f, (i * f.width, 0)) for i, f in enumerate(frames)]; return s
 
 def main():
-    look = Image.new("RGBA", (W * 2 * 6, H * 4), (213, 222, 228, 255)); n = 0
+    look = Image.new("RGBA", (W * 2 * 6, H * 6), (213, 222, 228, 255)); n = 0
     for who, names in LOOKS.items():
         for d in (MAC / who, WIN / who): d.mkdir(parents=True, exist_ok=True); [f.unlink() for f in d.glob("*.png")]
         for name in names:
             made = clips(who, name); counts = {c: len(f) for c, f in made.items()}
+            hat = lambda im: (lambda a: (lambda ys, xs: xs[ys < ys.min() + 2].mean())(*np.where(a)))(np.array(im)[..., 3] > 0)
+            for c, frames in made.items():          # a hat goes on the top of the head: nothing they hold may come up that high
+                if c not in ("swim", "hang"): assert all(abs(hat(f) - hat(made["idle"][0])) < 3 for f in frames), (who, name, c)
             for c, frames in made.items(): s = strip(frames); s.save(MAC / who / f"{name}-{c}.png"); half(s).save(WIN / who / f"{name}-{c}.png")
             look.alpha_composite(made["idle"][0].resize((W * 2, H * 2), 0), (n % 6 * W * 2, n // 6 * H * 2)); n += 1
         (WIN / f"{who}.json").write_text(json.dumps({"cellW": W // 2, "cellH": H // 2, "groundY": 107, "anchorX": 60, "fine": 2, "outfits": {("default" if i == 0 else x): x for i, x in enumerate(names)},

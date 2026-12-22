@@ -1,5 +1,5 @@
 {
- "about": "What the animals say. Edit any line, or add more; keep them under about 70 letters. 'chatty' is how often each one talks (0 to 1), 'friend' is who they like to visit. 'talks' are little conversations that happen when everyone in them is out. 'tricks' are the extra buttons: 'lines' says one, 'steps' says them in order ([text, seconds]), 'minutes' is a timer with 'start', 'end' and 'stop' lines. {christmas} becomes the days left. 'manny' is Manav: 'sweet' is what he tells Arpita, and 'sweet_reply' is what she says back. 'arpit', 'antra', 'mama' and 'papa' are her family; what they do together, and which of their lines go with it, is in family.json.",
+ "about": "What the animals say. Edit any line, or add more; keep them under about 70 letters. 'chatty' is how often each one talks (0 to 1), 'friend' is who they like to visit. 'talks' are little conversations that happen when everyone in them is out. 'tricks' are the extra buttons: 'lines' says one, 'steps' says them in order ([text, seconds]), 'minutes' is a timer with 'start', 'end' and 'stop' lines. {christmas} becomes the days left. 'manny' is Manav: 'sweet' is what he tells Arpita, and 'sweet_reply' is what she says back. 'arpit', 'antra', 'mama' and 'papa' are her family, 'diya' and 'tierra' her best friends; what they do together, and which of their lines go with it, is in family.json.",
  "animals": {
   "inky": {
    "friend": "bubbles",
@@ -908,6 +908,18 @@
    ],
    "pranked": [
     "PAPAAAA!! I SCREAMED!!"
+   ],
+   "gossip_reply": [
+    "WAIT. Start from the beginning!!",
+    "NO WAY. No. WAY!!"
+   ],
+   "hyped": [
+    "STOPPP, you're gonna make me cry!!",
+    "No, YOU look amazing!!"
+   ],
+   "besties_reply": [
+    "I love you guys SO much!! ♥",
+    "My GIRLS!! ♥"
    ]
   },
   "arpit": {
@@ -1266,6 +1278,165 @@
    ],
    "pranked": [
     "Who taught you that?! ...I did."
+   ]
+  },
+  "diya": {
+   "friend": "arpita",
+   "chatty": 0.8,
+   "hello": [
+    "Hiii! I missed you!",
+    "Okay, I'm here. What did I miss?"
+   ],
+   "idle": [
+    "This view needs a picture.",
+    "I could stay here all day.",
+    "It's scarf weather. It's always scarf weather.",
+    "Wait, look how cute that one is!",
+    "Who wants to go for a walk?",
+    "Best company, honestly."
+   ],
+   "click": [
+    "Hi hi!",
+    "Hehe, yes?"
+   ],
+   "morning": [
+    "Good morning! Who's up?"
+   ],
+   "night": [
+    "Goodnight! Text me when you're home."
+   ],
+   "snow": [
+    "Snow! I dressed for this!"
+   ],
+   "treat": [
+    "Aww, for me? Thank you!"
+   ],
+   "ufo": [
+    "Um. Arpita? What IS that?"
+   ],
+   "photo": [
+    "Wait, get my good side!"
+   ],
+   "group_hug": [
+    "Bring it in, everyone!"
+   ],
+   "bhangra": [
+    "Oh, I LOVE this song!"
+   ],
+   "fed": [
+    "Aunty, this is SO good!"
+   ],
+   "joke_reply": [
+    "Okay, that one got me!"
+   ],
+   "bus_wave": [
+    "Bye, Arpit!"
+   ],
+   "flee": [
+    "I'm just visiting!!"
+   ],
+   "pranked": [
+    "AAH! Uncle!!"
+   ],
+   "gossip": [
+    "Okay. Sit. You will NOT believe this.",
+    "So. Something happened. Are you ready?",
+    "I've been waiting ALL day to tell you."
+   ],
+   "gossip_more": [
+    "And THEN she said... nothing! Nothing!",
+    "No, wait, it gets better."
+   ],
+   "gossip_reply": [
+    "NO. Stop it. STOP.",
+    "And you waited until NOW to tell me?!"
+   ],
+   "besties": [
+    "My favorite people, right here. ♥",
+    "Nobody move. This is perfect."
+   ],
+   "dance": [
+    "Okay, this is our song!"
+   ]
+  },
+  "tierra": {
+   "friend": "arpita",
+   "chatty": 0.8,
+   "hello": [
+    "Heyyy! There's my girl!",
+    "I'm here! Now it's a party."
+   ],
+   "idle": [
+    "Okay, this place is adorable.",
+    "Somebody put a song on.",
+    "I'm not leaving. I live here now.",
+    "Look at that little face!",
+    "We should do this every day.",
+    "Good vibes only."
+   ],
+   "click": [
+    "Heyyy!",
+    "That's me!"
+   ],
+   "morning": [
+    "Good morning, gorgeous people!"
+   ],
+   "night": [
+    "Goodnight, loves. Get some rest."
+   ],
+   "snow": [
+    "Oh, it's COLD cold. Pretty, though!"
+   ],
+   "treat": [
+    "You didn't have to! But thank you!"
+   ],
+   "ufo": [
+    "Nope. No. Absolutely not."
+   ],
+   "photo": [
+    "Hold on, let me fix my braids!"
+   ],
+   "group_hug": [
+    "Group hug! Get in here!"
+   ],
+   "bhangra": [
+    "Show me how! Show me how!"
+   ],
+   "fed": [
+    "Okay, I need this recipe."
+   ],
+   "joke_reply": [
+    "Haha! No, that was good!"
+   ],
+   "bus_wave": [
+    "Bye, Arpit! Be good!"
+   ],
+   "flee": [
+    "What did I DO?!"
+   ],
+   "pranked": [
+    "OH my goodness! You got me!"
+   ],
+   "gossip_reply": [
+    "Shut UP. For real?!",
+    "I KNEW it. I said it first."
+   ],
+   "hype": [
+    "Look at you! LOOK at her, everybody!",
+    "Who gave you permission to look this good?",
+    "That's my best friend, y'all!"
+   ],
+   "hype_more": [
+    "Smart, sweet AND gorgeous. Next question.",
+    "Walk again. Slower. Yes!"
+   ],
+   "besties": [
+    "Love you two. That's it. That's the speech. ♥",
+    "Best friends. Always."
+   ],
+   "dance": [
+    "Come on, show me something!",
+    "Turn it UP!"
    ]
   }
  },
@@ -1801,6 +1972,34 @@
      "Save a little. Even a little.",
      "Check the tire pressure. Trust me.",
      "You never disappointed me. Not once."
+    ]
+   }
+  ],
+  "diya": [
+   {
+    "key": "pep",
+    "title": "Pep talk",
+    "hint": "You need one? Here",
+    "hearts": true,
+    "lines": [
+     "You've handled harder days than this one.",
+     "I'm proud of you. Really.",
+     "One thing at a time. You've got this.",
+     "Call me after. I want to hear everything."
+    ]
+   }
+  ],
+  "tierra": [
+   {
+    "key": "pep",
+    "title": "Say it louder",
+    "hint": "Compliments, at volume",
+    "hearts": true,
+    "lines": [
+     "You are THAT girl!",
+     "Chin up, crown on. Let's go!",
+     "I'd vote for you. For anything.",
+     "You make every room warmer. Facts."
     ]
    }
   ]

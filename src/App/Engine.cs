@@ -108,6 +108,8 @@ namespace ArpitaApp
             packView = new PackView(() => Context(Cursor.Position), () => primary, () => dpi);
             foreach (string t in new[] { "ball", "stick", "toy" }) { Frame f = SpriteLibrary.Prop(t); if (f != null) Pack.Sizes[t] = new[] { f.W, f.H }; }
             shoreView.Art.Decorations = state.OceanDecorations;
+            shore.SetPlace(Places.Parse(state.Place));
+            shore.PlaceChanged += () => { state.Place = Places.Key(shore.Place); StateDirty?.Invoke(); ViewChanged?.Invoke(); };
             shoreView.SeaClicked += PlaceDecoration;
             worldView.BedDragged = (h, dx) => { h.X += dx / dpi; world.BedX = h.X; WakeUp(); };
             if (CottageVault.HasPack) worldView.CottageClicked = () => OpenCottage?.Invoke();
@@ -175,6 +177,7 @@ namespace ArpitaApp
             world.SnowFloor = island ? world.Look.Snow : 0;
             world.Drifting = !world.Raining && !world.Flakes && World.DriftingAt(t, world.Look, world.MoonUp);
             world.Snowing = World.SnowingAt(t, world.Christmas);
+            world.Flurries = island && Places.AlwaysSnowing(shore.Place);      // light snow is always falling in the Arctic
         }
 
         /// <summary>Roofs for the snow: open windows above the taskbar, and the taskbar's app buttons.</summary>
@@ -198,6 +201,18 @@ namespace ArpitaApp
             foreach (Rectangle r in TaskbarIcons.Last)
                 spans.Add(new Span { Kind = "icon", X1 = (r.Left - primary.X) / dpi, X2 = (r.Right - primary.X) / dpi });
             world.Shelters = spans;
+        }
+
+        /// <summary>Which world they're in, and whether they're on the way to another (src/Core/Places.cs).</summary>
+        public WorldPlace Place => shore.Place;
+        public bool Travelling => island && shore.Travelling;
+        /// <summary>The left (-1) and right (+1) arrows: everyone off to the next world. False when it can't be now.</summary>
+        public bool Travel(int dir)
+        {
+            if (!island || world.PartyOn || !shore.Go(dir, pets)) return false;
+            world.Treats.Clear();
+            ViewChanged?.Invoke(); WakeUp();
+            return true;
         }
 
         /// <summary>The go-down / come-up button: floods the screen, or drains it again.</summary>
@@ -476,9 +491,17 @@ namespace ArpitaApp
                     if (world.Snowing && !island) ScanShelters(now);
                     else if (island && world.Shelters.Count > 0) world.Shelters = new List<Span>();
                     if (island && atlasOut != null && world.Cottage != null && !Underwater) ctx.Perches = HousePerches(ctx.Perches);
-                    director.Update(dt, ctx, pets);
+                    // On the way to another world everyone walks (or swims) along while the scenery slides past.
+                    if (island && shore.Travelling)
+                        foreach (DesktopPet p in pets)
+                        {
+                            if (p.Done) continue;
+                            p.FacingRight = shore.TravelDir > 0;
+                            p.Pose(Shore.InWater(p) ? p.CurrentClip : p.Show("run", "scurry", "hop", "waddle", "slither", "walk", "idle"), dt);
+                        }
+                    else director.Update(dt, ctx, pets);
                     // Movement in small steps for smoothness, at most 4 per tick.
-                    double remaining = dt;
+                    double remaining = island && shore.Travelling ? 0 : dt;
                     int steps = 0;
                     while (remaining > 1e-6 && steps < 4)
                     {
@@ -544,7 +567,7 @@ namespace ArpitaApp
             shoreView.AddBack(order);
             List<ShoreArt.Thing> things = ShoreArt.Things(shore, world, pets);
             var flying = new List<LayeredWindow>();
-            foreach (DesktopPet p in pets) if (p.Errand is BusRide && busView.Shown) { flying.Add(views[p].SpeechWin); views[p].AddTo(flying); busView.AddTo(flying); }       // in front of her apps, so she sees it
+            foreach (DesktopPet p in pets) if (p.Errand is BusRide && busView.Shown) { PetView v = views[p]; flying.Add(v.SpeechWin); busView.AddTo(flying, () => v.AddTo(flying)); }       // in front of her apps, so she sees it
             for (int i = things.Count - 1; i >= 0; i--)
             {
                 ShoreArt.Thing t = things[i];

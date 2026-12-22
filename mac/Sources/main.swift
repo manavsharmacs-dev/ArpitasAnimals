@@ -6,7 +6,7 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
     /// Opening the app again while it's running shows the picker.
     func applicationShouldHandleReopen(_ app: NSApplication, hasVisibleWindows: Bool) -> Bool { showPicker(select: nil); return false }
 
-    static let maxOut = 5, maxPeople = 6         // the whole family, Arpita and Manav, beside five animals
+    static let maxOut = 5, maxPeople = 8         // the whole family, her best friends, Arpita and Manav, beside five animals
     private let busReturn = BusReturn()
 
     @Published var out: [String] = []

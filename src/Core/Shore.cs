@@ -35,7 +35,7 @@ namespace ArpitaCore
             switch (id)
             {
                 case "bubbles": case "clover": case "gilly": case "inky": return Habitat.Swimmer;
-                case "pebble": case "sprout": case "pudding": case Arpita.Id: case Manav.Id: case Family.Arpit: case Family.Antra: case Family.Mama: case Family.Papa: return Habitat.Diver;
+                case "pebble": case "sprout": case "pudding": case Arpita.Id: case Manav.Id: case Family.Arpit: case Family.Antra: case Family.Mama: case Family.Papa: case Family.Diya: case Family.Tierra: return Habitat.Diver;
                 case "quacky": case "tater": return Habitat.Paddler;
                 default: return Habitat.Land;
             }
@@ -92,6 +92,42 @@ namespace ArpitaCore
         /// <summary>The go-down / come-up button.</summary>
         public void SetUnderwater(bool under) { Underwater = under; }
 
+        // ================= The worlds beside the beach (Places.cs) =================
+
+        public WorldPlace Place { get; private set; } = WorldPlace.Beach;
+        /// <summary>Straight there (the saved world at startup, and tests).</summary>
+        public void SetPlace(WorldPlace p) { Place = p; }
+        /// <summary>Raised halfway through a trip, when the new world comes into view.</summary>
+        public event Action PlaceChanged;
+        public const double TravelLeg = 1.4;
+        /// <summary>-1 or +1 while on the way to another world, else 0.</summary>
+        public int TravelDir { get; private set; }
+        public bool Travelling => TravelDir != 0;
+        /// <summary>How far the scenery has slid (points): the old world goes off one side and the new one comes in from the other.</summary>
+        public double Shift { get; private set; }
+        private double travelT;
+        private WorldPlace travelTo;
+        private bool swapped;
+
+        /// <summary>Off to the world on the left (-1) or right (+1); everyone comes along. False when it can't be now.</summary>
+        public bool Go(int dir, IList<DesktopPet> pets)
+        {
+            WorldPlace? to = Places.Next(Place, dir);
+            if (Travelling || Underwater || Flood > 0 || to == null) return false;
+            foreach (DesktopPet p in pets) if (p.Errand != null && !(p.Errand is Swim) && !(p.Errand is BusRide)) p.EndErrand();
+            TravelDir = dir; travelT = 0; swapped = false; travelTo = to.Value;
+            return true;
+        }
+
+        private void Travel(double dt)
+        {
+            travelT += dt;
+            if (travelT >= TravelLeg && !swapped) { swapped = true; Place = travelTo; PlaceChanged?.Invoke(); }
+            if (travelT >= 2 * TravelLeg) { TravelDir = 0; Shift = 0; return; }
+            double k = travelT < TravelLeg ? travelT / TravelLeg : (travelT - TravelLeg) / TravelLeg, ease = k * k * (3 - 2 * k);
+            Shift = travelT < TravelLeg ? -TravelDir * Width * ease : TravelDir * Width * (1 - ease);
+        }
+
         // ================= Bubbles and splashes =================
 
         /// <summary>A bubble or a drop of spray. X on screen, Y relative to the surface (below is negative).</summary>
@@ -138,6 +174,7 @@ namespace ArpitaCore
             Flood = Underwater ? Math.Min(1, Flood + step) : Math.Max(0, Flood - step);
             Waterline = Math.Min(SeaDepth + Bottom, SurfaceY + FloodEased * (SeaDepth + Bottom - SurfaceY) + Math.Sin(Time * 5) * 7 * Slosh);
             MoveBits(dt);
+            if (Travelling) { Travel(dt); return; }
 
             foreach (DesktopPet k in new List<DesktopPet>(untilSwim.Keys)) if (k.Done) { untilSwim.Remove(k); lastActivity.Remove(k); }
             foreach (DesktopPet p in pets)

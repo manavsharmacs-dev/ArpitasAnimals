@@ -29,7 +29,7 @@ enum Habitat {
     static func of(_ id: String) -> Habitat {
         switch id {
         case "bubbles", "clover", "gilly", "inky": return .swimmer
-        case "pebble", "sprout", "pudding", "arpita", "manny", "arpit", "antra", "mama", "papa": return .diver
+        case "pebble", "sprout", "pudding", "arpita", "manny", "arpit", "antra", "mama", "papa", "diya", "tierra": return .diver
         case "quacky", "tater": return .paddler
         default: return .land
         }
@@ -58,7 +58,7 @@ final class OceanActor {
     var pitch: CGFloat = 0
     var floating = false
     var timer = 0.0, t = 0.0, react = 0.0
-    var untilSwim = 0.0, untilHome = 0.0
+    var untilSwim = 0.0, untilHome = 0.0, outFor = 0.0
     var from = CGPoint.zero, to = CGPoint.zero
     var frameOverride: Int?
     var headingIn = false
@@ -128,6 +128,10 @@ final class OceanActor {
 
 final class OceanWorldModel: ObservableObject {
     @Published private(set) var underwater = false
+    /// Which world we're in (Places.swift), and the trip to the next one.
+    @Published private(set) var place = WorldPlace(rawValue: UserDefaults.standard.string(forKey: "worldPlace") ?? "") ?? .beach
+    @Published private(set) var travelling = false
+    private var travel: (to: WorldPlace, dir: CGFloat, t: Double, swapped: Bool)?, shift: CGFloat = 0, repaintNeeded = false, lastDock: CGFloat = 0
     @Published private(set) var decorationTool: String?
     @Published var isActive = false
     private(set) var decorations: [OceanDecoration] = []
@@ -247,7 +251,51 @@ final class OceanWorldModel: ObservableObject {
         onDiveChange?()
     }
 
+    /// Off to the world on the left (-1) or right (+1). Everyone comes along. False (and nothing happens) when it can't be now.
+    @discardableResult func go(_ dir: Int) -> Bool {
+        guard travel == nil, !underwater, flood == 0, size.width > 0, ufo == nil, let to = place.next(dir) else { return false }
+        endFamily(); endCouple(); love = nil; loveRest = 5; party = nil; pack.endFight()
+        for a in actors { endTask(a); endVisit(a) }
+        for d in pack.dogs { if d.leashed { d.toggleLeash() }; d.letOut() }
+        for t in treats { t.layer.removeFromSuperlayer() }; treats = []
+        travel = (to, CGFloat(dir), 0, false); travelling = true
+        return true
+    }
+
+    /// For --worldtest: straight there, without the trip, and without remembering it.
+    func teleport(_ p: WorldPlace) { place = p; repaintNeeded = true; layout(size: size, dock: lastDock); layoutHomes() }
+
+    /// One step of the trip: the old world slides away, the new one slides in. True while it's going.
+    private func stepTravel(_ dt: Double) -> Bool {
+        guard var tr = travel else { return false }
+        let leg = 1.4
+        tr.t += dt
+        if tr.t >= leg && !tr.swapped {
+            tr.swapped = true; place = tr.to; UserDefaults.standard.set(place.rawValue, forKey: "worldPlace")
+            repaintNeeded = true; layout(size: size, dock: lastDock); layoutHomes()
+        }
+        travel = tr
+        if tr.t >= leg * 2 {
+            travel = nil; travelling = false; shift = 0
+            for a in actors where a.place == .land { a.pet.y = 0; a.pet.restOnLand() }
+            for a in actors where a.place == .water { pickTarget(a) }
+            return false
+        }
+        let k = tr.t < leg ? tr.t / leg : (tr.t - leg) / leg, ease = CGFloat(k * k * (3 - 2 * k))
+        shift = tr.t < leg ? -tr.dir * size.width * ease : tr.dir * size.width * (1 - ease)
+        for a in actors {
+            a.pet.clipTime += dt; a.pet.facingRight = tr.dir > 0
+            switch a.place {
+            case .land: a.pet.y = 0; a.pet.play(["run", "scurry", "hop", "waddle", "slither", "walk"].first { a.pet.sprites.has($0) } ?? "idle")
+            case .water: a.pet.play(a.swimClip(under: false))
+            default: break
+            }
+        }
+        return true
+    }
+
     func chooseDecoration(_ kind: String?) {
+        if kind != nil && place != .beach { return }
         decorationTool = kind
         if kind != nil && !underwater { toggleDive() }   // decorations live on the seabed
         onInputModeChange?()
@@ -296,8 +344,10 @@ final class OceanWorldModel: ObservableObject {
     /// (Re)paints the scenery for this screen. `dock` = height of the Dock if it's always showing, else 0.
     func layout(size s: CGSize, dock: CGFloat) {
         let surface = max(84, dock + 34)
-        guard s.width > 0, s.height > 0, s != size || abs(surface - surfaceY) > 1 else { return }
-        let repaint = s != size
+        lastDock = dock
+        guard s.width > 0, s.height > 0, s != size || abs(surface - surfaceY) > 1 || repaintNeeded else { return }
+        let repaint = s != size || repaintNeeded
+        repaintNeeded = false
         size = s
         surfaceY = surface
         CATransaction.begin(); CATransaction.setDisableActions(true); defer { CATransaction.commit() }
@@ -307,27 +357,27 @@ final class OceanWorldModel: ObservableObject {
 
         landGroup.sublayers = nil; waterGroup.sublayers = nil; weeds = []; fish = []
         let landH = Scenery.treeRoom + Scenery.landAbove + Scenery.landBelow
-        let land = picture(Scenery.land(width: s.width, snow: snowLevel, look: Season.look))
+        let land = picture(Scenery.land(width: s.width, snow: place.snows ? snowLevel : 0, look: Season.look, place: place))
         landPicture = land
         snowfall.removeFromSuperlayer(); rainfall.removeFromSuperlayer(); driftfall.removeFromSuperlayer(); driftfall.kind = ""; landLook = Season.look.key
         land.frame = CGRect(x: 0, y: -Scenery.landBelow, width: land.bounds.width, height: landH)
         landGroup.addSublayer(land); landGroup.addSublayer(landPets)
 
-        let sea = picture(Scenery.water(width: s.width, depth: seaDepth))
+        let sea = picture(Scenery.water(width: s.width, depth: seaDepth, place: place))
         sea.anchorPoint = CGPoint(x: 0, y: 1); sea.position = .zero
-        backCrest.contents = Scenery.crest(width: s.width, front: false)
-        frontCrest.contents = Scenery.crest(width: s.width, front: true)
+        backCrest.contents = Scenery.crest(width: s.width, front: false, place: place)
+        frontCrest.contents = Scenery.crest(width: s.width, front: true, place: place)
         for l in [backCrest, frontCrest] { l.magnificationFilter = .nearest; l.bounds = CGRect(x: 0, y: 0, width: s.width + Scenery.waveLoop + scenePx, height: 20) }
-        tint.backgroundColor = CGColor(srgbRed: 0.2, green: 0.66, blue: 0.76, alpha: 1)
+        tint.backgroundColor = PlaceLook.of(place).tint
         tint.frame = CGRect(x: 0, y: -seaDepth, width: s.width, height: seaDepth - 12)
-        let top = picture(Scenery.waterTop(width: s.width, height: waterTop + 4))
+        let top = picture(Scenery.waterTop(width: s.width, height: waterTop + 4, place: place))
         topFace.contents = top.contents; topFace.magnificationFilter = .nearest; topFace.anchorPoint = .zero; topFace.bounds = top.bounds
         for l in [backCrest, topFace, sea, bed, swimLayer, tint, frontCrest, bubbleLayer] { waterGroup.addSublayer(l) }
 
         let n = max(4, Int(s.width / 150))
         for i in 0..<n {
             let thin = hash(i, 91) < 0.4, tall = thin ? 20 : 46 + Int(hash(i, 92) * 60)
-            let frames = Scenery.weed(height: tall, thin: thin, seed: i)
+            let frames = Scenery.weed(height: tall, thin: thin, seed: i, place: place)
             let l = picture(frames[0])
             l.anchorPoint = CGPoint(x: 0.5, y: 0)
             l.position = CGPoint(x: (CGFloat(i) + 0.15 + CGFloat(hash(i, 93)) * 0.7) / CGFloat(n) * s.width, y: -seaDepth + Scenery.seabed - 26 - CGFloat(hash(i, 94)) * 22)
@@ -335,12 +385,12 @@ final class OceanWorldModel: ObservableObject {
             weeds.append(Weed(layer: l, frames: frames, offset: i))
         }
         for i in 0..<9 {
-            let l = picture(Scenery.fish(i / 3 + (i == 8 ? 1 : 0)))
+            let l = picture(Scenery.fish(i / 3 + (i == 8 ? 1 : 0), place: place))
             let school = i / 3
             fish.append(Fish(layer: l, x: CGFloat(hash(school, 95)) * s.width + CGFloat(i % 3) * 38, y: -s.height * (0.3 + 0.19 * CGFloat(school)) - CGFloat((i * 7) % 3) * 17, speed: (school % 2 == 0 ? 1 : -1) * (24 + CGFloat(school) * 7)))
             bed.addSublayer(l)
         }
-        bed.addSublayer(club.layer); swimLayer.addSublayer(club.front)
+        if place == .beach { bed.addSublayer(club.layer); swimLayer.addSublayer(club.front) } else { club.layer.removeFromSuperlayer(); club.front.removeFromSuperlayer() }      // the club is at the beach
         layoutDecorations()
     }
 
@@ -355,7 +405,7 @@ final class OceanWorldModel: ObservableObject {
     private func layoutDecorations() {
         for l in decorLayers { l.removeFromSuperlayer() }
         decorLayers = []; decorWeeds = []
-        for (i, d) in decorations.enumerated() {
+        for (i, d) in decorations.enumerated() where place == .beach {      // her decorations are on the beach's seabed
             let l: CALayer
             if d.kind == "coral" { l = picture(Scenery.coral(i)) } else {
                 let frames = Scenery.weed(height: d.kind == "seaweed" ? 62 : 22, thin: d.kind != "seaweed", seed: 200 + i)
@@ -386,6 +436,7 @@ final class OceanWorldModel: ObservableObject {
         if flooding && before != flood && chance(dt * 45) {
             addBubble(x: CGFloat(rnd(0, Double(size.width))), y: -CGFloat(rnd(30, Double(max(60, waterline)))), fast: true)
         }
+        if stepTravel(dt) { updateBits(dt); render(e: e, slosh: slosh, dt: dt); return }
 
         let landPetList = actors.filter { $0.place == .land }.map(\.pet)
         let land = World(minX: 14, maxX: size.width - 14, maxY: size.height, floorY: 0, cursor: cursor, now: elapsed, pets: landPetList)
@@ -393,6 +444,7 @@ final class OceanWorldModel: ObservableObject {
         updateSweet(dt)
         updateLove(dt)
         updateFamily(dt)
+        for a in actors { a.outFor += dt }
         for a in actors where !loveMoves(a) && !inCouple(a) && !animalBusy(a) && !(a.pet.info.id == "inky" && a.place == .water && controlsInky) { update(a, dt, land) }
         updateAnimalPlay(dt)
         updateUfo(dt)
@@ -607,10 +659,13 @@ final class OceanWorldModel: ObservableObject {
 
     private func render(e: CGFloat, slosh: CGFloat, dt: Double) {
         CATransaction.begin(); CATransaction.setDisableActions(true); defer { CATransaction.commit() }
-        landGroup.position = CGPoint(x: 0, y: (surfaceY + waterTop + landRise).rounded())
+        // On the way to another world the scenery slides past, and everyone stays with us.
+        landGroup.position = CGPoint(x: shift.rounded(), y: (surfaceY + waterTop + landRise).rounded())
+        landPets.position = CGPoint(x: -shift.rounded(), y: 0); swimLayer.position = CGPoint(x: -shift.rounded(), y: 0)
+        for h in homes { h.layer.position.x = (h.x + shift).rounded() }
         landGroup.isHidden = flood > 0.97
         bed.isHidden = flood == 0
-        waterGroup.position = CGPoint(x: 0, y: waterline.rounded())
+        waterGroup.position = CGPoint(x: shift.rounded(), y: waterline.rounded())
         tint.opacity = Float(0.46 * (1 - e) + 0.07 * e)
 
         // Waves slide in whole scenery pixels, so they stay crisp. They swell while the water is moving.
@@ -770,7 +825,7 @@ final class OceanControlPanel: NSPanel {
         contentView = NSHostingView(rootView: OceanControlBar(world: world, stop: stop))
     }
 
-    static func frame(on screen: NSScreen) -> NSRect { NSRect(x: screen.visibleFrame.maxX - 240, y: screen.visibleFrame.minY + 18, width: 224, height: 44) }
+    static func frame(on screen: NSScreen) -> NSRect { NSRect(x: screen.visibleFrame.maxX - 316, y: screen.visibleFrame.minY + 18, width: 300, height: 44) }
 
     override var canBecomeKey: Bool { false }
     override var canBecomeMain: Bool { false }
@@ -798,6 +853,12 @@ private struct OceanControlBar: View {
                 }
             Button { world.startParty() } label: { Image(systemName: "party.popper.fill").font(.system(size: 13, weight: .heavy)).frame(width: 16, height: 22) }
                 .tint(.pink).help(world.underwater ? "Everyone to the club!" : "Party!")
+            // To the worlds on either side (Places.swift).
+            ForEach([-1, 1], id: \.self) { dir in
+                Button { world.go(dir) } label: { Image(systemName: dir < 0 ? "arrow.left" : "arrow.right").font(.system(size: 14, weight: .heavy)).frame(width: 16, height: 22) }
+                    .tint(.green).disabled(world.underwater || world.travelling || world.place.next(dir) == nil)
+                    .help(world.place.next(dir).map { "To " + $0.title } ?? "")
+            }
             Button { world.toggleDive() } label: {
                 Image(systemName: world.underwater ? "arrow.up" : "arrow.down").font(.system(size: 14, weight: .heavy)).frame(width: 16, height: 22)
             }

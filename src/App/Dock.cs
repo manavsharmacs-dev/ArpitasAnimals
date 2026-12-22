@@ -15,9 +15,10 @@ namespace ArpitaApp
     internal sealed class Dock : IDisposable
     {
         private const float Item = 48, Gap = 8, Pad = 10, Label = 30;
-        /// <summary>Buttons before the animals: house, treats, party, postcard, underwater, chat.</summary>
-        public const int Tools = 6;
-        private static readonly string[] ToolNames = { "Arpita's Animals", "Treats", "Party!", "Postcard", "Go underwater", "Chat" };
+        /// <summary>Buttons before the animals: house, treats, party, postcard, left world, underwater, right world, chat.</summary>
+        public const int Tools = 8;
+        private const int Left = 4, DiveAt = 5, Right = 6, ChatAt = 7;
+        private static readonly string[] ToolNames = { "Arpita's Animals", "Treats", "Party!", "Postcard", "", "Go underwater", "", "Chat" };
 
         private readonly SpriteLibrary art;
         private readonly LayeredWindow win = new LayeredWindow(false);
@@ -41,6 +42,11 @@ namespace ArpitaApp
         public event Action Dive;
         private bool under;
         public void SetUnderwater(bool value) { if (under == value) return; under = value; if (win.IsShown) Redraw(true); }
+        /// <summary>The arrows to the worlds on either side (src/Core/Places.cs).</summary>
+        public event Action<int> Travel;
+        private WorldPlace place = WorldPlace.Beach;
+        private bool canTravel = true;
+        public void SetPlace(WorldPlace p, bool can) { if (place == p && canTravel == can) return; place = p; canTravel = can; if (win.IsShown) Redraw(true); }
         public event Action<string> OpenPanel;
         /// <summary>Raised after the user drags the dock somewhere new.</summary>
         public event Action<Point> Moved;
@@ -82,10 +88,10 @@ namespace ArpitaApp
 
         private void Redraw(bool force = false)
         {
-            string key = string.Join(",", ids) + "|" + hover + "|" + K + under + "|" + pos + hasPos;
+            string key = string.Join(",", ids) + "|" + hover + "|" + K + under + place + canTravel + "|" + pos + hasPos;
             if (!force && key == lastKey) return;
             lastKey = key;
-            using (Bitmap bmp = RenderDock(art, ids.ToArray(), K, hover, under))
+            using (Bitmap bmp = RenderDock(art, ids.ToArray(), K, hover, under, place, canTravel))
             {
                 if (!hasPos)
                 {
@@ -160,14 +166,16 @@ namespace ArpitaApp
             else if (i == 1) Treats?.Invoke(Bounds);
             else if (i == 2) Party?.Invoke();
             else if (i == 3) Postcard?.Invoke();
-            else if (i == 4) Dive?.Invoke();
-            else if (i == 5) Chat?.Invoke();
+            else if (i == DiveAt) Dive?.Invoke();
+            else if (i == ChatAt) Chat?.Invoke();
+            else if ((i == Left || i == Right) && canTravel && Places.Next(place, i == Left ? -1 : 1) != null) Travel?.Invoke(i == Left ? -1 : 1);
             else if (i >= Tools && i < ids.Count + Tools) OpenPanel?.Invoke(ids[i - Tools]);
         }
 
         /// <summary>Draws the dock (shared with the screenshot renderer).</summary>
-        public static Bitmap RenderDock(SpriteLibrary art, string[] ids, double k, int? hover, bool under = false)
+        public static Bitmap RenderDock(SpriteLibrary art, string[] ids, double k, int? hover, bool under = false, WorldPlace place = WorldPlace.Beach, bool canTravel = true)
         {
+            bool Can(int i) => canTravel && Places.Next(place, i == Left ? -1 : 1) != null;
             int n = ids.Length + Tools;
             float wl = Pad * 2 + n * Item + (n - 1) * Gap;
             float hl = Label + Pad * 2 + Item;
@@ -192,8 +200,9 @@ namespace ArpitaApp
                     }
                     else if (i < Tools)
                     {
-                        Theme.FillRound(g, r, 14, hot ? Color.FromArgb(214, 76, 92) : Theme.CrimsonLight);
-                        ToolIcon(g, i, r, under);
+                        bool off = (i == Left || i == Right) && !Can(i);
+                        Theme.FillRound(g, r, 14, off ? Color.FromArgb(150, Theme.CrimsonDark) : hot ? Color.FromArgb(214, 76, 92) : Theme.CrimsonLight);
+                        ToolIcon(g, i, r, under, off);
                     }
                     else
                     {
@@ -213,7 +222,10 @@ namespace ArpitaApp
 
                 if (hover.HasValue && hover.Value >= 0 && hover.Value < n)
                 {
-                    string label = hover.Value == 4 && under ? "Back up to the land" : hover.Value < Tools ? ToolNames[hover.Value] : Roster.Find(ids[hover.Value - Tools]).Name + "'s controls";
+                    int hv = hover.Value;
+                    WorldPlace? to = hv == Left || hv == Right ? Places.Next(place, hv == Left ? -1 : 1) : null;
+                    string label = hv == DiveAt && under ? "Back up to the land" : hv == Left || hv == Right ? (to == null ? "Nothing further this way" : under ? "Come up first" : "To " + Places.Title(to.Value))
+                        : hv < Tools ? ToolNames[hv] : Roster.Find(ids[hv - Tools]).Name + "'s controls";
                     float tw = Theme.Measure(g, label, Theme.F(13)) + 20;
                     float cx = Pad + hover.Value * (Item + Gap) + Item / 2;
                     float lx = Math.Max(0, Math.Min(wl - tw, cx - tw / 2));
@@ -226,9 +238,10 @@ namespace ArpitaApp
         }
 
         /// <summary>Pixel icons for the treat jar, party popper and camera.</summary>
-        private static void ToolIcon(Graphics g, int i, RectangleF r, bool under)
+        private static void ToolIcon(Graphics g, int i, RectangleF r, bool under, bool off = false)
         {
             Frame f;
+            string[] right = { "......k....", "......kk...", "kkkkkkklk..", "klllllllkk.", "kllllllllk.", "klllllllkk.", "kkkkkkklk..", "......kk...", "......k...." };
             if (i == 1) f = Pix.Treats["bone"];
             else if (i == 2) f = Pix.Map(
                 "......y.p..",
@@ -240,13 +253,14 @@ namespace ArpitaApp
                 "kpyrrk..p..",
                 "krrrk......",
                 "kkkk.......");
-            else if (i == 4)
+            else if (i == Left || i == Right) { f = Pix.Map(right); if (i == Left) f = Pix.Mirror(f); }
+            else if (i == DiveAt)
             {
                 string[] down = { "....kkk....", "....kck....", "....kck....", ".kkkkckkkk.", "..kcccccck.", "...kcccck..", "....kcck...", "b..b.kk.b..", ".bb.bbbb.bb", "..........." };
                 string[] up = { ".....kk....", "....kcck...", "...kcccck..", "..kcccccck.", ".kkkkckkkk.", "....kck....", "....kck....", "b..bkkk.b..", ".bb.bbbb.bb", "..........." };
                 f = Pix.Map(under ? up : down);
             }
-            else if (i == 5) f = Pix.Map(
+            else if (i == ChatAt) f = Pix.Map(
                 ".kkkkkkkkk.",
                 "kwwwwwwwwwk",
                 "kwrrwwwrrwk",
@@ -272,7 +286,11 @@ namespace ArpitaApp
             g.InterpolationMode = InterpolationMode.NearestNeighbor;
             g.PixelOffsetMode = PixelOffsetMode.Half;
             using (Bitmap b = SpriteLibrary.ToBitmap(f.Px, f.W, f.H, 1))
-                g.DrawImage(b, r.X + (r.Width - f.W * s) / 2, r.Y + (r.Height - f.H * s) / 2, f.W * s, f.H * s);
+            using (var fade = new ImageAttributes())
+            {
+                fade.SetColorMatrix(new ColorMatrix { Matrix33 = off ? 0.35f : 1 });
+                g.DrawImage(b, new Rectangle((int)(r.X + (r.Width - f.W * s) / 2), (int)(r.Y + (r.Height - f.H * s) / 2), (int)(f.W * s), (int)(f.H * s)), 0, 0, f.W, f.H, GraphicsUnit.Pixel, fade);
+            }
             g.InterpolationMode = InterpolationMode.HighQualityBicubic;
             g.PixelOffsetMode = PixelOffsetMode.Default;
         }

@@ -63,7 +63,7 @@ namespace ArpitaApp
     /// Pixel-art scenery for the land and water, painted by code. One scenery pixel is 2 points, the same as
     /// the animals'. The Mac app paints the same pictures in mac/Sources/Scenery.swift.
     /// </summary>
-    internal static class Scenery
+    internal static partial class Scenery
     {
         public const double Px = 2;
         /// <summary>Points of land above its waterline, below it (the shore slopes under the water), and room for trees.</summary>
@@ -120,21 +120,25 @@ namespace ArpitaApp
         // ================= the land =================
 
         /// <summary>snow: 0 (none) to 3 (deep), settling on the grass, bushes and palms.</summary>
-        public static Canvas Land(double width, int snow = 0, SeasonLook look = null)
+        public static Canvas Land(double width, int snow = 0, SeasonLook look = null, WorldPlace place = WorldPlace.Beach)
         {
             look = look ?? SeasonLook.Plain;
+            PlaceLook here = Look(place);
+            bool beachy = place == WorldPlace.Beach;          // the seasons colour the beach; the other worlds keep their own look
+            if (!Places.Snows(place)) snow = 0;
+            if (!beachy && SpriteLibrary.ReadPng("Art.places." + Places.Key(place) + "-land.png") is Frame painted) return Painted(width, painted, snow);
             int w = (int)(width / Px) + 1, sky = (int)(TreeRoom / Px), shore = sky + (int)(LandAbove / Px);
             var c = new Canvas(w, shore + (int)(LandBelow / Px));
             Rgb edge = C(38, 84, 44), g1 = C(138, 190, 84), g2 = C(108, 168, 72), g3 = C(86, 146, 62), s1 = C(244, 220, 160), s2 = C(230, 200, 138), wet = C(196, 160, 104);
             Rgb b1 = C(126, 184, 86), b2 = C(86, 146, 66), b3 = C(58, 112, 54), white = C(255, 255, 255), cold = C(220, 235, 250);
-            if (look.Grass != null) { edge = C(look.Grass[0]); g1 = C(look.Grass[1]); g2 = C(look.Grass[2]); g3 = C(look.Grass[3]); }
-            if (look.Bush != null) { b1 = C(look.Bush[0]); b2 = C(look.Bush[1]); b3 = C(look.Bush[2]); }
+            if (!beachy) { edge = here.Grass[0]; g1 = here.Grass[1]; g2 = here.Grass[2]; g3 = here.Grass[3]; b1 = here.Bush[0]; b2 = here.Bush[1]; b3 = here.Bush[2]; s1 = here.Shore[0]; s2 = here.Shore[1]; wet = here.Shore[2]; }
+            if (beachy && look.Grass != null) { edge = C(look.Grass[0]); g1 = C(look.Grass[1]); g2 = C(look.Grass[2]); g3 = C(look.Grass[3]); }
+            if (beachy && look.Bush != null) { b1 = C(look.Bush[0]); b2 = C(look.Bush[1]); b3 = C(look.Bush[2]); }
             int Top(int x) => sky + 2 + (int)(Noise(x / 46.0, 1) * 6 + Noise(x / 11.0, 2) * 2);
             int Beach(int x) => shore - 17 + (int)(Noise(x / 38.0, 3) * 7 + Noise(x / 9.0, 4) * 2);
 
-            Palm(c, (int)(w * 0.055), Top((int)(w * 0.055)) + 5, 1);
-            Palm(c, (int)(w * 0.93), Top((int)(w * 0.93)) + 5, -1);
-            for (int i = 0; i < 9; i++)
+            if (beachy) { Palm(c, (int)(w * 0.055), Top((int)(w * 0.055)) + 5, 1); Palm(c, (int)(w * 0.93), Top((int)(w * 0.93)) + 5, -1); }
+            for (int i = 0; i < (beachy ? 9 : 0); i++)
             {
                 int x = (int)((i + 0.25 + Hash(i, 7) * 0.5) / 9 * w), r = 6 + (int)(Hash(i, 8) * 5);
                 Blob(c, x, Top(x) - 1, r, r * 2 / 3, b1, b2, b3, edge);
@@ -168,8 +172,9 @@ namespace ArpitaApp
                 if (Hash(x, 13) > 0.7) Set(c, x, b + 1, g3);
             }
             Rgb[] petals = { C(255, 255, 255), C(255, 160, 188), C(255, 214, 92), C(190, 150, 236) };
-            if (look.Flowers != null) petals = Array.ConvertAll(look.Flowers, C);
-            double blooms = look.Base == "spring" ? 0.65 : look.Base == "autumn" || look.Id == "holi" ? 0.5 : 0.3;
+            if (!beachy) petals = here.Flowers;
+            else if (look.Flowers != null) petals = Array.ConvertAll(look.Flowers, C);
+            double blooms = !beachy ? 0.45 : look.Base == "spring" ? 0.65 : look.Base == "autumn" || look.Id == "holi" ? 0.5 : 0.3;
             for (int i = 0; i < w / 9; i++)
             {
                 int x = (int)(Hash(i, 40) * w), t = Top(x) + 6, b = Beach(x) - 3;
@@ -182,7 +187,7 @@ namespace ArpitaApp
                 }
                 else { Set(c, x, y, edge); Set(c, x, y - 1, g3); Set(c, x - 1, y - 1, edge); Set(c, x + 1, y - 2, edge); Set(c, x + 1, y - 1, g3); }
             }
-            for (int i = 0; i < w / 60; i++)
+            for (int i = 0; i < (beachy ? w / 60 : 0); i++)
             {
                 int x = (int)(Hash(i, 50) * w), y = shore - 9 + (int)(Hash(i, 51) * 4);
                 if (Hash(i, 52) < 0.5) Blob(c, x, y, 2 + (int)(Hash(i, 53) * 2), 1, C(214, 212, 206), C(172, 170, 168), C(130, 128, 130), C(86, 82, 86));
@@ -197,7 +202,25 @@ namespace ArpitaApp
                             for (int k = 0; k < snow && y + k < c.H; k++) if ((c.Px[(y + k) * w + x] >> 24) > 200) Set(c, x, y + k, k == snow - 1 && snow > 1 ? cold : white);
                             y += 4;
                         }
-            Things(c, w, look, Top, Beach);
+            if (beachy) Things(c, w, look, Top, Beach);
+            return c;
+        }
+
+        /// <summary>The other worlds' land is painted (tools/place_art.py): repeated across the screen, with the snow settling on it.</summary>
+        private static Canvas Painted(double width, Frame f, int snow)
+        {
+            int w = (int)(width / Px) + 1, sky = (int)(TreeRoom / Px);
+            var c = new Canvas(w, f.H);
+            for (int y = 0; y < f.H; y++) for (int x = 0; x < w; x++) c.Px[y * w + x] = f.Px[y * f.W + x % f.W];
+            Rgb white = C(255, 255, 255), cold = C(220, 235, 250);
+            if (snow > 0)
+                for (int x = 0; x < w; x++)
+                    for (int y = 1; y < sky + 14; y++)
+                        if ((c.Px[y * w + x] >> 24) > 200 && (c.Px[(y - 1) * w + x] >> 24) == 0)
+                        {
+                            for (int k = 0; k < snow && y + k < c.H; k++) if ((c.Px[(y + k) * w + x] >> 24) > 200) Set(c, x, y + k, k == snow - 1 && snow > 1 ? cold : white);
+                            y += 4;
+                        }
             return c;
         }
 
@@ -251,10 +274,10 @@ namespace ArpitaApp
         // ================= the sea =================
 
         private static readonly Rgb SeaTop = C(86, 196, 214);
-        private static Rgb SeaColor(double t)
+        private static Rgb SeaColor(double t, PlaceLook here)
         {
-            double[] at = { 0, 0.14, 0.45, 0.8, 1 };
-            Rgb[] k = { SeaTop, C(54, 166, 200), C(30, 116, 170), C(18, 76, 132), C(14, 58, 108) };
+            double[] at = here.SeaAt;
+            Rgb[] k = here.Sea;
             for (int i = 1; i < at.Length; i++) if (t <= at[i]) return k[i - 1].Mix(k[i], (t - at[i - 1]) / (at[i] - at[i - 1]));
             return k[4];
         }
@@ -262,13 +285,14 @@ namespace ArpitaApp
         private static int Dune(int x, int h) => h - (int)(Shore.Seabed / Px) + (int)(Noise(x / 52.0, 71) * 9);
 
         /// <summary>The whole sea: surface at the top, seabed at the bottom.</summary>
-        public static Canvas Sea(double width, double depth)
+        public static Canvas Sea(double width, double depth, WorldPlace place = WorldPlace.Beach)
         {
+            PlaceLook here = Look(place);
             int w = (int)(width / Px) + 1, h = (int)(depth / Px), bed = (int)(Shore.Seabed / Px);
             var c = new Canvas(w, h);
             const int bands = 18;
             var colors = new uint[bands + 1];
-            for (int i = 0; i <= bands; i++) colors[i] = SeaColor(i / (double)bands).Argb();
+            for (int i = 0; i <= bands; i++) colors[i] = SeaColor(i / (double)bands, here).Argb();
             for (int y = 0; y < h; y++)
             {
                 double v = y / (double)h * bands;
@@ -279,25 +303,26 @@ namespace ArpitaApp
                 double x0 = (r + Hash(r, 60) * 0.8) / 9 * w * 1.15 - 10, wide = 7 + Hash(r, 61) * 16, len = h * (0.4 + Hash(r, 62) * 0.35);
                 for (int y = 0; y < (int)len; y++)
                 {
-                    double a = 0.17 * (1 - y / len);
+                    double a = here.Beam * (1 - y / len);
                     int left = (int)(x0 - y * 0.28), span = (int)(wide + y * 0.09);
                     for (int x = left; x < left + span; x++) if (a * 6 > Dither(x & 3, y) * 0.55) Set(c, x, y, C(210, 246, 250), a);
                 }
             }
-            Rgb sand = C(214, 196, 146);
+            Rgb sand = here.Bed;
             for (int x = 0; x < w; x++)
             {
-                for (int y = h - bed - 8 - (int)(Noise(x / 70.0, 70) * 18); y < h; y++) Set(c, x, y, C(30, 92, 132));
+                for (int y = h - bed - 8 - (int)(Noise(x / 70.0, 70) * 18); y < h; y++) Set(c, x, y, here.Far);
                 int near = Dune(x, h);
                 for (int y = near; y < h; y++)
                 {
                     double t = (y - near) / (double)bed;
                     bool ripple = Math.Sin(y * 0.9 + Noise(x / 16.0, 72) * 7) > 0.72;
-                    Rgb k = sand.Mix(C(112, 132, 140), 0.25 + t * 0.4);
-                    Set(c, x, y, y == near ? C(236, 224, 178) : ripple ? k.Mix(C(60, 90, 110), 0.22) : k);
+                    Rgb k = place == WorldPlace.Beach ? sand.Mix(C(112, 132, 140), 0.25 + t * 0.4) : sand.Mix(here.Far.Mix(C(112, 132, 140), 0.5), 0.25 + t * 0.4);
+                    Set(c, x, y, y == near ? here.BedTop : ripple ? k.Mix(place == WorldPlace.Beach ? C(60, 90, 110) : here.Far, 0.22) : k);
                 }
             }
-            for (int i = 0; i < w / 46; i++)
+            PaintBed(c, place, w, h, bed);
+            for (int i = 0; i < (place == WorldPlace.Beach ? w / 46 : 0); i++)
             {
                 int x = (int)((i + Hash(i, 80)) * 46), y = h - bed + 8 + (int)(Hash(i, 81) * 12), r = 4 + (int)(Hash(i, 82) * 9);
                 double k = Hash(i, 83);
@@ -340,9 +365,10 @@ namespace ArpitaApp
         }
 
         /// <summary>Seaweed swaying (frame 0..3). thin = a clump of sea grass. (x, foot): where it grows from.</summary>
-        private static void Weed(Canvas c, int x0, int foot, int height, bool thin, int seed, int frame)
+        private static void Weed(Canvas c, int x0, int foot, int height, bool thin, int seed, int frame, WorldPlace place = WorldPlace.Beach)
         {
-            Rgb dark = C(20, 78, 66), mid = C(38, 130, 84), hi = C(96, 184, 104);
+            Rgb[] wk = Look(place).Weed;
+            Rgb dark = wk[0], mid = wk[1], hi = wk[2];
             for (int s = 0; s < (thin ? 6 : 3); s++)
             {
                 int tall = (int)(height * (0.6 + Hash(s, seed) * 0.4)), root = x0 - 15 + (thin ? 8 + s * 3 : 9 + s * 6);
@@ -365,8 +391,9 @@ namespace ArpitaApp
         public const double BedStrip = 300;
 
         /// <summary>What grows on the seabed, in one of its four swaying frames.</summary>
-        public static Canvas Bed(double width, IEnumerable<Dictionary<string, object>> decorations, int frame)
+        public static Canvas Bed(double width, IEnumerable<Dictionary<string, object>> decorations, int frame, WorldPlace place = WorldPlace.Beach)
         {
+            if (place != WorldPlace.Beach) decorations = null;          // her decorations are on the beach's seabed
             int w = (int)(width / Px) + 1, h = (int)(BedStrip / Px);
             var c = new Canvas(w, h);
             int n = Math.Max(4, (int)(width / 150));
@@ -374,7 +401,7 @@ namespace ArpitaApp
             {
                 bool thin = Hash(i, 91) < 0.4;
                 int x = (int)((i + 0.15 + Hash(i, 93) * 0.7) / n * w), foot = h - 1 - (int)((Shore.Seabed - 26 - Hash(i, 94) * 22) / Px);
-                Weed(c, x, foot, thin ? 20 : 46 + (int)(Hash(i, 92) * 60), thin, i, (frame + i) % 4);
+                Weed(c, x, foot, thin ? 20 : 46 + (int)(Hash(i, 92) * 60), thin, i, (frame + i) % 4, place);
             }
             int k = 0;
             foreach (var d in decorations ?? new Dictionary<string, object>[0])
@@ -408,8 +435,9 @@ namespace ArpitaApp
         /// <summary>Points the back strip reaches above and below the front edge of the water.</summary>
         public const double BackUp = Shore.WaterTop + 10, BackDown = 4;
         /// <summary>The top of the water seen at a shallow angle, with the small waves along the beach.</summary>
-        public static Canvas BackStrip(double width)
+        public static Canvas BackStrip(double width, WorldPlace place = WorldPlace.Beach)
         {
+            PlaceLook here = Look(place);
             int w = (int)((width + WaveLoop) / Px) + 1, h = (int)((BackUp + BackDown) / Px);
             var c = new Canvas(w, h);
             int face = (int)(10 / Px) + 3;
@@ -417,35 +445,39 @@ namespace ArpitaApp
                 for (int x = 0; x < w; x++)
                 {
                     double t = (y - face) / (double)(h - face);
-                    Set(c, x, y, t + Dither(x, y) * 0.3 > 0.7 ? C(96, 204, 218) : C(120, 218, 226));
+                    Set(c, x, y, t + Dither(x, y) * 0.3 > 0.7 ? here.Top0 : here.Top1);
                 }
             for (int i = 0; i < 14; i++)
             {
                 int x = (int)(Hash(i, 100) * 64), y = face + 4 + (int)(Hash(i, 101) * Math.Max(1, h - face - 7)), n = 3 + (int)(Hash(i, 102) * 6);
-                for (int k = 0; k < w; k += 64) c.Fill(k + x, y, n, 1, (i % 3 == 0 ? C(232, 251, 253) : C(160, 234, 238)).Argb());
+                for (int k = 0; k < w; k += 64) c.Fill(k + x, y, n, 1, (i % 3 == 0 ? C(232, 251, 253) : place == WorldPlace.Beach ? C(160, 234, 238) : here.Top1.Mix(C(255, 255, 255), 0.35)).Argb());
             }
-            Crest(c, false, 10);
+            PaintPads(c, place, face);
+            Crest(c, false, 10, place);
             return c;
         }
 
         public const double FrontUp = 6, FrontDown = 78;
         /// <summary>The front edge of the water: its waves, and a tint over whatever is floating in it.</summary>
-        public static Canvas FrontStrip(double width)
+        public static Canvas FrontStrip(double width, WorldPlace place = WorldPlace.Beach)
         {
+            Rgb front = Look(place).Front;
             int w = (int)((width + WaveLoop) / Px) + 1, h = (int)((FrontUp + FrontDown) / Px);
             var c = new Canvas(w, h);
             for (int y = 10; y < h; y++)
             {
                 double a = 0.46 * Math.Min(1, (h - y) / 8.0);
-                uint k = C(51, 168, 194).Argb(a);
+                uint k = front.Argb(a);
                 for (int x = 0; x < w; x++) c.Px[y * w + x] = k;
             }
-            Crest(c, true, 10);
+            Crest(c, true, 10, place);
             return c;
         }
 
-        private static void Crest(Canvas c, bool front, int rows)
+        private static void Crest(Canvas c, bool front, int rows, WorldPlace place = WorldPlace.Beach)
         {
+            PlaceLook here = Look(place);
+            Rgb second = place == WorldPlace.Beach ? C(170, 232, 240) : here.Sea[0].Mix(C(255, 255, 255), 0.4);
             for (int x = 0; x < c.W; x++)
             {
                 double a = x / 64.0 * 2 * Math.PI;
@@ -453,7 +485,7 @@ namespace ArpitaApp
                 for (int y = t; y < rows; y++)
                 {
                     int k = y - t;
-                    Rgb col = k == 0 ? C(244, 253, 255) : k == 1 ? C(170, 232, 240) : front ? C(51, 168, 194) : C(120, 218, 226);
+                    Rgb col = k == 0 ? C(244, 253, 255) : k == 1 ? second : front ? here.Front : here.Top1;
                     c.Px[y * c.W + x] = col.Argb(k < 2 ? 0.95 : front ? 0.46 : 1);
                 }
             }
@@ -462,19 +494,22 @@ namespace ArpitaApp
         // ================= little things =================
 
         /// <summary>A school of three fish, facing right.</summary>
-        public static Canvas School(int i)
+        public static Canvas School(int i, WorldPlace place = WorldPlace.Beach)
         {
             var c = new Canvas(58, 28);
-            Rgb[] kinds = { C(255, 170, 70), C(250, 226, 96), C(130, 214, 236) };
+            Rgb[][] fish = Look(place).Fish;
+            Rgb[] kinds = { fish[0][0], fish[1][0], fish[2][0] };
             for (int k = 0; k < 3; k++)
             {
-                Rgb body = i == 2 && k == 2 ? C(244, 130, 160) : kinds[i % 3], line = body.Mix(C(30, 40, 80), 0.6), belly = body.Mix(C(255, 255, 255), 0.35);
+                Rgb body = i == 2 && k == 2 && place == WorldPlace.Beach ? C(244, 130, 160) : kinds[(i + (place == WorldPlace.Beach ? 0 : k)) % 3], mark = fish[(i + (place == WorldPlace.Beach ? 0 : k)) % 3][1], line = body.Mix(C(30, 40, 80), 0.6), belly = body.Mix(C(255, 255, 255), 0.35);
                 int ox = k * 20, oy = new[] { 9, 0, 17 }[k];
                 int[][] rows = { new[] { 7, 9 }, new[] { 5, 11 }, new[] { 4, 12 }, new[] { 4, 13 }, new[] { 4, 12 }, new[] { 5, 11 }, new[] { 7, 9 } };
                 for (int y = 0; y < 7; y++) for (int x = rows[y][0]; x <= rows[y][1]; x++) Set(c, ox + x, oy + y + 1, x == rows[y][0] || x == rows[y][1] || y == 0 || y == 6 ? line : y < 3 ? body : belly);
                 foreach (var p in new[] { new[] { 3, 4 }, new[] { 2, 3 }, new[] { 2, 5 }, new[] { 1, 2 }, new[] { 1, 6 }, new[] { 1, 3 }, new[] { 1, 5 } }) Set(c, ox + p[0], oy + p[1], line);
                 Set(c, ox + 11, oy + 3, C(20, 24, 40));
-                if (i != 1) c.Fill(ox + 8, oy + 2, 1, 5, 0xFFFFFFFF);
+                if (place == WorldPlace.Beach) { if (i != 1) c.Fill(ox + 8, oy + 2, 1, 5, 0xFFFFFFFF); }
+                else if (place == WorldPlace.Arctic) { if (k % 2 == 0) c.Fill(ox + 6, oy + 5, 6, 2, mark.Argb()); else c.Fill(ox + 5, oy + 3, 7, 1, mark.Argb()); }      // an Arctic char's red belly; a stripe
+                else { c.Fill(ox + 5 + k % 3, oy + 2, 3, 3, mark.Argb()); if (k % 2 == 1) c.Fill(ox + 9, oy + 5, 2, 2, mark.Argb()); }      // koi patches
             }
             return c;
         }

@@ -6,24 +6,25 @@ using OllyCore;
 namespace ArpitaCore
 {
     /// <summary>
-    /// Arpita's family: Arpit (her twin), Antra (her sister), Mama Soni and Papa Soni. What they do together (photos, hugs, bhangra,
+    /// Arpita's family: Arpit (her twin), Antra (her sister), Mama Soni and Papa Soni; and her best friends, Diya and Tierra. What they do together (photos, hugs, bhangra,
     /// arguments, the siblings' tussle, a coin toss) is in Art/family.json; Mama's velna, Papa's pranks and the bus's goodbye are
     /// here. Their words are in personality.json, their pictures come from tools/family_art.py. The Mac app has the same in
     /// mac/Sources/Family.swift.
     /// </summary>
     public static class Family
     {
-        public const string Arpit = "arpit", Antra = "antra", Mama = "mama", Papa = "papa";
-        public static readonly string[] Ids = { Arpit, Antra, Mama, Papa };
+        public const string Arpit = "arpit", Antra = "antra", Mama = "mama", Papa = "papa", Diya = "diya", Tierra = "tierra";
+        public static readonly string[] Ids = { Arpit, Antra, Mama, Papa, Diya, Tierra };
         public static bool Is(string id) => Array.IndexOf(Ids, id) >= 0;
         public static readonly Dictionary<string, string[]> Outfits = new Dictionary<string, string[]>
         {
             [Arpit] = new[] { "default", "navy", "forest" }, [Antra] = new[] { "default", "wine", "sage" }, [Mama] = new[] { "default", "teal", "saffron" }, [Papa] = new[] { "default", "olive", "denim" },
+            [Diya] = new[] { "default", "cream", "denim" }, [Tierra] = new[] { "default", "royal", "rose" },
         };
         /// <summary>Things that float by while they're at it (Art/dogprops): drawn where the effect is.</summary>
         public static readonly HashSet<string> Props = new HashSet<string> { "camera", "phone", "chai", "note", "flash", "coin", "coin_heads", "coin_tails", "tussle" };
         /// <summary>What their first outfit is called.</summary>
-        public static string FirstLook(string id) => id == Arpit ? "Maroon" : id == Antra ? "Black" : id == Mama ? "Pink" : "Tan";
+        public static string FirstLook(string id) => id == Arpit ? "Maroon" : id == Antra ? "Black" : id == Mama ? "Pink" : id == Diya ? "Brown" : id == Tierra ? "Black" : "Tan";
 
         /// <summary>The ones that aren't in family.json: whose button, key, button, hint.</summary>
         private static readonly string[][] Own =
@@ -43,6 +44,8 @@ namespace ArpitaCore
             Add(Antra, "Antra", "Arpita's sister", "She comes over quietly", "Arpita's sister. Quiet and sweet, until Arpita is wrong about something.", 0xFF8C86B8, new[] { 2, 4, 2, 4, 3 }, 36, 95);
             Add(Mama, "Mama Soni", "Arpita's mom", "She's coming, she's coming", "All love, until somebody tests her. She keeps a velna for that.", 0xFFD98AA0, new[] { 4, 4, 4, 5, 2 }, 34, 105);
             Add(Papa, "Papa Soni", "Arpita's dad", "He walks over in style", "Best dressed man on the beach, and behind every prank on it.", 0xFFC99A5B, new[] { 3, 4, 5, 5, 3 }, 36, 92);
+            Add(Diya, "Diya", "Arpita's best friend", "On her way, two minutes", "One of Arpita's best friends. Warm smile, cozy scarf, and always up for a story.", 0xFFB08CC4, new[] { 4, 4, 3, 5, 2 }, 37, 98);
+            Add(Tierra, "Tierra", "Arpita's best friend", "She's coming, hold on", "One of Arpita's best friends. Big smile, bigger hype, and the first one to dance.", 0xFF7E93C8, new[] { 4, 5, 3, 4, 2 }, 36, 96);
         }
 
         // ================= What they do together (family.json) =================
@@ -59,6 +62,8 @@ namespace ArpitaCore
             public readonly List<Dictionary<string, object>> Fx = new List<Dictionary<string, object>>();
         }
         public static readonly List<Doing> Together = new List<Doing>();
+        /// <summary>How the Santa hat sits on somebody whose head is smaller than Arpita's: size, and how far down (fine pixels).</summary>
+        public static readonly Dictionary<string, double[]> Hats = new Dictionary<string, double[]>();
         private static string[] twins = new string[0];
 
         public static void Load(string json)
@@ -67,6 +72,8 @@ namespace ArpitaCore
             var root = Json.Obj(Json.TryParse(json ?? ""));
             string[] Names(object o) => (Json.Arr(o) ?? new List<object>()).OfType<string>().ToArray();
             twins = Names(Json.Get(root, "twins"));
+            Hats.Clear();
+            foreach (var kv in Json.Obj(Json.Get(root, "hats")) ?? new Dictionary<string, object>()) { var a = Json.Arr(kv.Value); if (a != null && a.Count == 2) Hats[kv.Key] = new[] { Json.Num(a[0]) ?? 1, Json.Num(a[1]) ?? 13 }; }
             foreach (object o in Json.Arr(Json.Get(root, "together")) ?? new List<object>())
             {
                 var j = Json.Obj(o);
@@ -168,7 +175,7 @@ namespace ArpitaCore
         {
             DesktopPet p = Find(pets, Papa);
             if (!Land(ctx) || !Ready(p, ctx, asked)) return false;
-            var can = pets.Where(o => o != p && !(o is AtlasPet) && !(o is DogPet) && Ready(o, ctx, asked)).OrderBy(o => (o.Info.IsPerson ? 0 : 1) + Rng.Range(0, 1.4)).ToList();
+            var can = pets.Where(o => o != p && !(o is AtlasPet) && !(o is DogPet) && Ready(o, ctx, asked)).OrderBy(o => (o.Info.IsPerson ? 0 : 1) + Rng.Range(0, 1.4) + Math.Abs(o.Pos.X - p.Pos.X) / 600).ToList();      // someone nearby, usually a person
             if (can.Count == 0) return false;
             p.EndErrand();
             return p.Give(new Boo(can[0], pets));
@@ -518,7 +525,8 @@ namespace ArpitaCore
                     if (T - dt <= 0) ctx.World.Voice.Speak(p, "prank");
                     if (p.HasLane) { p.LaneTarget = Math.Max(0, them.Lane - 1); p.Lane += MathUtil.Clamp(p.LaneTarget - p.Lane, -40 * dt, 40 * dt); }
                     p.Show("walk");
-                    if (p.MoveTo(them.Pos.X + (right ? -1 : 1) * (them.Info.IsPerson ? 34 : 24 + them.WidthPt * 0.3), 46, dt, ctx, 4)) { part = 1; t = 0; p.FacingRight = right; }
+                    double behind = them.Pos.X + (right ? -1 : 1) * (them.Info.IsPerson ? 34 : 24 + them.WidthPt * 0.3);
+                    if (p.MoveTo(behind, Math.Abs(behind - p.Pos.X) > 140 ? 95 : 46, dt, ctx, 4)) { part = 1; t = 0; p.FacingRight = right; }      // hurries over, tiptoes the last bit
                     Stand(p, ctx);
                     return true;
                 case 1:

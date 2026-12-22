@@ -42,7 +42,7 @@ final class ClubVisit {
 extension OceanWorldModel {
     /// Off to the club, if there's a free spot (the tall ones never get the floating ones).
     @discardableResult func goClub(_ a: OceanActor) -> Bool {
-        guard underwater, flood == 1, a.place == .water, a.habitat != .paddler, a.habitat != .land, a.club == nil else { return false }
+        guard underwater, flood == 1, place == .beach, a.place == .water, a.habitat != .paddler, a.habitat != .land, a.club == nil else { return false }
         let taken = Set(actors.compactMap { $0.club?.spot })
         var can = [0, 1, 2].filter { !taken.contains($0) }
         if can.isEmpty && a.body("idle").height * a.pet.scale <= 80 { can = [3, 4].filter { !taken.contains($0) } }
@@ -83,6 +83,7 @@ extension OceanWorldModel {
 
     /// Everyone who can: to the club. False if there's nobody to go.
     func everyoneToClub() -> Bool {
+        guard place == .beach else { return false }
         let who = actors.filter { $0.place == .water && $0.habitat != .paddler }
         for a in who { a.wantsClub = true }
         return !who.isEmpty

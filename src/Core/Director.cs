@@ -15,6 +15,8 @@ namespace ArpitaCore
     {
         // How often things happen (chances per second while the animals involved are free).
         public double NightBedtimeRate = 1 / 70.0, DayVisitRate = 1 / 420.0;
+        /// <summary>People stay out this long after they're brought out, and go inside a quarter as often as the animals go home.</summary>
+        public const double PeopleSettle = 180, PeopleHomeRate = 0.25;
         public double DogNapRate = 1 / 200.0, GillyRideRate = 1 / 150.0, QuackyRideRate = 1 / 8.0;
         public double SprayRate = 1 / 45.0, TwixScareRate = 1 / 40.0, TaterSoakRate = 1 / 120.0;
 
@@ -75,6 +77,13 @@ namespace ArpitaCore
         {
             World w = ctx.World;
             if (!w.HomesOn) { w.Homes.Clear(); return; }
+            if (ctx.Shore != null && ctx.Shore.Place != WorldPlace.Beach)
+            {
+                // The homes, the cottage and the club are at the beach; only the signpost comes along.
+                w.Homes.RemoveAll(h => h.Kind.Kind != "sign" || !w.SignOn);
+                if (w.SignOn && w.Homes.Count == 0) w.Homes.Add(new Home { Kind = HomeKinds.Find("sign"), X = ctx.Screen.MinX + (ctx.Screen.MaxX - ctx.Screen.MinX) * 0.86 });
+                return;
+            }
             var needed = new List<string>();
             ArpitasHouse(ctx);
             if (ctx.Shore != null && w.SignOn) needed.Add("sign");      // first, so the homes keep clear of it
@@ -287,11 +296,11 @@ namespace ArpitaCore
         private void Snow(double dt, PetContext ctx, IList<DesktopPet> pets)
         {
             World w = ctx.World;
-            if (!w.Snowing) return;
+            if (!w.Snowing || ctx.Shore != null && ctx.Shore.Place != WorldPlace.Beach) return;      // nowhere to shelter away from the beach
             var crowd = new Dictionary<double, int>();
             foreach (DesktopPet p in pets)
             {
-                if (!Free(p, ctx, 3) || p is AtlasPet) continue;
+                if (!Free(p, ctx, 3) || p is AtlasPet || p.Info.IsPerson) continue;      // people like the snow
                 if (p.Errand != null && (p.Errand.Kind == "shelter" || p.Errand.Kind == "home" && w.HomeOf(p.Info.Id) != null)) continue;
                 if (!Rng.Chance(dt * 1.2)) continue;   // they notice one by one
                 p.Give(ShelterFor(p, ctx, crowd));
@@ -372,6 +381,7 @@ namespace ArpitaCore
                 if (p is AtlasPet || !Free(p, ctx, 1) || p.Errand != null) continue;
                 if (p.Activity == PetActivity.Chasing || p.Activity == PetActivity.Fleeing) continue;
                 double rate = w.IsNight ? NightBedtimeRate : DayVisitRate;
+                if (p.Info.IsPerson) { if (p.OutFor < PeopleSettle) continue; rate *= PeopleHomeRate; }
                 if (Rng.Chance(rate * dt)) p.Give(HomeVisit(p, ctx, w.IsNight));
             }
 

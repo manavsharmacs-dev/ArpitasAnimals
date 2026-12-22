@@ -61,7 +61,7 @@ namespace ArpitaCore
                     items.RemoveAt(2);
                     foreach (string[] t in Manav.Things) items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = t[0], Label = t[1], Hint = t[2], NeedsOut = true });
                     break;
-                case Family.Arpit: case Family.Antra: case Family.Mama: case Family.Papa:
+                case Family.Arpit: case Family.Antra: case Family.Mama: case Family.Papa: case Family.Diya: case Family.Tierra:
                     items.RemoveAt(2);
                     foreach (string[] t in Family.Things(pet.Id)) items.Add(new PanelItem { Kind = PanelItemKind.Action, Key = t[0], Label = t[1], Hint = t[2], NeedsOut = true });
                     break;

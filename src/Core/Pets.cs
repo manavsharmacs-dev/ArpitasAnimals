@@ -56,6 +56,8 @@ namespace ArpitaCore
         public bool Done { get; protected set; }
         /// <summary>Gone, without walking off (the bus has him).</summary>
         public void Vanish() => Done = true;
+        /// <summary>Seconds since it was brought out.</summary>
+        public double OutFor;
 
         /// <summary>On the land: how far back it stands from the front of the beach (points), and where it's heading.</summary>
         public double Lane, LaneTarget;
@@ -124,6 +126,7 @@ namespace ArpitaCore
         public void Tick(double dt, PetContext ctx)
         {
             if (SpeechLine != null && (speechLeft -= dt) <= 0) SpeechLine = null;
+            OutFor += dt;
             InWorld = ctx.Shore != null;
             if (ctx.Shore != null) ctx = ctx.Shore.For(this, ctx);
             if (Errand != null && (Done || OwnActivity == PetActivity.Leaving)) { Errand = null; Pitch = 0; }

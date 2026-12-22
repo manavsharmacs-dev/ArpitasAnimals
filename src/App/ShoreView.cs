@@ -19,6 +19,7 @@ namespace ArpitaApp
 
         private readonly Dictionary<string, Canvas> made = new Dictionary<string, Canvas>();
         private double width, depth;
+        private WorldPlace place;
         public List<Dictionary<string, object>> Decorations = new List<Dictionary<string, object>>();
         private static Frame caveArt;
         /// <summary>Goes up whenever a piece has to be painted again.</summary>
@@ -26,8 +27,8 @@ namespace ArpitaApp
 
         public void Fit(Shore s)
         {
-            if (s.Width == width && s.SeaDepth == depth) return;
-            width = s.Width; depth = s.SeaDepth;
+            if (s.Width == width && s.SeaDepth == depth && s.Place == place) return;
+            width = s.Width; depth = s.SeaDepth; place = s.Place;
             made.Clear(); Version++;
         }
         public void DecorationsChanged() { foreach (string k in new[] { "bed0", "bed1", "bed2", "bed3" }) made.Remove(k); Version++; }
@@ -45,21 +46,24 @@ namespace ArpitaApp
         {
             int snow = SnowLevel(w);
             SeasonLook look = w?.Look ?? SeasonLook.Plain;
-            return new Piece { Name = "land" + snow + look.Key, Art = Get("land" + snow + look.Key, () => Scenery.Land(width, snow, look)), Top = s.SurfaceY + Shore.WaterTop + s.LandRise + Scenery.LandAbove + Scenery.TreeRoom };
+            if (!Places.Snows(place)) snow = 0;
+            string name = "land" + snow + look.Key + Places.Key(place);
+            return new Piece { Name = name, Art = Get(name, () => Scenery.Land(width, snow, look, place)), Top = s.SurfaceY + Shore.WaterTop + s.LandRise + Scenery.LandAbove + Scenery.TreeRoom, X = s.Shift };
         }
-        public Piece Back(Shore s) => new Piece { Name = "back", Art = Get("back", () => Scenery.BackStrip(width)), Top = s.Waterline + Scenery.BackUp, Slide = Slide(s.Time, 11) };
-        public Piece Sea(Shore s) => new Piece { Name = "sea", Art = Get("sea", () => Scenery.Sea(width, depth)), Top = s.Waterline };
+        // On the way to another world the scenery slides by s.Shift; everyone stays with us.
+        public Piece Back(Shore s) => new Piece { Name = "back", Art = Get("back", () => Scenery.BackStrip(width, place)), Top = s.Waterline + Scenery.BackUp, Slide = Slide(s.Time, 11), X = s.Shift };
+        public Piece Sea(Shore s) => new Piece { Name = "sea", Art = Get("sea", () => Scenery.Sea(width, depth, place)), Top = s.Waterline, X = s.Shift };
         public Piece Bed(Shore s)
         {
             int f = (int)(s.Time * 2.2) % 4;
-            return new Piece { Name = "bed" + f, Art = Get("bed" + f, () => Scenery.Bed(width, Decorations, f)), Top = s.Waterline - s.SeaDepth + Scenery.BedStrip };
+            return new Piece { Name = "bed" + f, Art = Get("bed" + f, () => Scenery.Bed(width, Decorations, f, place)), Top = s.Waterline - s.SeaDepth + Scenery.BedStrip, X = s.Shift };
         }
-        public Piece Front(Shore s) => new Piece { Name = "front", Art = Get("front", () => Scenery.FrontStrip(width)), Top = s.Waterline + Scenery.FrontUp, Slide = Scenery.WaveLoop - Scenery.Px - Slide(s.Time, 19) };
+        public Piece Front(Shore s) => new Piece { Name = "front", Art = Get("front", () => Scenery.FrontStrip(width, place)), Top = s.Waterline + Scenery.FrontUp, Slide = Scenery.WaveLoop - Scenery.Px - Slide(s.Time, 19), X = s.Shift };
         public Piece School(Shore s, int i)
         {
             double dir = i % 2 == 0 ? 1 : -1, span = width + 240, at = (Scenery.Hash(i, 95) * width + s.Time * (24 + i * 7)) % span;
             string name = "fish" + i + (dir > 0 ? "R" : "L");
-            return new Piece { Name = name, Art = Get(name, () => dir > 0 ? Scenery.School(i) : Scenery.Flip(Scenery.School(i))), X = dir > 0 ? at - 120 : width + 120 - at, Top = s.Waterline - s.Height * (0.3 + 0.19 * i) + Math.Sin(s.Time * 1.4 + i) * 5 };
+            return new Piece { Name = name, Art = Get(name, () => dir > 0 ? Scenery.School(i, place) : Scenery.Flip(Scenery.School(i, place))), X = (dir > 0 ? at - 120 : width + 120 - at) + s.Shift, Top = s.Waterline - s.Height * (0.3 + 0.19 * i) + Math.Sin(s.Time * 1.4 + i) * 5 };
         }
 
         // ---------- Club Arpita, with its lights ----------
@@ -131,7 +135,7 @@ namespace ArpitaApp
             {
                 Draw(Land(s, w));
                 foreach (Thing t in Things(s, w, pets))
-                    if (t.Home != null) Pic(WorldView.Decorated(WorldView.Picture(t.Home.Kind.Kind, w, DateTime.Now), w.SnowDepth, w.Look, w.Now), t.Home.X, t.Y, t.Home.Kind.Scale, t.Home.Flip);
+                    if (t.Home != null) Pic(WorldView.Decorated(WorldView.Picture(t.Home.Kind.Kind, w, DateTime.Now), w.SnowDepth, w.Look, w.Now), t.Home.X + s.Shift, t.Y, t.Home.Kind.Scale, t.Home.Flip);
                     else if (t.Pet != null) Animal(t.Pet);
                     else if (t.Toy != null) Pic(SpriteLibrary.Prop(t.Toy.Kind), t.Toy.X, t.Y, Toy.Scale);
                     else if (t.Poop != null) Pic(SpriteLibrary.Prop(t.Poop.Big ? "poop_big" : "poop_small"), t.Poop.X, t.Y, Toy.Scale);
@@ -236,9 +240,9 @@ namespace ArpitaApp
             int top = (int)Math.Round(screen.Bottom - p.Top * dpi), bottom = (int)Math.Round(screen.Bottom - s.Bottom * dpi);
             int left = screen.Left + (int)Math.Round(p.X * dpi), slide = (int)Math.Round(p.Slide * dpi);
             int y0 = Math.Max(top, screen.Top), y1 = Math.Min(top + img.H, bottom);
-            int x0 = wide ? screen.Left : Math.Max(left, screen.Left), x1 = wide ? Math.Min(screen.Right, screen.Left + img.W - slide) : Math.Min(left + img.W, screen.Right);
+            int x0 = Math.Max(left, screen.Left), x1 = wide ? Math.Min(screen.Right, left + img.W - slide) : Math.Min(left + img.W, screen.Right);
             if (y1 <= y0 || x1 <= x0) { Hide(name); return; }
-            var part = new Rectangle(wide ? slide : x0 - left, y0 - top, x1 - x0, y1 - y0);
+            var part = new Rectangle(wide ? slide + x0 - left : x0 - left, y0 - top, x1 - x0, y1 - y0);
             string key = p.Name + part + x0 + "," + y0 + "|" + version;
             Layer l = Get(name);
             if (l.Key == key) return;
@@ -276,7 +280,7 @@ namespace ArpitaApp
                     cave = new Canvas(f.W, f.H);
                     Array.Copy(f.Px, cave.Px, f.Px.Length);
                 }
-                if (cave != null && InkyOut) Show("cave", new ShoreArt.Piece { Name = "cave", Art = cave, X = ClubRoom.CaveX(s.Width) - cave.W * Scenery.Px / 2, Top = s.Waterline - s.SeaDepth + ClubRoom.CaveUp + cave.H * Scenery.Px }, s, screen, dpi, false);
+                if (cave != null && InkyOut && s.Place == WorldPlace.Beach) Show("cave", new ShoreArt.Piece { Name = "cave", Art = cave, X = ClubRoom.CaveX(s.Width) - cave.W * Scenery.Px / 2, Top = s.Waterline - s.SeaDepth + ClubRoom.CaveUp + cave.H * Scenery.Px }, s, screen, dpi, false);
                 else Hide("cave");
                 Club(s, w, screen, dpi);
             }
