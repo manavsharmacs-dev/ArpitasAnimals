@@ -61,7 +61,8 @@ enum Family {
 
 /// Several people doing something together, on one clock.
 final class Gathering {
-    let what: Family.Doing, row: [OceanActor], center: CGFloat, lane: CGFloat, same: String?
+    let what: Family.Doing, row: [OceanActor], center: CGFloat, same: String?
+    private(set) var lane: CGFloat
     var t = -1.0, wait = 0.0, said = 0, next: [Double], fighting = false, heads: Bool?, shown = false, cloud = rnd(3.5, 5.5), until: Double
     var wrecked = false, finished = false, throwIn = 1.2, arm: [Double], hit: [Double]
     init(_ d: Family.Doing, _ cast: [OceanActor], width: CGFloat, at: (x: CGFloat, lane: CGFloat, flat: Bool)?) {
@@ -74,6 +75,9 @@ final class Gathering {
         row = r
         let half = (CGFloat(r.count - 1) * d.gap + d.leadGap + d.split) / 2, lo = 60 + half, hi = Swift.max(lo, width - 60 - half), n = CGFloat(r.count)
         center = clamp(at?.x ?? r.reduce(0) { $0 + $1.pet.x } / n, lo, hi); lane = at.map { clamp($0.lane + ($0.flat ? 22 : d.front ? -8 : 2), 4, OceanActor.maxLane - 10) } ?? clamp(r.reduce(0) { $0 + $1.lane } / n, 8, OceanActor.maxLane - 14)
+        // Not in the middle of the igloo or the bridge: the whole row stays before it.
+        if d.move == nil && (d.at == nil || d.at == "puddle") { for x in stride(from: center - half - 20, through: center + half + 20, by: 20) { lane = Swift.min(lane, Wonders.deepest(Wonders.here, x, width)) } }
+        if d.at == "balloon" { lane = Swift.min(lane, Wonders.deepest(Wonders.here, center, width)) }
         next = d.fx.map { num($0["at"]) ?? 0 }
     }
     func place(_ i: Int) -> CGFloat { center + CGFloat(i) * what.gap + (i > 0 ? what.leadGap : 0) + (i >= (row.count + 1) / 2 ? what.split : 0) - (CGFloat(row.count - 1) * what.gap + what.leadGap + what.split) / 2 }
@@ -264,7 +268,7 @@ extension OceanWorldModel {
             }
             if let move = d.move {
                 let m = Moves.person(move, i, g.row.count, g.t, d.seconds, g.center, size.width)
-                a.pet.x += (g.center + m.x - a.pet.x) * m.k; lift += m.y * m.k; a.lane += m.lane * m.k; a.laneTarget = a.lane; if let r = m.right, m.k > 0.5 { a.pet.facingRight = r }
+                a.pet.x += (g.center + m.x - a.pet.x) * m.k; lift += m.y * m.k; a.lane += m.lane * m.k; a.laneTarget = a.lane; if m.walk { c = "walk" }; if let r = m.right, m.k > 0.5 { a.pet.facingRight = r }
             }
             a.pet.play(a.pet.sprites.has(c) ? c : ["hug", "smile"].contains(c) ? "laugh" : "idle")
             a.pet.y = lift + (d.hop > 0 ? (i % 2 == 0 ? hop : 1 - hop) * d.hop : 0)

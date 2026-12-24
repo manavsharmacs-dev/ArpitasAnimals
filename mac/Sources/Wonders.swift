@@ -51,6 +51,8 @@ final class Wonders {
     var song = -1, t = 0.0, music = 0.0, puddles = 0.0, rainbow = 0.0, chest = 0.0, star = -1.0, starIn = 25.0, fire = 0.0, fireIn = 0.0, showIn = 5.0, pour = 0.0, wet = false, ids = 0
     /// His notes for the message in a bottle (they come from the locked cottage; no notes, no bottle).
     var notes: () -> [String] = { [] }, bottleIn = 60.0, bottleOut = false, lastNote = ""
+    /// How far back everybody was a moment ago (keepOff).
+    var lanes: [String: CGFloat] = [:], lanesAt = WorldPlace.beach
     var bits: [Bit] = [], remains: [Remains] = [], sprites: [Sprite] = [], layers: [String: CALayer] = [:]
     /// The one that's going on (it stays until it's been put away).
     var plan: Gathering?
@@ -69,13 +71,14 @@ final class Wonders {
 /// How the ones who ride or glide move, from the middle of where they started. The same sums are in src/Core/Wonders.cs.
 enum Moves {
     /// k: 0 where they were standing, 1 on their way.
-    struct At { var x: CGFloat = 0, y: CGFloat = 0, lane: CGFloat = 0, k: CGFloat = 1, right: Bool? = nil }
+    struct At { var x: CGFloat = 0, y: CGFloat = 0, lane: CGFloat = 0, k: CGFloat = 1, right: Bool? = nil, walk = false }
     private static func ease(_ k: Double) -> Double { let q = clamp(k, 0, 1); return q * q * (3 - 2 * q) }
 
     static func whole(_ move: String?, _ t: Double, _ secs: Double, _ center: CGFloat, _ width: CGFloat) -> At {
         if move == "balloon" { let up = ease((t - 2.5) / 6) * ease((secs - 1.5 - t) / 6); return At(x: CGFloat(sin((t - 2.5) / (secs - 4) * 2 * .pi) * 90 * up), y: CGFloat(up * 190)) }
         if move == "sled" {
-            let p = clamp((t - 2) / (secs - 3.5), 0, 1) * 2 * Double.pi, left = max(0, center - 170), right = max(0, width - center - 170), s = CGFloat(sin(p))
+            // Out past one side of the screen and back from the other: they turn round where nobody sees it.
+            let p = clamp((t - 2) / (secs - 3.5), 0, 1) * 2 * Double.pi, left = center + 290, right = width - center + 290, s = CGFloat(sin(p))
             return At(x: s * (s > 0 ? right : left), right: cos(p) >= 0)
         }
         return At()
@@ -84,6 +87,11 @@ enum Moves {
         if move == "skate" {
             let a = t * 1.05 + Double(i) * 2 * .pi / Double(n)
             return At(x: CGFloat(sin(a) * 125), lane: CGFloat(cos(a) * 11), k: CGFloat(ease(t / 1.6) * ease((secs - t) / 1.6)), right: cos(a) > 0)
+        }
+        if move == "bridge" {
+            // Up from both ends of the bridge to the middle, and back down the way they came. The deck is an arch, 224 points long.
+            let on = min(t - 0.3, secs - 0.4 - t) / 3.4, side: Double = i == 0 ? -1 : 1, d = 17 + 123 * (1 - clamp(on, 0, 1)), walk = on > 0 && on < 1
+            return At(x: CGFloat(side * d), y: CGFloat(d > 112 ? 38 * (140 - d) / 28 : 38 + 36 * cos(.pi * d / 224)), right: walk ? (side < 0) == (t < secs / 2) : nil, walk: walk)
         }
         var w = whole(move, t, secs, center, width)
         if move == "sled" { w.x += (w.right == true ? -1 : 1) * (112 - CGFloat(i) * 34); w.y = 14; w.k = CGFloat(ease(t / 0.8)) }
@@ -118,7 +126,6 @@ extension OceanWorldModel {
     /// She clicked one of them.
     func wonder(_ what: String, asked: OceanActor? = nil) {
         let o = wonders
-        if asked != nil, o.plan != nil { endGathering(); o.plan = nil }          // she changed her mind
         let who = asked ?? actors.filter { humans.contains($0.pet.info.id) && $0.place == .land && !($0.visit?.inside == true && $0.visit?.there == true) && !family.hides($0) }.min { a, b in a.pet.info.id == "arpita" && b.pet.info.id != "arpita" }
         func say(_ s: String?) { if let w = who, let s = s { w.pet.hush(); w.pet.say(s, 3.2) } }
         switch what {
@@ -140,15 +147,40 @@ extension OceanWorldModel {
         case "chest":
             if o.chest <= 0 { o.chest = 9; o.burst(chestX, 74 - seaDepth, 12, .deep, [2, 3, 2, 1]) }
         default:
-            guard let d = Family.together.first(where: { $0.at != nil && $0.key == what }), o.plan == nil, !gather(what, with: asked?.pet.info.id) else { return }
+            guard let d = Family.together.first(where: { $0.at != nil && $0.key == what }), o.plan?.what.key != what else { return }
+            if o.plan != nil { endGathering(); o.plan = nil }          // something else, then
+            guard !gather(what, with: asked?.pet.info.id) else { return }
             if let a = asked, !dryLand || a.place != .land { say("When we're back on land!"); return }
             say(Wonders.line(d.night && !dark && Season.dayNightOn ? "night" : d.dogs && (dog("zorro") == nil || dog("bruno") == nil) ? "dogs" : "people"))
         }
     }
 
+    /// Nobody walks through anything: round the front of the igloo and the bridge, and past everything else on the side they came from. After everybody has moved.
+    func keepOff(_ dt: Double) {
+        let o = wonders; if o.lanesAt != place { o.lanesAt = place; o.lanes = [:] }
+        for a in actors {
+            let id = a.pet.info.id
+            guard a.place == .land else { o.lanes[id] = nil; continue }
+            let was = o.lanes[id] ?? a.lane, x = a.pet.x, now = a.pet.activityNow
+            if !((family.gathering?.t ?? -1) >= 0 && family.has(a)) {
+                a.lane = min(a.lane, Wonders.deepest(place, x, size.width))
+                func side(_ at: CGFloat, _ lane: CGFloat, _ half: CGFloat) {
+                    if abs(x - at) > half + 12 { return }
+                    if was <= lane && a.lane > lane - 3 { a.lane = max(0, lane - 3) }
+                    else if was > lane && a.lane < lane + 1 { a.lane = lane + 1; if a.headingIn { a.pet.x = clamp(a.pet.x + (x < at ? -90 : 90) * CGFloat(dt), 30, size.width - 30) } }
+                }
+                if a.visit == nil, !animalPlay.busy(a), !(a.pet is DogPet) || now == .walking || now == .idle {
+                    for t in Wonders.things where t.place == place && !t.flat && t.wide == 0 { side(CGFloat(t.at) * size.width, t.lane, t.key == "garden" ? 58 : 34) }
+                    for r in o.remains where r.place == place { side(r.x, r.lane, 36) }
+                    for h in homes where h.lift == 0 && h.kind.h > 20 { side(h.x, h.lane, h.kind.w * h.kind.scale / 2) }
+                }
+            }
+            o.lanes[id] = a.lane
+        }
+    }
+
     func updateWonders(_ dt: Double) {
         let o = wonders; o.t += dt; Wonders.here = place
-        if dryLand { for a in actors where a.place == .land && !((family.gathering?.t ?? -1) >= 0 && family.has(a)) { let far = Wonders.deepest(place, a.pet.x, size.width); if a.lane > far { a.lane = far } } }
         if let g = o.plan, family.gathering !== g {
             if g.finished { for q in g.what.set where q.left != nil { o.remains.append(.init(art: q.art, at: g.what.at ?? "", frames: q.left!, x: g.center + q.x, lane: g.lane + q.lane, place: place, left: q.linger)) } }
             o.plan = nil

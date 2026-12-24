@@ -50,6 +50,8 @@ final class OceanActor {
 
     /// On land: how far back it stands (points above the front of the beach).
     var lane: CGFloat, laneTarget: CGFloat
+    /// Where they're drawn, from where they are (OceanWorldModel.settle).
+    var slip = CGPoint.zero, seen: CGPoint?
     var lastActivity: Activity = .idle
 
     /// In the water: the middle of its body, in points above (+) or below (−) the surface.
@@ -459,6 +461,7 @@ final class OceanWorldModel: ObservableObject {
         updateLove(dt)
         updateFamily(dt)
         updateWonders(dt)
+        keepOff(dt)
         for a in actors { a.outFor += dt }
         for a in actors where !loveMoves(a) && !inCouple(a) && !animalBusy(a) && !(a.pet.info.id == "inky" && a.place == .water && controlsInky) { update(a, dt, land) }
         updateAnimalPlay(dt)
@@ -668,11 +671,21 @@ final class OceanWorldModel: ObservableObject {
     // MARK: drawing
 
     /// The middle of an animal's body on screen.
-    func center(_ a: OceanActor) -> CGPoint {
+    func center(_ a: OceanActor) -> CGPoint { let c = whereIs(a); return CGPoint(x: c.x + a.slip.x, y: c.y + a.slip.y) }
+    /// When something puts somebody somewhere else at once they glide there, so nobody ever jumps on screen.
+    func settle(_ dt: Double) {
+        for a in actors {
+            let c = whereIs(a), hid = family.hides(a) || (a.visit?.inside == true && a.visit?.there == true), dx = c.x - (a.seen?.x ?? c.x), dy = c.y - (a.seen?.y ?? c.y), far = hypot(dx, dy), k = CGFloat(exp(-dt * 11))
+            if hid || a.place != .land || far > 700 { a.slip = .zero } else if far > max(20, 1300 * CGFloat(dt)) { a.slip.x -= dx; a.slip.y -= dy } else { a.slip.x = abs(a.slip.x) < 0.5 ? 0 : a.slip.x * k; a.slip.y = abs(a.slip.y) < 0.5 ? 0 : a.slip.y * k }
+            a.seen = hid || a.place != .land ? nil : c
+        }
+    }
+    private func whereIs(_ a: OceanActor) -> CGPoint {
         a.place == .land ? CGPoint(x: a.pet.x, y: landBase + a.lane + a.pet.y + a.bodyHeight / 2) : CGPoint(x: a.pet.x, y: waterline + a.depth)
     }
 
     private func render(e: CGFloat, slosh: CGFloat, dt: Double) {
+        settle(dt)
         CATransaction.begin(); CATransaction.setDisableActions(true); defer { CATransaction.commit() }
         // On the way to another world the scenery slides past, and everyone stays with us.
         landGroup.position = CGPoint(x: shift.rounded(), y: (surfaceY + waterTop + landRise).rounded())
@@ -769,7 +782,7 @@ final class OceanWorldModel: ObservableObject {
             if a.place == .water && a.depth > a.bodyHeight { return "\(id) hovers over the water (\(a.depth))" }
             if a.place == .water && a.depth < -seaDepth + 40 { return "\(id) is under the seabed (\(a.depth))" }
             if let c = a.club, c.inside, !ClubRoom.open(135 + Double(a.pet.x - ClubRoom.x(size.width)) / 2, Double(ClubRoom.h) - Double(a.depth + seaDepth - ClubRoom.up) / 2) { return "\(id) is in the club's wall" }
-            if a.pet.x < 0 || a.pet.x > size.width { return "\(id) is off screen (\(a.pet.x))" }
+            if a.pet.x < 0 || a.pet.x > size.width, !(family.gathering?.what.move == "sled" && family.has(a)) { return "\(id) is off screen (\(a.pet.x))" }
             return nil
         }
     }

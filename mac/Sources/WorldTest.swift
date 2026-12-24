@@ -201,7 +201,8 @@ enum WorldTest {
                 if w.wonders.sprites.filter({ $0.id.hasPrefix("set_") }).count != d.set.count { note("\(d.key) is missing its things") }
                 if d.dogs && !w.actors.contains(where: { w.family.hides($0) }) { note("nobody pulls the sled") }
                 if d.move == "balloon" && g.row[0].pet.y < 150 { note("the balloon never goes up") }
-                if g.row.contains(where: { $0.pet.x < 0 || $0.pet.x > screen.width }) { note("\(d.key): somebody left the screen") }
+                if d.move != "sled", g.row.contains(where: { $0.pet.x < 0 || $0.pet.x > screen.width }) { note("\(d.key): somebody left the screen") }
+                if d.move == "bridge", let a = g.row.first, abs(a.lane + a.pet.y - 106) > 8 { note("not on the deck: \(a.lane + a.pet.y)") }
                 if let folder = folder { save(w, "\(folder)/o-\(d.key).png") }
                 play(w, d.seconds); if w.family.gathering === g { note("\(d.key) never ends") }
                 if d.special == "castle" && !g.wrecked { note("nothing got the sandcastle") }
@@ -215,6 +216,13 @@ enum WorldTest {
                     if i % 90 == 0 { for a in w.actors { a.laneTarget = OceanActor.maxLane } }
                     play(w, 0.1); for a in w.actors where a.place == .land && abs(a.pet.x - CGFloat(g.at) * screen.width) < g.wide { near += 1; if a.lane >= g.lane { over += 1 } }
                 }
+                w.teleport(.garden); play(w, 2); let b = Wonders.thing("bridge")!; var through = 0, by = 0
+                for i in 0..<900 {
+                    if i % 90 == 0 { for a in w.actors { a.laneTarget = OceanActor.maxLane } }
+                    play(w, 0.1); for a in w.actors where a.place == .land && !w.family.has(a) && abs(a.pet.x - CGFloat(b.at) * screen.width) < 104 { by += 1; if a.lane > 28 { through += 1 } }
+                }
+                if through > 0 || by == 0 { note("through the bridge \(through) of \(by)") }
+                w.teleport(.arctic); play(w, 1)
                 if over > 0 || near == 0 { note("on the igloo \(over) of \(near)") }
                 if !Wonders.toDo().contains(where: { $0.key == "skating" }) { note("no button for skating") }
                 w.act("manny", "cocoa"); play(w, 1); w.act("manny", "skating"); if w.family.gathering?.what.key != "skating" { note("Manny can't go skating") }

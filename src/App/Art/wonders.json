@@ -36,7 +36,8 @@
    "place": "garden",
    "x": 0.44,
    "lane": 30,
-   "does": "bridge"
+   "does": "bridge",
+   "wide": 122
   },
   {
    "key": "ice",
@@ -52,14 +53,14 @@
    "art": "sled",
    "place": "arctic",
    "x": 0.35,
-   "lane": 26,
+   "lane": 20,
    "does": "sledding"
   },
   {
    "key": "snowballs",
    "art": "snowballs",
    "place": "arctic",
-   "x": 0.45,
+   "x": 0.5,
    "lane": 6,
    "does": "snowball"
   },
@@ -67,7 +68,7 @@
    "key": "snowpile",
    "art": "snowman",
    "place": "arctic",
-   "x": 0.465,
+   "x": 0.43,
    "lane": 30,
    "does": "snowman"
   },
@@ -405,10 +406,9 @@
    "place": "garden",
    "min": 2,
    "max": 2,
-   "gap": 34,
-   "seconds": 14,
+   "gap": 280,
+   "seconds": 21,
    "weight": 2.4,
-   "lift": 38,
    "clips": {
     "all": [
      [
@@ -416,11 +416,11 @@
       "smile"
      ],
      [
-      5,
+      8,
       "hug"
      ],
      [
-      10.5,
+      13.5,
       "smile"
      ]
     ]
@@ -428,29 +428,30 @@
    "prefer": "manny",
    "say": [
     [
-     0.6,
+     4.6,
      "rest",
      "!Look, that one's following us.|The orange one is my favorite.|Shh, listen to the water."
     ],
     [
-     6,
+     9,
      "rest",
      "!Let's stay a minute.|I like it here with you.|Best spot in the whole garden."
     ]
    ],
    "fx": [
     {
-     "at": 5,
+     "at": 8,
      "every": 1.1,
      "kind": "heart",
      "on": "between",
-     "y": 142,
+     "y": 176,
      "life": 1.5,
      "rise": 34
     }
    ],
    "any": true,
-   "face": "center"
+   "face": "center",
+   "move": "bridge"
   },
   {
    "key": "snowball",

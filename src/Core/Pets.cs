@@ -62,6 +62,15 @@ namespace ArpitaCore
         /// <summary>On the land: how far back it stands from the front of the beach (points), and where it's heading.</summary>
         public double Lane, LaneTarget;
         internal bool HasLane;
+        /// <summary>Where it's drawn, from where it is. When something puts it somewhere else at once it glides there, so nobody ever jumps on screen.</summary>
+        public Vec Slip { get; private set; }
+        private Vec seen; private bool wasSeen;
+        public void Settle(double dt, bool visible)
+        {
+            double dx = Pos.X - seen.X, dy = Pos.Y - seen.Y, far = Math.Sqrt(dx * dx + dy * dy), k = Math.Exp(-dt * 11);
+            Slip = !visible || !wasSeen || far > 700 ? new Vec(0, 0) : far > Math.Max(20, 1300 * dt) ? new Vec(Slip.X - dx, Slip.Y - dy) : new Vec(Math.Abs(Slip.X) < 0.5 ? 0 : Slip.X * k, Math.Abs(Slip.Y) < 0.5 ? 0 : Slip.Y * k);
+            seen = Pos; wasSeen = visible;
+        }
         /// <summary>Living on the land and water (not on the plain taskbar).</summary>
         public bool InWorld { get; private set; }
         /// <summary>Nose up (+) or down (-) while swimming, in radians.</summary>

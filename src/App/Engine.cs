@@ -499,12 +499,15 @@ namespace ArpitaApp
                     if (island && atlasOut != null && world.Cottage != null && !Underwater) ctx.Perches = HousePerches(ctx.Perches);
                     // On the way to another world everyone walks (or swims) along while the scenery slides past.
                     if (island && shore.Travelling)
+                    {
+                        world.Wonders.Update(dt, ctx, pets);      // the bridge and the igloo slide past with the land
                         foreach (DesktopPet p in pets)
                         {
                             if (p.Done) continue;
                             p.FacingRight = shore.TravelDir > 0;
                             p.Pose(Shore.InWater(p) ? p.CurrentClip : p.Show("run", "scurry", "hop", "waddle", "slither", "walk", "idle"), dt);
                         }
+                    }
                     else director.Update(dt, ctx, pets);
                     // Movement in small steps for smoothness, at most 4 per tick.
                     double remaining = island && shore.Travelling ? 0 : dt;
@@ -518,6 +521,8 @@ namespace ArpitaApp
                         remaining -= step;
                         steps++;
                     }
+                    if (island) world.Wonders.KeepOff(dt, ctx, pets);
+                    foreach (DesktopPet p in pets) p.Settle(dt, !(p.Errand?.Hides == true || p.Errand is Visit inn && inn.Indoors || world.Wonders.Pulling && p is DogPet));
                     for (int i = pets.Count - 1; i >= 0; i--)
                     {
                         DesktopPet p = pets[i];
@@ -949,8 +954,8 @@ namespace ArpitaApp
                     return;
                 }
                 Frame f = engine.art.Pose(pet, engine.world.Look.Hat, out double ax, out double ground);      // Santa hats at Christmas, witch hats at Halloween
-                int left = (int)Math.Round(primary.X + pet.Pos.X * dpi - ax * scale);
-                int top = (int)Math.Round(primary.Bottom - pet.Pos.Y * dpi - ground * scale);
+                int left = (int)Math.Round(primary.X + (pet.Pos.X + pet.Slip.X) * dpi - ax * scale);
+                int top = (int)Math.Round(primary.Bottom - (pet.Pos.Y + pet.Slip.Y) * dpi - ground * scale);
                 if (!ReferenceEquals(f, lastFrame) || pet.FacingRight != lastFacing || scale != lastScale)
                 {
                     if (scale != lastScale || cache.Count > 220) ClearCache();

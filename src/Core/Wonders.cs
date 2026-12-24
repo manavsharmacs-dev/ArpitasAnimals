@@ -42,6 +42,34 @@ namespace ArpitaCore
             foreach (Thing t in Things) if (t.Wide > 0 && t.Place == place) { double k = MathUtil.Clamp((Math.Abs(x - t.At * width) - t.Wide) / 70, 0, 1); lane = Math.Min(lane, t.Lane - 6 + (Shore.MaxLane - t.Lane + 6) * k * k * (3 - 2 * k)); }
             return lane;
         }
+        private readonly Dictionary<string, double> lanes = new Dictionary<string, double>();
+        /// <summary>After everybody has moved, on the land and on the way to another world.</summary>
+        public void KeepOff(double dt, PetContext ctx, IList<DesktopPet> pets)
+        {
+            Shore s = ctx.Shore; if (s == null) return;
+            if (s.Place != lanesAt) { lanesAt = s.Place; lanes.Clear(); }
+            foreach (DesktopPet p in pets) if (p.HasLane && !p.Done && !Shore.InWater(p)) KeepOff(p, s, ctx.World, dt); else lanes.Remove(p.Info.Id);
+        }
+        private WorldPlace lanesAt;
+        /// <summary>Nobody walks through anything: round the front of the igloo and the bridge, and past everything else on the side they came from.</summary>
+        private void KeepOff(DesktopPet p, Shore s, World w, double dt)
+        {
+            bool busy = p.Errand is GatherPart g && g.Plan.Together;
+            double was = lanes.TryGetValue(p.Info.Id, out double q) ? q : p.Lane, x = p.Pos.X;
+            if (!busy)
+            {
+                double far = Deepest(s.Place, x, s.Width); if (p.Lane > far) p.Lane = far;
+                bool free = p.Errand is Visit || w.Animals.Busy(p) || p is DogPet && p.Activity != PetActivity.Walking && p.Activity != PetActivity.Idle;
+                void Side(double at, double lane, double half) { if (Math.Abs(x - at) > half + 12) return; if (was <= lane && p.Lane > lane - 3) p.Lane = Math.Max(0, lane - 3); else if (was > lane && p.Lane < lane + 1) { p.Lane = lane + 1; if (p.Errand is Swim) p.Pos = new Vec(p.Pos.X + (x < at ? -90 : 90) * dt, p.Pos.Y); } }
+                if (!free)
+                {
+                    foreach (Thing t in Things) if (t.Place == s.Place && !t.Flat && t.Wide == 0) Side(t.At * s.Width, t.Lane, t.Key == "garden" ? 58 : 34);
+                    foreach (Remains r in remains) if (r.Place == s.Place) Side(r.X, r.Lane, 36);
+                    if (s.Place == WorldPlace.Beach) foreach (Home h in w.Homes) if (!h.Underwater && h.Lift == 0 && h.Kind.H > 20) Side(h.X, h.Kind.Kind == "cottage" ? Shore.CottageLane : Shore.HomeLane, h.WidthPt / 2);
+                }
+            }
+            lanes[p.Info.Id] = p.Lane;
+        }
         private static WorldPlace Of(string s) => s == "arctic" ? WorldPlace.Arctic : s == "garden" ? WorldPlace.Garden : WorldPlace.Beach;
         private static string Line(string k) { object o = Json.Get(no, k); var a = Json.Arr(o); return a == null ? Json.Str(o) : Json.Str(a[Rng.Source.Next(a.Count)]); }
 
@@ -114,7 +142,6 @@ namespace ArpitaCore
         public void Click(string what, PetContext ctx, IList<DesktopPet> pets, DesktopPet asked = null)
         {
             Shore s = ctx.Shore; if (s == null) return;
-            if (asked != null && plan != null && !plan.Over) { foreach (GatherPart p in plan.Parts) if (p.Who.Errand == p) p.Who.EndErrand(); plan.Over = true; plan = null; }      // she changed her mind
             DesktopPet who = asked ?? pets.Where(p => p.Info.IsPerson && !p.Done && !Shore.InWater(p) && p.Errand?.Hides != true && !(p.Errand is Visit v && v.Indoors)).OrderBy(p => p.Info.Id == "arpita" ? 0 : 1 + Rng.Range(0, 1)).FirstOrDefault();
             void Say(string line) { if (who != null && line != null) { who.Hush(); who.Say(line, 3.2); } }
             if (what == "garden")
@@ -145,6 +172,8 @@ namespace ArpitaCore
             else
             {
                 Family.Doing d = Family.Together.Find(x => x.At != null && x.Key == what);
+                if (plan != null && plan.What == d) return;
+                if (plan != null && !plan.Over) { foreach (GatherPart p in plan.Parts) if (p.Who.Errand == p) p.Who.EndErrand(); plan.Over = true; plan = null; }      // something else, then
                 if (d == null || plan != null || Family.Start(what, ctx, pets, true, asked?.Info.Id)) return;
                 if (asked != null && (Shore.InWater(asked) || s.Flood > 0.02)) { Say("When we're back on land!"); return; }
                 bool dogs = d.Dogs && !new[] { "zorro", "bruno" }.All(id => Family.Find(pets, id) != null);
@@ -163,7 +192,6 @@ namespace ArpitaCore
             if (s != null)
             {
                 Here = s.Place;
-                if (s.Flood < 0.02) foreach (DesktopPet p in pets) if (p.HasLane && !p.Done && !Shore.InWater(p) && !(p.Errand is GatherPart g0 && g0.Plan.Together)) { double far = Deepest(s.Place, p.Pos.X, s.Width); if (p.Lane > far) p.Lane = far; }
             }
             if (plan != null && (plan.Over || plan.Parts.TrueForAll(p => p.Who.Errand != p)))
             {
@@ -258,7 +286,7 @@ namespace ArpitaCore
     public static class Moves
     {
         /// <summary>K: 0 where they were standing, 1 on their way.</summary>
-        public struct At { public double X, Y, Lane, K; public bool? Right; }
+        public struct At { public double X, Y, Lane, K; public bool? Right; public bool Walk; }
         private static double Ease(double k) { k = MathUtil.Clamp(k, 0, 1); return k * k * (3 - 2 * k); }
 
         /// <summary>The balloon, or the sled.</summary>
@@ -267,7 +295,8 @@ namespace ArpitaCore
             if (move == "balloon") { double up = Ease((t - 2.5) / 6) * Ease((secs - 1.5 - t) / 6); return new At { X = Math.Sin((t - 2.5) / (secs - 4) * 2 * Math.PI) * 90 * up, Y = up * 190, K = 1 }; }
             if (move == "sled")
             {
-                double p = MathUtil.Clamp((t - 2) / (secs - 3.5), 0, 1) * 2 * Math.PI, left = Math.Max(0, center - 170), right = Math.Max(0, width - center - 170), sin = Math.Sin(p);
+                // Out past one side of the screen and back from the other: they turn round where nobody sees it.
+                double p = MathUtil.Clamp((t - 2) / (secs - 3.5), 0, 1) * 2 * Math.PI, left = center + 290, right = width - center + 290, sin = Math.Sin(p);
                 return new At { X = sin * (sin > 0 ? right : left), Right = Math.Cos(p) >= 0, K = 1 };
             }
             return new At { K = 1 };
@@ -279,6 +308,12 @@ namespace ArpitaCore
             {
                 double a = t * 1.05 + i * 2 * Math.PI / n;
                 return new At { X = Math.Sin(a) * 125, Lane = Math.Cos(a) * 11, Right = Math.Cos(a) > 0, K = Ease(t / 1.6) * Ease((secs - t) / 1.6) };
+            }
+            if (move == "bridge")
+            {
+                // Up from both ends of the bridge to the middle, and back down the way they came. The deck is an arch, 224 points long.
+                double on = Math.Min(t - 0.3, secs - 0.4 - t) / 3.4, side = i == 0 ? -1 : 1, d = 17 + 123 * (1 - MathUtil.Clamp(on, 0, 1)); bool walk = on > 0 && on < 1;
+                return new At { X = side * d, Y = d > 112 ? 38 * (140 - d) / 28 : 38 + 36 * Math.Cos(Math.PI * d / 224), K = 1, Walk = walk, Right = walk ? (side < 0) == (t < secs / 2) : (bool?)null };
             }
             At w = Whole(move, t, secs, center, width);
             if (move == "sled") { w.X += (w.Right == true ? -1 : 1) * (112 - i * 34); w.Y = 14; w.K = Ease(t / 0.8); }

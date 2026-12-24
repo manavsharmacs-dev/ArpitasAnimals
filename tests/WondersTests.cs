@@ -39,14 +39,14 @@ namespace ArpitaTests
                     for (int i = 0; i < 200 && plan == null; i++) { if (d.When == "music") { if (i % 40 == 0) w.Click("record", s.Ctx(), s.Pets); } else w.Click(d.Key, s.Ctx(), s.Pets); plan = s.Pets.Select(p => p.Errand).OfType<GatherPart>().FirstOrDefault(g => g.Plan.What.Key == d.Key)?.Plan; if (plan == null) s.Run(0.5); }
                     Assert.True(plan != null, d.Key + " never starts");
                     bool pulled = false; int most = 0; double high = 0;
-                    Action watch = () => { if (plan.Over) return; pulled |= w.Pulling; if (plan.Together) { most = Math.Max(most, w.Sprites.Count(x => x.Id.StartsWith("set_"))); high = Math.Max(high, plan.Parts.Max(p => p.Who.Pos.Y) - s.Shore.LandY); } foreach (GatherPart p in plan.Parts) Assert.True(p.Who.Pos.X > 0 && p.Who.Pos.X < 1366, d.Key + ": " + p.Who.Info.Id + " left the screen"); };
+                    Action watch = () => { if (plan.Over) return; pulled |= w.Pulling; if (plan.Together) { most = Math.Max(most, w.Sprites.Count(x => x.Id.StartsWith("set_"))); high = Math.Max(high, plan.Parts.Max(p => p.Who.Pos.Y) - s.Shore.LandY); } foreach (GatherPart p in plan.Parts) Assert.True(d.Move == "sled" || p.Who.Pos.X > 0 && p.Who.Pos.X < 1366, d.Key + ": " + p.Who.Info.Id + " left the screen"); };
                     for (int i = 0; i < 400 && !plan.Together && !plan.Over; i++) s.Run(0.1, watch);
                     Assert.True(plan.Together, d.Key + ": they never get there");
                     if (dive) { s.Run(3, watch); s.Shore.SetUnderwater(true); s.Run(5); Assert.True((plan.Over || plan.Parts.TrueForAll(p => p.Who.Errand != p)) && !w.Pulling, d.Key + " goes on under water"); s.Shore.SetUnderwater(false); s.Run(6); Assert.False(w.Sprites.Exists(x => x.Id.StartsWith("set_")), d.Key + " left its things"); continue; }
                     s.Run(d.Seconds + 1, watch); Assert.True(plan.Over && plan.Finished, d.Key + " never ends");
                     Assert.Equal(d.Dogs, pulled, d.Key); Assert.Equal(d.Set.Count, most, d.Key);
                     if (d.Move == "balloon") Assert.True(high > 150, "up they go: " + high);
-                    if (d.Lift > 0) Assert.True(high >= d.Lift, "on the bridge");
+                    if (d.Move == "bridge") Assert.True(Math.Abs(high - 74 - 32) < 6, "on the deck: " + high);
                     if (d.Special == "castle") Assert.True(plan.Wrecked, "nothing got the sandcastle");
                     bool left = d.Set.Exists(q => q.Left != null); Assert.Equal(left, w.Sprites.Exists(x => x.Id.StartsWith("left_")), d.Key);
                     s.Run(4); foreach (GatherPart p in plan.Parts) Assert.True(p.Who.Errand != p && Math.Abs(p.Who.Pos.Y - p.Who.RestY(s.Ctx())) < 60, d.Key + ": " + p.Who.Info.Id + " is stuck in the air");

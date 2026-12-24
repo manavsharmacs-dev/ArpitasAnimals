@@ -58,8 +58,9 @@ namespace ArpitaTests
                 {
                     Shore.Update(dt, Ctx(), Pets);
                     var c = Ctx();
-                    Director.Update(dt, c, Pets);
-                    foreach (DesktopPet p in Pets.ToArray()) p.Tick(dt, c);
+                    if (Shore.Travelling) World.Wonders.Update(dt, c, Pets); else Director.Update(dt, c, Pets);      // like the app: on the way to another world everybody just runs along
+                    if (!Shore.Travelling) foreach (DesktopPet p in Pets.ToArray()) p.Tick(dt, c);
+                    World.Wonders.KeepOff(dt, c, Pets);
                     T += dt;
                     each?.Invoke();
                 }

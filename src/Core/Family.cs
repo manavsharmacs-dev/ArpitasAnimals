@@ -296,6 +296,9 @@ namespace ArpitaCore
             double half = ((row.Count - 1) * d.Gap + d.LeadGap + d.Split) / 2.0, lo = ctx.Screen.MinX + 60 + half, hi = Math.Max(lo, ctx.Screen.MaxX - 60 - half);
             Center = MathUtil.Clamp(at?.X ?? row.Average(p => p.Pos.X), lo, hi);
             Lane = at != null ? MathUtil.Clamp(at.Lane + (at.Flat ? 22 : d.Front ? -8 : 2), 4, Shore.MaxLane - 10) : MathUtil.Clamp(row.Average(p => p.Lane), 8, Shore.MaxLane - 14);
+            // Not in the middle of the igloo or the bridge: the whole row stays before it.
+            if (ctx.Shore != null && d.Move == null && (d.At == null || d.At == "puddle")) for (double x = Center - half - 20; x <= Center + half + 20; x += 20) Lane = Math.Min(Lane, Wonders.Deepest(ctx.Shore.Place, x, ctx.Shore.Width));
+            if (d.At == "balloon") Lane = Math.Min(Lane, Wonders.Deepest(ctx.Shore.Place, Center, ctx.Shore.Width));
             for (int i = 0; i < row.Count; i++) Parts.Add(new GatherPart(this, row[i], Center + i * d.Gap + (i > 0 ? d.LeadGap : 0) + (i >= (row.Count + 1) / 2 ? d.Split : 0) - half, i));
             until = d.Seconds;
             foreach (var f in d.Fx) Next[f] = Json.Num(Json.Get(f, "at")) ?? 0;
@@ -477,6 +480,7 @@ namespace ArpitaCore
                 Moves.At m = Moves.Person(Plan.What.Move, place, Plan.Parts.Count, Plan.T, Plan.What.Seconds, Plan.Center, ctx.Screen.MaxX);
                 p.Pos = new Vec(x + (Plan.Center + m.X - x) * m.K, p.Pos.Y); lift += m.Y * m.K; if (p.HasLane) p.Lane = p.LaneTarget = lane + m.Lane * m.K; if (m.Right.HasValue && m.K > 0.5) p.FacingRight = m.Right.Value;
             }
+            if (Plan.What.Move == "bridge" && Moves.Person("bridge", place, 2, Plan.T, Plan.What.Seconds, 0, 0).Walk) clip = "walk";
             p.Show(clip, clip == "hug" || clip == "smile" ? "laugh" : "idle");
             Stand(p, ctx, lift + (Plan.What.Hop > 0 ? (place % 2 == 0 ? hop : 1 - hop) * Plan.What.Hop : 0));
             return true;

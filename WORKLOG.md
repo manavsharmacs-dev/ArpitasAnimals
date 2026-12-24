@@ -362,3 +362,11 @@ The 17 ideas Manny picked from docs/ideas.md (1, 2, 3, 6, 8, 9, 10, 11, 12, 14, 
 - Fireworks: New Year's, and with the party on the days in the locked cottage.
 - Tests: `tests/WondersTests.cs`, and "The little wonders" in `WorldTest.swift` (pictures o-*.png).
 - Later the same day: the shipwreck is much bigger and drawn plank by plank (`tools/ship_art.py`). The igloo is a thing in wonders.json now, not part of the painted land; `wide` keeps everybody in front of it (`Wonders.Deepest` / `deepest`). Everybody's controls have a page for the world they're in ("In the Arctic": skating, sledding...), and so does the right-click menu.
+
+## 2026-12-23 (Claude): glitch hunt
+- Nobody walks through things: `Wonders.KeepOff` / `keepOff` runs after everybody has moved. `wide` things (igloo, cocoa stand, bridge) are passed in front; everything else on the side you came from.
+- "Stop on the bridge" walks up both ends of the arch and stands on the deck (`Moves`, "bridge").
+- When something puts somebody somewhere else at once they glide there: `DesktopPet.Settle` / `Slip`, Mac `settle`.
+- The sled turns round off the screen. Clicking another activity switches to it. On Windows the new things slide with the land on the way to another world.
+- `tests/GlitchTests.cs`: long simulated days in every world (`AA_MINUTES=20` for a longer look).
+- The bottle notes are locked in the cottage.
