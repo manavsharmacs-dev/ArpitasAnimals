@@ -405,7 +405,7 @@ if let i = CommandLine.arguments.firstIndex(of: "--pickershots"), CommandLine.ar
     try? FileManager.default.createDirectory(atPath: folder, withIntermediateDirectories: true)
     app.appearance = NSAppearance(named: .darkAqua)
     model.out = ["zorro", "bruno", "arpita"]
-    for (n, (id, tab)) in [("zorro", "About"), ("bruno", "Personality"), ("zorro", "Things to do"), ("arpita", "Looks"), ("quacky", "About")].enumerated() {
+    for (n, (id, tab)) in [("zorro", "About"), ("bruno", "Personality"), ("zorro", "Things to do"), ("arpita", "Looks"), ("quacky", "About"), ("arpita", "On the beach")].enumerated() {
         model.selected = id
         let view = NSHostingView(rootView: PickerView(app: model, tab: tab))
         view.frame = NSRect(x: 0, y: 0, width: 1000, height: 680)

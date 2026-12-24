@@ -155,6 +155,8 @@ struct MakerView: View {
                     }
             }.padding().frame(minWidth: 470)
             VStack(alignment: .leading, spacing: 10) {
+                // Scrolls, so the phrase, the button and what it says are always in sight below.
+                ScrollView { VStack(alignment: .leading, spacing: 10) {
                 Text("Your letter").font(.title2.bold())
                 TextEditor(text: $m.letter).font(.custom("Noteworthy-Light", size: 17)).frame(minHeight: 150).overlay(RoundedRectangle(cornerRadius: 6).stroke(Color.secondary.opacity(0.4)))
                 Text("Quacky's private lines").font(.title2.bold())
@@ -171,6 +173,7 @@ struct MakerView: View {
                         if m.days[k.0] != nil { DatePicker("", selection: Binding(get: { m.days[k.0] ?? Date() }, set: { m.days[k.0] = $0 }), displayedComponents: .date).labelsHidden() }
                     }
                 }
+                }.padding(.trailing, 10) }
                 Divider()
                 HStack { Text("The secret phrase").font(.title2.bold()); Spacer(); Toggle("Show", isOn: $show); Button("Suggest one") { var r = SystemRandomNumberGenerator(); phrase = (0..<5).map { _ in words.randomElement(using: &r)! }.joined(separator: " "); again = phrase; show = true } }
                 Text("Four or more words. It isn't saved anywhere, so write it down for Arpita and don't put it in a chat or the project. If it's lost, lock everything again with a new one.").font(.callout).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -182,7 +185,7 @@ struct MakerView: View {
                     }.buttonStyle(.borderedProminent).tint(.red).disabled(m.busy)
                     if m.busy { ProgressView().controlSize(.small) }
                 }
-                Text(m.status).foregroundColor(m.good ? .green : .red).fixedSize(horizontal: false, vertical: true)
+                Text(m.status).font(.headline).foregroundColor(m.good ? .green : .red).fixedSize(horizontal: false, vertical: true)
             }.padding().frame(minWidth: 400)
         }
         .textFieldStyle(.roundedBorder).frame(minWidth: 960, minHeight: 780)
