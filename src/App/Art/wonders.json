@@ -910,5 +910,25 @@
    ],
    "any": true
   }
- ]
+ ],
+"pond": {
+"todo": [["pond_feed", "Feed the koi"], ["pond_pearl", "Dive for pearls"], ["pond_shrine", "Ring the shrine bell"], ["pond_dragon", "Ride the water dragon"], ["pond_turtle", "Take the turtle taxi"], ["pond_race", "Race the koi"], ["pond_tea", "Have an underwater tea party"], ["pond_lamp", "Light a lantern"]],
+"koi": ["Peaches", "Ruby", "Goldie", "Clementine"],
+"say": {"pond_feed": [[0.4, "Dinner time!|Who's hungry?|Okay, everybody gets some."], [4, "That tickles!|One at a time!|They're all around me!"], [9, "That one's my favorite.|You had yours already.|Look at their little mouths!"]], "pond_shrine": [[0.2, "One ring for luck.|You have to mean it when you ring it."]], "pond_dragon": [[0.3, "Hold on tight!|Hi, big guy. Going up?|He's GLOWING."], [6, "WOOOO!|Faster!|I'm riding a DRAGON!"], [13, "Around again!|Best day ever.|Can we keep him?"], [20, "Thank you, dragon!|Again? Please?"]], "pond_turtle": [[0.5, "Across the pond, please.|Taxi!|No rush, grandpa."], [8, "He's older than the temple.|Best view in the pond.|I could nap up here."], [18, "Keep the change.|Five stars.|He knows a shortcut."]], "pond_tea": [[0.6, "Careful, it floats.|Who's pouring?|Pinkies up!"], [8, "How is it still hot?|Mmm. Tastes like pond.|One more cup?"], [15, "This is very fancy of us.|Cheers!|The koi are staring at my tea."], [21, "Same time tomorrow?|Best tea I've ever had underwater."]]},
+"pearl": ["A pearl! That's {0}.", "Found one! {0} now.", "Look how shiny! {0} so far."],
+"first": "A pearl! My very first one.",
+"pink": ["A PINK one! Those are so rare!", "Pink! PINK! Everybody look!"],
+"empty": ["That one's still making hers.", "Shh, she's working on it.", "Nothing yet. Pearls take time."],
+"none": "They all need a rest. Pearls take time!",
+"lamp": ["There we go.", "That's cozy.", "One more light."],
+"alllamps": ["The whole pond is glowing!", "It looks like a sky down here."],
+"lampson": "They're all lit already. So pretty!",
+"pick": ["I pick {0}!", "{0} all the way!", "My money's on {0}."],
+"go": ["Ready… steady… GO!"],
+"cheer": ["Go, {0}, GO!", "Swim, {0}!", "Come ON, {0}!"],
+"won": ["{0} WON! I knew it!", "That's MY fish!", "{0}! {0}! {0}!"],
+"lost": ["Rematch!", "{0} let me down.", "Best two out of three?"],
+"fortune": ["Great luck! Something you've been waiting for is on its way.", "Good luck: somebody is thinking about you right now.", "Great luck! Say yes to the next adventure.", "Small luck: there will be snacks.", "Good luck: a small kindness comes back to you big.", "Great luck! You're somebody's favorite person.", "Good luck: the hard part is nearly over.", "Small luck: take the nap.", "Great luck! Your hard work is about to show.", "Good luck: laugh today, on purpose.", "Good luck: an old friend has news for you.", "Great luck! The answer is the one you already like.", "Small luck: a dog will love you today. Maybe two.", "Good luck: look up tonight."],
+"alone": "I need somebody down here with me!"
+}
 }

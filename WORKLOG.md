@@ -370,3 +370,12 @@ The 17 ideas Manny picked from docs/ideas.md (1, 2, 3, 6, 8, 9, 10, 11, 12, 14, 
 - The sled turns round off the screen. Clicking another activity switches to it. On Windows the new things slide with the land on the way to another world.
 - `tests/GlitchTests.cs`: long simulated days in every world (`AA_MINUTES=20` for a longer look).
 - The bottle notes are locked in the cottage.
+
+## Dec 24: the bottom of the koi pond (his ideas 1 to 8)
+- In the Japanese garden, under water: feed the koi, pearl diving (a pink one now and then, never more than 15 apart), the sunken gate (ring the bell, get a fortune),
+  the water dragon (two riders), the turtle taxi (two), the koi race (up to six cheer), the tea party (up to four), seven stone lanterns to light.
+- She clicks the thing itself, or uses the "In the pond" buttons of any person. Left alone, one of the first six starts by itself now and then.
+- `src/Core/Pond.cs` and `mac/Sources/Pond.swift` (same numbers in both); swimmers are steered by `Swim.Guide` / `OceanActor.guide`. Lines: `wonders.json`, "pond".
+  Art: `tools/pond_art.py`. Pearls and lit lanterns are saved ("pond" in the world settings / UserDefaults).
+- Tests: `tests/PondTests.cs`, the pond part of `WorldTest.swift`; pictures 87-* in the screenshots.
+- Fixed on the way: somebody who had to get behind the garden or the record player could be stuck in front of it (a chai or a photo that never began, a treat left lying); they walk round its end now.

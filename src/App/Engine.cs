@@ -115,6 +115,8 @@ namespace ArpitaApp
             shoreView.WonderClicked += what => { world.Wonders.Click(what, Context(Cursor.Position), pets); WakeUp(); };
             if (state.SettingsFor("world").TryGetValue("garden", out object gd) && gd is string gs && gs.Split('|') is string[] gp && gp.Length == 2 && int.TryParse(gp[0], out int grown)) { world.Wonders.Garden = Math.Max(0, Math.Min(Wonders.Bloom, grown)); world.Wonders.Watered = gp[1]; }
             world.Wonders.Notes = () => CottageVault.Opened != null && CottageVault.Opened.Lines.TryGetValue("bottle", out List<string> notes) ? notes : null;
+            if (state.SettingsFor("world").TryGetValue("pond", out object pd) && pd is string ps) world.Wonders.Pond.Saved = ps;
+            world.Wonders.Pond.Changed = () => { state.SettingsFor("world")["pond"] = world.Wonders.Pond.Saved; StateDirty?.Invoke(); };
             world.Wonders.Changed = () => { state.SettingsFor("world")["garden"] = world.Wonders.Garden + "|" + world.Wonders.Watered; StateDirty?.Invoke(); };
             worldView.BedDragged = (h, dx) => { h.X += dx / dpi; world.BedX = h.X; WakeUp(); };
             if (CottageVault.HasPack) worldView.CottageClicked = () => OpenCottage?.Invoke();

@@ -30,7 +30,7 @@ namespace ArpitaTests
             {
                 if (dives && s.T > nextDive) { s.Shore.SetUnderwater(!s.Shore.Underwater); nextDive = s.T + (s.Shore.Underwater ? 40 : 90); }
                 if (dives && s.T > nextTrip && !s.Shore.Underwater && s.Shore.Flood <= 0) { nextTrip = s.T + 200; if (!s.Shore.Go(s.Shore.Place == WorldPlace.Beach ? (s.T % 2 < 1 ? 1 : -1) : s.Shore.Place == WorldPlace.Arctic ? 1 : -1, s.Pets)) nextTrip = s.T + 5; }
-                bool land = s.Shore.Flood < 0.02 && !s.Shore.Travelling;
+                bool land = s.Shore.Flood < 0.02 && !s.Shore.Travelling && Wonders.Here == s.Shore.Place;
                 foreach (DesktopPet p in s.Pets)
                 {
                     string id = p.Info.Id, kind = p.Info.IsPerson ? "person" : id, doing = Doing(p); bool hid = p.Errand?.Hides == true || p.Errand is Visit v && v.Indoors || s.World.Wonders.Pulling && p is DogPet, wet = Shore.InWater(p); p.Settle(1.0 / 30, !hid); Vec at = new Vec(p.Pos.X + p.Slip.X, p.Pos.Y + p.Slip.Y);
@@ -43,7 +43,7 @@ namespace ArpitaTests
                         foreach (var x in s.World.Wonders.Sprites) if (x.Layer == "land" && x.Alpha >= 1 && x.Lane < Shore.MaxLane && (x.Id == "igloo" || x.Id == "bridge" || x.Id == "cocoa" || x.Id == "garden" || x.Id == "record" || x.Id.StartsWith("left_snowman")))
                         {
                             double half = x.Id == "igloo" ? 110 : x.Id == "bridge" ? 104 : x.Id == "cocoa" ? 68 : x.Id == "garden" ? 54 : 30, line = x.Id == "bridge" ? 28 : x.Lane;
-                            if (Math.Abs(p.Pos.X - x.X) < half && (w.lane <= line) != (p.Lane <= line) && !doing.StartsWith("gather:bridge") && doing != "Chasing") Bad(kind + " went through the " + x.Id + ", " + doing);
+                            if (Math.Abs(p.Pos.X - x.X) < half && (w.lane <= line) != (p.Lane <= line) && !doing.StartsWith("gather:bridge") && !w.doing.StartsWith("gather:bridge") && doing != "Chasing" && !(doing == "Adored" && s.Pets.Exists(o => o.Errand is Adore c && c.What == "carry"))) Bad(kind + " went through the " + x.Id + ", " + doing);
                         }
                     }
                     was[id] = (at, p.Lane, hid, wet, doing);

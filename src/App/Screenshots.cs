@@ -338,6 +338,17 @@ namespace ArpitaApp
                             Run(d.Special == "castle" ? 11 : d.Key == "snowman" ? 12.2 : d.Move == "sled" || d.When != null ? 4 : 8.4); Snap("85-" + d.Key + ".png"); Run(d.Seconds);
                             world.Clock = 25 * 60;
                         }
+                        if (shore.Place == WorldPlace.Garden)
+                        {
+                            shore.SetUnderwater(true); Run(14); Pond pond = world.Wonders.Pond; Snap("87-pond.png");
+                            foreach (string[] w in Pond.ToDo)
+                            {
+                                pond.Click(w[0], Ctx(), pets); for (int i = 0; i < 200 && pond.Now != null && pond.T < 0; i++) Run(0.1);
+                                Run(w[0] == "pond_pearl" ? 6 : w[0] == "pond_race" ? 9 : w[0] == "pond_shrine" ? 5 : w[0] == "pond_turtle" ? 24 : w[0] == "pond_dragon" ? 9 : 4); if (w[0] == "pond_lamp") for (int i = 1; i < 7; i++) pond.Click("pond_lamp" + i, Ctx(), pets);
+                                Run(0.2); Snap("87-" + w[0] + ".png"); if (w[0] == "pond_dragon") { Run(5); Snap("87-pond_dragon2.png"); } pond.End(); Run(5);
+                            }
+                            shore.SetUnderwater(false); Run(4);
+                        }
                         if (shore.Place == WorldPlace.Arctic) { shore.SetUnderwater(true); Run(14); world.Wonders.Click("chest", Ctx(), pets); Run(0.4); Snap("86-arctic-under.png"); shore.SetUnderwater(false); Run(4); }
                     }
                     continue;

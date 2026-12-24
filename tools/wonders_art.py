@@ -230,5 +230,5 @@ def snowballs(): im, d = new(24, 14); [(d.ellipse((x, y, x + 6, y + 6), fill=c("
 
 if __name__ == "__main__":
     for f in (bottle, fire, castle, garden, can, record, star, balloon, rainbow, puddle, lantern, bridge, snowman, ice, sled, cocoa, igloo, jelly, ship, snowball, firework, surf, bits, snowballs): f()
-    (WIN / "wonders_sizes.json").write_text(json.dumps(made) + "\n")
+    p = WIN / "wonders_sizes.json"; p.write_text(json.dumps({**json.loads(p.read_text()), **made}) + "\n")          # pond_art.py adds its own
     print(made)

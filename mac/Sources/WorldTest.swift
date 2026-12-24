@@ -241,6 +241,28 @@ enum WorldTest {
                 if let g = w.family.gathering { for _ in 0..<600 where g.t < 13.4 && w.family.gathering === g { play(w, 0.1) }; play(w, 0.5); if !g.wrecked || abs(g.one("papa")!.pet.x - g.center) > 4 { note("Papa left the sandcastle alone") }; if let folder = folder { save(w, "\(folder)/o-papa.png") } } else { note("Papa won't build") }
                 w = fresh(["arpita"]); w.teleport(.garden); play(w, 1); if w.wonders.sprites.filter({ $0.art == "lantern" }).count != 7 { note("no lanterns") }; if let folder = folder { save(w, "\(folder)/o-lanterns.png") }
                 w = fresh(["arpita", "bubbles"]); w.teleport(.arctic); w.toggleDive(); play(w, 8); w.wonder("chest"); play(w, 0.4); if w.wonders.chest <= 0 || w.wonders.sprites.filter({ $0.art.hasPrefix("jelly") }).count != 6 { note("no treasure") }; if let folder = folder { save(w, "\(folder)/o-under.png") }
+                // The bottom of the koi pond.
+                for who in [["arpita"], ["arpita", "manny", "diya", "tierra", "mama", "pebble"]] {
+                    for what in Pond.toDo.map(\.key) where !["pond_pearl", "pond_lamp"].contains(what) {
+                        w = fresh(who); w.teleport(.garden); w.toggleDive(); play(w, 12); let o = w.wonders.pond, at = "\(what) with \(who.count)"
+                        w.wonder(what); if o.now != what { note("\(at) doesn't start"); continue }
+                        for _ in 0..<200 where o.t < 0 { play(w, 0.1) }
+                        if o.t < 0 || !o.cast.allSatisfy({ $0.there }) { note("\(at): they never get there") }
+                        play(w, what == "pond_race" ? 9 : what == "pond_turtle" ? 22 : 6); if let folder = folder, who.count > 1 { save(w, "\(folder)/\(what).png") }
+                        for _ in 0..<700 where o.now == what { play(w, 0.1); if o.cast.contains(where: { $0.who.pet.x.isNaN || $0.who.depth > -30 }) { note("\(at): somebody is out of the water"); break } }
+                        if o.now == what { note("\(at) never ends") }
+                        play(w, 3); if w.actors.contains(where: { $0.guide != nil }) && o.now == nil && o.diver == nil { note("\(at): somebody is held on to") }
+                        if w.actors.contains(where: { humans.contains($0.pet.info.id) && ($0.pet.x < 20 || $0.pet.x > w.size.width - 20) }) { note("\(at): off the screen") }
+                        w.wonder(what); play(w, 9); w.toggleDive(); play(w, 0.3); if o.now != nil || w.actors.contains(where: { $0.guide != nil }) { note("\(at) goes on after coming up") }
+                        play(w, 14); if w.wonders.sprites.contains(where: { $0.id.hasPrefix("p_") }) { note("the pond is on the land") }
+                    }
+                }
+                w = fresh(["arpita"]); w.teleport(.garden); w.toggleDive(); play(w, 12); let o = w.wonders.pond
+                if Wonders.toDo().count != 8 || Wonders.hereName != "In the pond" || !Wonders.toDo().allSatisfy({ Wonders.has($0.key) }) { note("the pond has no buttons") }
+                w.wonder("pond_pearl1"); for _ in 0..<160 where o.pearls == 0 { play(w, 0.1) }; if o.pearls != 1 { note("no pearl") }
+                for i in 0..<7 { w.wonder("pond_lamp\(i)") }; play(w, 1); if o.lamps != Pond.allLamps { note("the lanterns don't light") }; if let folder = folder { save(w, "\(folder)/pond_lamps.png") }
+                if let s = w.wonders.sprites.first(where: { $0.id == "p_table" }), w.wonderAt(CGPoint(x: s.x, y: w.waterline + s.y + 30)) == nil { note("the tea table can't be clicked") }
+                let kept = Pond(); kept.saved = o.saved; if kept.pearls != 1 || kept.lamps != Pond.allLamps { note("her pearls aren't kept") }; kept.saved = "junk"
             }
             Season.pretendNow = real0; Season.pretendSky = sky0; if let p = place0 { UserDefaults.standard.set(p, forKey: "worldPlace") }
             var w = fresh(all + extra); w.act("mama", "rage"); play(w, 5); if let folder = folder { save(w, "\(folder)/f-rage.png") }

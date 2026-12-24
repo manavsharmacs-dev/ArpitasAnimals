@@ -23,12 +23,13 @@ final class Wonders {
     }
     /// The world she's in, for the buttons.
     static var here = WorldPlace.beach
-    static var hereName: String { here == .arctic ? "In the Arctic" : here == .garden ? "In the garden" : "On the beach" }
+    static var inPond = false
+    static var hereName: String { inPond ? "In the pond" : here == .arctic ? "In the Arctic" : here == .garden ? "In the garden" : "On the beach" }
     /// What anybody can do in this world.
     static func toDo() -> [(key: String, title: String)] {
-        Family.together.filter { $0.at != nil && $0.when == nil && ($0.place == nil || place($0.place) == here) && !($0.sky && here == .arctic) }.map { (key: $0.key, title: $0.title) } + (here == .beach ? [(key: "record", title: "Play a record")] : [])
+        inPond ? Pond.toDo : Family.together.filter { $0.at != nil && $0.when == nil && ($0.place == nil || place($0.place) == here) && !($0.sky && here == .arctic) }.map { (key: $0.key, title: $0.title) } + (here == .beach ? [(key: "record", title: "Play a record")] : [])
     }
-    static func has(_ key: String) -> Bool { key == "record" || Family.together.contains { $0.at != nil && $0.key == key } }
+    static func has(_ key: String) -> Bool { Pond.has(key) || key == "record" || Family.together.contains { $0.at != nil && $0.key == key } }
     /// How far back anybody can walk here: they go round the front of the igloo, not over it.
     static func deepest(_ p: WorldPlace, _ x: CGFloat, _ width: CGFloat) -> CGFloat {
         var lane = OceanActor.maxLane
@@ -52,8 +53,10 @@ final class Wonders {
     /// His notes for the message in a bottle (they come from the locked cottage; no notes, no bottle).
     var notes: () -> [String] = { [] }, bottleIn = 60.0, bottleOut = false, lastNote = ""
     /// How far back everybody was a moment ago (keepOff).
-    var lanes: [String: CGFloat] = [:], lanesAt = WorldPlace.beach
+    var lanes: [String: CGFloat] = [:], xs: [String: CGFloat] = [:], lanesAt = WorldPlace.beach
     var bits: [Bit] = [], remains: [Remains] = [], sprites: [Sprite] = [], layers: [String: CALayer] = [:]
+    /// What's at the bottom of the garden's pond.
+    let pond = Pond()
     /// The one that's going on (it stays until it's been put away).
     var plan: Gathering?
     let sky = CALayer(), water = CALayer(), deep = CALayer()
@@ -125,6 +128,7 @@ extension OceanWorldModel {
 
     /// She clicked one of them.
     func wonder(_ what: String, asked: OceanActor? = nil) {
+        if Pond.has(what) { pondClick(what, asked: asked); return }
         let o = wonders
         let who = asked ?? actors.filter { humans.contains($0.pet.info.id) && $0.place == .land && !($0.visit?.inside == true && $0.visit?.there == true) && !family.hides($0) }.min { a, b in a.pet.info.id == "arpita" && b.pet.info.id != "arpita" }
         func say(_ s: String?) { if let w = who, let s = s { w.pet.hush(); w.pet.say(s, 3.2) } }
@@ -157,30 +161,38 @@ extension OceanWorldModel {
 
     /// Nobody walks through anything: round the front of the igloo and the bridge, and past everything else on the side they came from. After everybody has moved.
     func keepOff(_ dt: Double) {
-        let o = wonders; if o.lanesAt != place { o.lanesAt = place; o.lanes = [:] }
+        let o = wonders; if o.lanesAt != place { o.lanesAt = place; o.lanes = [:]; o.xs = [:] }
         for a in actors {
             let id = a.pet.info.id
-            guard a.place == .land else { o.lanes[id] = nil; continue }
+            guard a.place == .land else { o.lanes[id] = nil; o.xs[id] = nil; continue }
             let was = o.lanes[id] ?? a.lane, x = a.pet.x, now = a.pet.activityNow
             if !((family.gathering?.t ?? -1) >= 0 && family.has(a)) {
                 a.lane = min(a.lane, Wonders.deepest(place, x, size.width))
+                // Somebody who has to get to the other side of it walks back out and round its end.
+                let going = a.visit != nil && a.visit?.there != true
+                var want: CGFloat?
+                if let g = family.gathering, g.row.contains(where: { $0 === a }) { want = g.lane } else if case .eat(let t)? = a.task?.kind { want = max(0, t.lane - 1) } else if going { want = a.visit?.lane }
                 func side(_ at: CGFloat, _ lane: CGFloat, _ half: CGFloat) {
                     if abs(x - at) > half + 12 { return }
-                    if was <= lane && a.lane > lane - 3 { a.lane = max(0, lane - 3) }
-                    else if was > lane && a.lane < lane + 1 { a.lane = lane + 1; if a.headingIn { a.pet.x = clamp(a.pet.x + (x < at ? -90 : 90) * CGFloat(dt), 30, size.width - 30) } }
+                    let front = was <= lane, round = want.map { front ? $0 > lane : $0 <= lane } ?? false
+                    if round, let from = o.xs[id] { let way: CGFloat = from < at ? -1 : 1; a.lane = front ? lane : lane + 1; a.pet.x = clamp(from + way * 100 * CGFloat(dt), 30, size.width - 30); a.pet.facingRight = way > 0 }
+                    else if front && a.lane > lane - 3 { a.lane = max(0, lane - 3) }
+                    else if !front && a.lane < lane + 1 { a.lane = lane + 1; if a.headingIn { a.pet.x = clamp(a.pet.x + (x < at ? -90 : 90) * CGFloat(dt), 30, size.width - 30) } }
                 }
-                if a.visit == nil, !animalPlay.busy(a), !(a.pet is DogPet) || now == .walking || now == .idle {
+                if a.visit == nil || going, !animalPlay.busy(a), !(a.pet is DogPet) || now == .walking || now == .idle {
                     for t in Wonders.things where t.place == place && !t.flat && t.wide == 0 { side(CGFloat(t.at) * size.width, t.lane, t.key == "garden" ? 58 : 34) }
                     for r in o.remains where r.place == place { side(r.x, r.lane, 36) }
-                    for h in homes where h.lift == 0 && h.kind.h > 20 { side(h.x, h.lane, h.kind.w * h.kind.scale / 2) }
+                    if a.visit == nil { for h in homes where h.lift == 0 && h.kind.h > 20 { side(h.x, h.lane, h.kind.w * h.kind.scale / 2) } }
                 }
             }
+            o.xs[id] = a.pet.x
             o.lanes[id] = a.lane
         }
     }
 
     func updateWonders(_ dt: Double) {
-        let o = wonders; o.t += dt; Wonders.here = place
+        let o = wonders; o.t += dt; Wonders.here = place; Wonders.inPond = place == .garden && underwater
+        updatePond(dt)
         if let g = o.plan, family.gathering !== g {
             if g.finished { for q in g.what.set where q.left != nil { o.remains.append(.init(art: q.art, at: g.what.at ?? "", frames: q.left!, x: g.center + q.x, lane: g.lane + q.lane, place: place, left: q.linger)) } }
             o.plan = nil
@@ -258,6 +270,7 @@ extension OceanWorldModel {
             put("chest", "chest", o.chest > 0 ? 1 : 0, chestX, 26 - seaDepth, .deep, click: "chest")
             for i in 0..<6 { let d = Double(i); put("jelly\(i)", "jelly\(i % 3)", Int(t * 5 + d * 2) % 6, w * CGFloat(0.08 + 0.17 * d) + CGFloat(sin(t * 0.2 + d * 2)) * 40, seaDepth * CGFloat(0.44 + 0.24 * sin(t * 0.16 + d * 1.7)) - seaDepth, .deep) }
         }
+        if place == .garden, flood > 0 { layPond { id, art, f, x, y, on, click, flip, alpha in put(id, art, f, x, y, on, click: click, flip: flip, alpha: alpha) } }
         for b in o.bits where b.on == .deep ? flood > 0 : flood < 0.97 {
             let k = b.age / b.life
             put("bit\(b.id)", b.art, b.frames > 0 ? min(b.frames - 1, Int(k * Double(b.frames))) : b.frame, b.x, b.y, b.on, lane: -8, alpha: b.frames > 0 || k < 0.6 ? 1 : (1 - k) / 0.4)
@@ -290,7 +303,7 @@ extension OceanWorldModel {
     /// The one under the pointer that she can click.
     func wonderAt(_ p: CGPoint) -> String? {
         for s in wonders.sprites.reversed() where s.click != nil {
-            guard s.on == .deep ? flood > 0.9 : flood < 0.3, let img = Wonders.image(s.art, s.frame) else { continue }
+            guard s.on == .deep || s.id.hasPrefix("p_") ? flood > 0.9 : flood < 0.3, let img = Wonders.image(s.art, s.frame) else { continue }
             let y = s.on == .land ? ground(0) + s.y : s.on == .sky ? s.y : waterline + s.y
             if abs(p.x - s.x) < CGFloat(img.width) * 0.92, p.y > y, p.y < y + CGFloat(img.height) * 2 { return s.click }
         }

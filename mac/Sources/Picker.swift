@@ -111,7 +111,7 @@ struct PickerView: View {
         let p = Roster.find(app.selected) ?? Roster.all.first!
         let isOut = app.isOut(p.id), dog = p.id == "zorro" || p.id == "bruno"
         let tabs = ["About", "Things to do"] + (dog ? ["Personality"] : []) + (p.isPerson ? [Wonders.hereName] : []) + ["Looks"]
-        let now = tabs.contains(tab) ? tab : p.isPerson && ["In the Arctic", "In the garden", "On the beach"].contains(tab) ? Wonders.hereName : "About"
+        let now = tabs.contains(tab) ? tab : p.isPerson && ["In the pond", "In the Arctic", "In the garden", "On the beach"].contains(tab) ? Wonders.hereName : "About"
         return VStack(alignment: .leading, spacing: 9) {
             ZStack {
                 RoundedRectangle(cornerRadius: 14).fill(Color(p.accent).opacity(0.7))

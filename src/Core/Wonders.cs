@@ -27,14 +27,15 @@ namespace ArpitaCore
             Things.Clear(); no = Json.Obj(Json.Get(root, "no")) ?? no;
             foreach (var j in Json.Arr(Json.Get(root, "things")).Select(Json.Obj))
                 Things.Add(new Thing { Key = Json.Str(Json.Get(j, "key")), Art = Json.Str(Json.Get(j, "art")), Does = Json.Str(Json.Get(j, "does")), Place = Of(Json.Str(Json.Get(j, "place"))), At = Json.Num(Json.Get(j, "x")) ?? 0.5, Lane = Json.Num(Json.Get(j, "lane")) ?? 0, Wide = Json.Num(Json.Get(j, "wide")) ?? 0, Flat = Json.Bool(Json.Get(j, "flat")) == true });
-            Family.Add(root);
+            Pond.Load(root); Family.Add(root);
         }
         /// <summary>The world she's in, for the buttons.</summary>
         public static WorldPlace Here;
         /// <summary>What anybody can do in this world: key and button.</summary>
-        public static List<string[]> HereToDo() => Family.Together.Where(d => d.At != null && d.When == null && (d.Place == null || Of(d.Place) == Here) && !(d.Sky && Here == WorldPlace.Arctic)).Select(d => new[] { d.Key, d.Title }).Concat(Here == WorldPlace.Beach ? new[] { new[] { "record", "Play a record" } } : new string[0][]).ToList();
-        public static string HereName => Here == WorldPlace.Arctic ? "In the Arctic" : Here == WorldPlace.Garden ? "In the garden" : "On the beach";
-        public static bool Is(string key) => key == "record" || Family.Together.Exists(d => d.At != null && d.Key == key);
+        public static List<string[]> HereToDo() => InPond ? Pond.ToDo : Family.Together.Where(d => d.At != null && d.When == null && (d.Place == null || Of(d.Place) == Here) && !(d.Sky && Here == WorldPlace.Arctic)).Select(d => new[] { d.Key, d.Title }).Concat(Here == WorldPlace.Beach ? new[] { new[] { "record", "Play a record" } } : new string[0][]).ToList();
+        public static bool InPond;
+        public static string HereName => InPond ? "In the pond" : Here == WorldPlace.Arctic ? "In the Arctic" : Here == WorldPlace.Garden ? "In the garden" : "On the beach";
+        public static bool Is(string key) => Pond.Is(key) || key == "record" || Family.Together.Exists(d => d.At != null && d.Key == key);
         /// <summary>How far back anybody can walk here: they go round the front of the igloo, not over it.</summary>
         public static double Deepest(WorldPlace place, double x, double width)
         {
@@ -42,13 +43,13 @@ namespace ArpitaCore
             foreach (Thing t in Things) if (t.Wide > 0 && t.Place == place) { double k = MathUtil.Clamp((Math.Abs(x - t.At * width) - t.Wide) / 70, 0, 1); lane = Math.Min(lane, t.Lane - 6 + (Shore.MaxLane - t.Lane + 6) * k * k * (3 - 2 * k)); }
             return lane;
         }
-        private readonly Dictionary<string, double> lanes = new Dictionary<string, double>();
+        private readonly Dictionary<string, double> lanes = new Dictionary<string, double>(), xs = new Dictionary<string, double>();
         /// <summary>After everybody has moved, on the land and on the way to another world.</summary>
         public void KeepOff(double dt, PetContext ctx, IList<DesktopPet> pets)
         {
             Shore s = ctx.Shore; if (s == null) return;
-            if (s.Place != lanesAt) { lanesAt = s.Place; lanes.Clear(); }
-            foreach (DesktopPet p in pets) if (p.HasLane && !p.Done && !Shore.InWater(p)) KeepOff(p, s, ctx.World, dt); else lanes.Remove(p.Info.Id);
+            if (s.Place != lanesAt) { lanesAt = s.Place; lanes.Clear(); xs.Clear(); }
+            foreach (DesktopPet p in pets) if (p.HasLane && !p.Done && !Shore.InWater(p)) KeepOff(p, s, ctx.World, dt); else { lanes.Remove(p.Info.Id); xs.Remove(p.Info.Id); }
         }
         private WorldPlace lanesAt;
         /// <summary>Nobody walks through anything: round the front of the igloo and the bridge, and past everything else on the side they came from.</summary>
@@ -59,15 +60,26 @@ namespace ArpitaCore
             if (!busy)
             {
                 double far = Deepest(s.Place, x, s.Width); if (p.Lane > far) p.Lane = far;
-                bool free = p.Errand is Visit || w.Animals.Busy(p) || p is DogPet && p.Activity != PetActivity.Walking && p.Activity != PetActivity.Idle;
-                void Side(double at, double lane, double half) { if (Math.Abs(x - at) > half + 12) return; if (was <= lane && p.Lane > lane - 3) p.Lane = Math.Max(0, lane - 3); else if (was > lane && p.Lane < lane + 1) { p.Lane = lane + 1; if (p.Errand is Swim) p.Pos = new Vec(p.Pos.X + (x < at ? -90 : 90) * dt, p.Pos.Y); } }
+                Visit v = p.Errand as Visit;
+                bool free = v != null && v.Arrived || w.Animals.Busy(p) || p is DogPet && p.Activity != PetActivity.Walking && p.Activity != PetActivity.Idle;
+                // Somebody who has to get to the other side of it walks back out and round its end.
+                double? want = p.Errand is GatherPart to ? to.Plan.Lane : p.Errand is Eat ? Shore.TreatLane : v != null && v.AtHome ? v.Lane : (double?)null;
+                void Side(double at, double lane, double half)
+                {
+                    if (Math.Abs(x - at) > half + 12) return;
+                    bool front = was <= lane, round = want.HasValue && (front ? want > lane : want <= lane);
+                    if (round && xs.TryGetValue(p.Info.Id, out double from)) { double way = from < at ? -1 : 1; p.Lane = front ? lane : lane + 1; p.Pos = new Vec(MathUtil.Clamp(from + way * 100 * dt, 30, s.Width - 30), p.Pos.Y); p.FacingRight = way > 0; }
+                    else if (front && p.Lane > lane - 3) p.Lane = Math.Max(0, lane - 3);
+                    else if (!front && p.Lane < lane + 1) { p.Lane = lane + 1; if (p.Errand is Swim) p.Pos = new Vec(p.Pos.X + (x < at ? -90 : 90) * dt, p.Pos.Y); }
+                }
                 if (!free)
                 {
                     foreach (Thing t in Things) if (t.Place == s.Place && !t.Flat && t.Wide == 0) Side(t.At * s.Width, t.Lane, t.Key == "garden" ? 58 : 34);
                     foreach (Remains r in remains) if (r.Place == s.Place) Side(r.X, r.Lane, 36);
-                    if (s.Place == WorldPlace.Beach) foreach (Home h in w.Homes) if (!h.Underwater && h.Lift == 0 && h.Kind.H > 20) Side(h.X, h.Kind.Kind == "cottage" ? Shore.CottageLane : Shore.HomeLane, h.WidthPt / 2);
+                    if (s.Place == WorldPlace.Beach && v == null) foreach (Home h in w.Homes) if (!h.Underwater && h.Lift == 0 && h.Kind.H > 20) Side(h.X, h.Kind.Kind == "cottage" ? Shore.CottageLane : Shore.HomeLane, h.WidthPt / 2);
                 }
             }
+            xs[p.Info.Id] = p.Pos.X;
             lanes[p.Info.Id] = p.Lane;
         }
         private static WorldPlace Of(string s) => s == "arctic" ? WorldPlace.Arctic : s == "garden" ? WorldPlace.Garden : WorldPlace.Beach;
@@ -80,6 +92,8 @@ namespace ArpitaCore
         public Action Changed;
         /// <summary>The day, for the garden and New Year's.</summary>
         public Func<DateTime> Clock = () => DateTime.Now;
+        /// <summary>What's at the bottom of the garden's pond.</summary>
+        public readonly Pond Pond = new Pond();
         /// <summary>His notes for the message in a bottle (they come from the locked cottage; no notes, no bottle).</summary>
         public Func<List<string>> Notes = () => null;
         public bool BottleOut { get; private set; }
@@ -142,6 +156,7 @@ namespace ArpitaCore
         public void Click(string what, PetContext ctx, IList<DesktopPet> pets, DesktopPet asked = null)
         {
             Shore s = ctx.Shore; if (s == null) return;
+            if (Pond.Is(what)) { Pond.Click(what, ctx, pets, asked); return; }
             DesktopPet who = asked ?? pets.Where(p => p.Info.IsPerson && !p.Done && !Shore.InWater(p) && p.Errand?.Hides != true && !(p.Errand is Visit v && v.Indoors)).OrderBy(p => p.Info.Id == "arpita" ? 0 : 1 + Rng.Range(0, 1)).FirstOrDefault();
             void Say(string line) { if (who != null && line != null) { who.Hush(); who.Say(line, 3.2); } }
             if (what == "garden")
@@ -191,7 +206,7 @@ namespace ArpitaCore
             Shore s = ctx.Shore; World w = ctx.World;
             if (s != null)
             {
-                Here = s.Place;
+                Here = s.Place; InPond = s.Place == WorldPlace.Garden && s.Underwater;
             }
             if (plan != null && (plan.Over || plan.Parts.TrueForAll(p => p.Who.Errand != p)))
             {
@@ -219,6 +234,8 @@ namespace ArpitaCore
                 if ((fireIn -= dt) <= 0) { fireIn = Rng.Range(0.35, 0.9); bits.Add(new Bit { Id = 100 + ids++ % 8, Art = "firework" + Rng.Source.Next(3), Frames = 8, X = s.Width * Rng.Range(0.1, 0.9), Y = s.Height * Rng.Range(0.5, 0.8), Life = 1.4 }); }
             }
             if (music > 0 && s != null && Rng.Chance(dt * 1.6)) { Thing r = Things.Find(x => x.Key == "record"); if (s.Place == WorldPlace.Beach && s.Flood < 0.02) bits.Add(new Bit { Id = ids++ % 24, Frame = 5, X = r.At * s.Width + 20, Y = s.LandY + r.Lane + 74, Vx = Rng.Range(4, 24), Vy = Rng.Range(20, 36), Life = 1.8, Layer = "land" }); }
+            Pond.Update(dt, ctx, pets);
+            foreach (double[] b in Pond.TakeSparks()) if (s != null) Burst(b[0], s.Waterline - s.SeaDepth + b[1], (int)b[2], "deep", (int)b[3]);
             foreach (Bit b in bits) { b.Age += dt; b.X += b.Vx * dt; b.Y += b.Vy * dt; if (b.Frames == 0) b.Vy -= 22 * dt; }
             bits.RemoveAll(b => b.Age > b.Life);
             Lay(ctx);
@@ -273,6 +290,7 @@ namespace ArpitaCore
                 Put("chest", "chest", chest > 0 ? 1 : 0, ChestX(s), bed + 26, "deep", 0, "chest");
                 for (int i = 0; i < 6; i++) Put("jelly" + i, "jelly" + i % 3, (int)(t * 5 + i * 2) % 6, s.Width * (0.08 + 0.17 * i) + Math.Sin(t * 0.2 + i * 2) * 40, bed + s.SeaDepth * (0.44 + 0.24 * Math.Sin(t * 0.16 + i * 1.7)), "deep");
             }
+            if (here == WorldPlace.Garden && s.Flood > 0) { double bed = s.Waterline - s.SeaDepth; Pond.Lay(s, (id, art, f, x, up, layer, click, flip, alpha) => Put(id, art, f, x, bed + up, layer, 0, click, flip, alpha)); }
             foreach (Bit b in bits)
             {
                 if (b.Layer == "deep" ? s.Flood <= 0 : !land) continue;

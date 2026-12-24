@@ -451,7 +451,7 @@ namespace ArpitaCore
             if (!Plan.Together)
             {
                 p.Show("walk");
-                Ready = p.MoveTo(x, Plan.What.At != null ? 120 : 85, dt, ctx, 2);
+                Ready = p.MoveTo(x, Plan.What.At != null ? 120 : 85, dt, ctx, 2) && (!p.HasLane || Math.Abs(p.Lane - lane) < 2);
                 if (Ready) { p.Show("idle"); p.FacingRight = x < Plan.Center - 1 || Math.Abs(x - Plan.Center) < 1; }
                 Stand(p, ctx);
                 if (place == 0) Plan.Run(dt, ctx);

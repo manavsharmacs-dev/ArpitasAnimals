@@ -65,6 +65,7 @@ namespace ArpitaCore
         public bool Indoors { get; private set; }
 
         private bool arrived, leavingPerch;
+        public bool Arrived => arrived;
         private double held, lift, hopT;
 
         public override PetActivity Activity

@@ -33,6 +33,8 @@ final class AppModel: NSObject, ObservableObject, NSApplicationDelegate {
     let ocean: OceanWorldModel = {
         let o = OceanWorldModel(), d = UserDefaults.standard
         o.wonders.garden = min(Wonders.bloom, max(0, d.integer(forKey: "garden"))); o.wonders.watered = d.string(forKey: "gardenWatered") ?? ""
+        o.wonders.pond.saved = d.string(forKey: "pond") ?? ""
+        o.wonders.pond.changed = { [unowned o] in d.set(o.wonders.pond.saved, forKey: "pond") }
         o.wonders.changed = { [unowned o] in d.set(o.wonders.garden, forKey: "garden"); d.set(o.wonders.watered, forKey: "gardenWatered") }
         o.wonders.notes = { CottageVault.shared.opened?.lines["bottle"] ?? [] }
         return o

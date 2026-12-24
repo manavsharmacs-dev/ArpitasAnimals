@@ -317,6 +317,28 @@ namespace ArpitaCore
             spot = -1; Inside = false; asked = false;         // and out of the club
         }
 
+        // ---- At the bottom of the koi pond ----
+
+        /// <summary>Where the pond wants it to be right now (Pond.cs); null: it swims as it likes.</summary>
+        public Pond.Part Guide;
+        /// <summary>On its own again.</summary>
+        public void Let() { Guide = null; vx = vy = 0; timer = 0; floating = false; }
+        private void Guided(DesktopPet p, double dt, Shore s)
+        {
+            Pond.Part g = Guide; bool person = p.Info.IsPerson;
+            double dx = g.X - p.Pos.X, dy = g.Up - s.SeaDepth - depth, dist = Math.Sqrt(dx * dx + dy * dy), x = p.Pos.X;
+            bool near = dist < 7;
+            if (near) g.There = true;
+            if (g.Held && g.There) { x = g.X; depth += dy; }
+            else if (dist > 0.01) { double go = Math.Min(dist, Math.Min(g.Held ? 420 : 190, 26 + dist * 1.8) * dt); x += dx / dist * go; depth += dy / dist * go; }
+            if (!near && !g.Held && Math.Abs(dx) > 8) p.FacingRight = dx > 0; else if (g.Right.HasValue) p.FacingRight = g.Right.Value;
+            if (person && near || person && g.Held) p.Show(g.Clip, g.Clip == "ride" ? "swim" : "laugh"); else p.Show(ClipFor(p, true));
+            double tilt = near || g.Held || dist < 1 ? 0 : MathUtil.Clamp(Math.Atan2(dy, Math.Max(24, Math.Abs(dx))), -0.4, 0.4);
+            p.Pitch += (tilt - p.Pitch) * Math.Min(1, dt * 4); vx = vy = 0;
+            if (Rng.Chance(dt * 0.7)) s.Bubble(x, depth);
+            p.Pos = new Vec(x, s.Waterline + depth + (g.Held ? 0 : Math.Sin(s.Time * 2.1 + p.Info.Id.Length) * 2) - Shore.Middle(p, p.CurrentClip));
+        }
+
         // ---- At Club Arpita ----
 
         private int spot = -1;
@@ -444,6 +466,7 @@ namespace ArpitaCore
 
             // ---- swimming ----
             inFor += dt; timer -= dt;
+            if (Guide != null) { if (deep && s.Flood >= 1) { Guided(p, dt, s); return true; } Let(); }
             if (spot >= 0) { AtClub(p, dt, ctx, s); return true; }
             if (deep && s.Flood >= 1 && asked) { asked = false; if (FindSpot(p, ctx)) return true; }
             bool under = depth < -Dry.Body(p.Sprites, "idle")[3] * p.Scale * 0.7;

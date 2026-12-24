@@ -72,6 +72,8 @@ final class OceanActor {
     var task: LandTask?
     /// Dancing at Club Arpita, or off there as soon as it can be (Club.swift).
     var club: ClubVisit?, wantsClub = false
+    /// Where the pond wants it to be right now (Pond.swift).
+    var guide: Pond.Part?
     let hat = CALayer()
     let bubble = CALayer()
     var bubbleFor = 0
@@ -543,6 +545,7 @@ final class OceanWorldModel: ObservableObject {
     private func updateWater(_ a: OceanActor, _ dt: Double) {
         let p = a.pet
         let below = underwater && a.habitat != .paddler
+        if let g = a.guide { if below, flood >= 1 { stepGuide(a, g, dt); return }; wonders.pond.release(g) }
         if let c = a.club { if underwater { stepClub(a, c, dt); return }; a.club = nil }
         if !underwater { a.wantsClub = false } else if a.wantsClub && goClub(a) { return }
         let under = a.depth < -a.bodyHeight * 0.7
@@ -782,7 +785,7 @@ final class OceanWorldModel: ObservableObject {
             if a.place == .water && a.depth > a.bodyHeight { return "\(id) hovers over the water (\(a.depth))" }
             if a.place == .water && a.depth < -seaDepth + 40 { return "\(id) is under the seabed (\(a.depth))" }
             if let c = a.club, c.inside, !ClubRoom.open(135 + Double(a.pet.x - ClubRoom.x(size.width)) / 2, Double(ClubRoom.h) - Double(a.depth + seaDepth - ClubRoom.up) / 2) { return "\(id) is in the club's wall" }
-            if a.pet.x < 0 || a.pet.x > size.width, !(family.gathering?.what.move == "sled" && family.has(a)) { return "\(id) is off screen (\(a.pet.x))" }
+            if a.pet.x < 0 || a.pet.x > size.width, a.guide?.held != true, !(family.gathering?.what.move == "sled" && family.has(a)) { return "\(id) is off screen (\(a.pet.x))" }
             return nil
         }
     }

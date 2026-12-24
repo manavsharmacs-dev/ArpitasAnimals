@@ -110,6 +110,20 @@ namespace ArpitaTests
         }
 
         [Test]
+        public static void WhoeverHasToGetPastAThingWalksRoundIt()
+        {
+            // In front of the garden and the record player, with something to do behind them: nobody may get stuck there.
+            foreach (string what in new[] { "bonfire", "sandcastle" })
+                foreach (double at in new[] { 0.15, 0.335, 0.5, 0.67 })
+                {
+                    var s = In(WorldPlace.Beach, true, "arpita", "manny");
+                    foreach (DesktopPet p in s.Pets) { p.EndErrand(); p.Pos = new Vec(at * 1366 + (p.Info.Id == "manny" ? 20 : -12), p.Pos.Y); p.Lane = p.LaneTarget = 0; }
+                    s.Run(0.1); s.World.Wonders.Click(what, s.Ctx(), s.Pets); GatherPlan g = s.Pets.Select(p => p.Errand).OfType<GatherPart>().FirstOrDefault()?.Plan;
+                    if (g == null) continue; s.Run(20); Assert.True(g.Together, what + " from " + at + ": they get there");
+                }
+        }
+
+        [Test]
         public static void TheSkyAndTheSeaHaveTheirOwn()
         {
             var s = In(WorldPlace.Beach, true, "arpita"); Wonders w = s.World.Wonders;
