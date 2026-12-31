@@ -51,9 +51,6 @@ struct CottageView: View {
 
     private static func box(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: x * 4, y: y * 4, width: w * 4, height: h * 4) }
     private let frameBox = box(80, 13, 76, 57), plaque = box(92, 79, 52, 8), calendar = box(181, 9, 38, 33), envelope = box(24, 73, 24, 15), glass = box(15, 18, 38, 40)
-    private let cabinet = box(65, 71, 24, 54)
-    /// The arcade machine's one game, in the browser. It plays without wifi after it has been opened once with it.
-    static let arcade = URL(string: "https://arpadrive.chuchobay-racers.workers.dev")!
     private static let room = Art.png("art/homes/cottage_room.png")
     private static var rooms: [String: CGImage] = [:]
     private static func dressed(_ id: String) -> CGImage? { if let i = rooms[id] { return i }; let i = Art.png("art/homes/cottage_\(id).png"); rooms[id] = i; return i }
@@ -110,7 +107,6 @@ struct CottageView: View {
             }
             spot(calendar, "All our special days") { page = .days }
         }
-        if page == .room { spot(cabinet, "Play ArpaDrive") { NSWorkspace.shared.open(CottageView.arcade) } }
         let holiday = look().id.isEmpty ? nil : Seasons.today(today)
         if let cheer = p.on(today).first?.greeting(today) ?? holiday?.say {
             at(CGRect(x: 250, y: 556, width: 460, height: 36)) {
@@ -227,9 +223,6 @@ struct CottageView: View {
         } }
         if look.id != "summer" { c.fill(Path(ellipseIn: CGRect(x: 600, y: 225, width: 400, height: 400)), with: .radialGradient(Gradient(colors: [hex(0xffa850, (dark ? 0.29 : 0.16) + Double(beat % 3) * 0.02), hex(0xffa850, 0)]), center: CGPoint(x: 800, y: 425), startRadius: 0, endRadius: 200)) }
         if !look.id.isEmpty { layer(CottageView.dressed(look.id), whole) }
-        // the arcade machine, with its name over the screen
-        for (x, y, w, h, k) in [(65, 71, 24, 54, 0x3a2630), (67, 73, 20, 50, 0x961828), (68, 74, 18, 8, 0xfbd876), (69, 85, 16, 18, 0x141a3a), (70, 86, 14, 6, 0x7ec8f0), (70, 92, 14, 10, 0x4a4a5a), (76, 93, 2, 2, 0xffffff), (76, 98, 2, 3, 0xffffff), (73, 97, 8, 4, 0xc81e32), (74, 95, 6, 2, 0xc81e32), (73, 101, 2, 2, 0x141a3a), (79, 101, 2, 2, 0x141a3a), (66, 104, 22, 6, 0x3a2630), (71, 105, 2, 3, 0xffffff), (70, 103, 4, 3, 0xc81e32), (78, 106, 3, 3, 0xfbd876), (82, 106, 3, 3, 0x5fc8ff), (72, 113, 10, 8, 0x3a2630), (76, 115, 2, 3, 0xfbd876)] { dot(hex(k), Double(x), Double(y), Double(w), Double(h)) }
-        c.draw(Text("ARPADRIVE").font(.system(size: 11, weight: .heavy)).foregroundColor(crimson), at: CGPoint(x: 308, y: 312))
         // the two of them on the rug
         for (id, x, tall, flip) in [("arpita", 422.0, 190.0, false), ("manny", 533, 200, true)] {
             let clip = Art.get(id).get("idle")

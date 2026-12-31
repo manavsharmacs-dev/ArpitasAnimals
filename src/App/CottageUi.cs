@@ -18,9 +18,7 @@ namespace ArpitaApp
     {
         public const float W = 960, H = 600;
         private static RectangleF R(float x, float y, float w, float h) => new RectangleF(x * 4, y * 4, w * 4, h * 4);
-        private static readonly RectangleF FrameBox = R(80, 13, 76, 57), Plaque = R(92, 79, 52, 8), Calendar = R(181, 9, 38, 33), Envelope = R(24, 73, 24, 15), Glass = R(15, 18, 38, 40), Cabinet = R(65, 71, 24, 54);
-        /// <summary>The arcade machine's one game, in the browser. It plays without wifi after it has been opened once with it.</summary>
-        public const string Arcade = "https://arpadrive.chuchobay-racers.workers.dev";
+        private static readonly RectangleF FrameBox = R(80, 13, 76, 57), Plaque = R(92, 79, 52, 8), Calendar = R(181, 9, 38, 33), Envelope = R(24, 73, 24, 15), Glass = R(15, 18, 38, 40);
         public static readonly RectangleF PhraseBox = new RectangleF(298, 334, 364, 28);
         private static readonly RectangleF Paper = new RectangleF(190, 26, 580, 548), PaperText = new RectangleF(236, 66, 488, 462);
 
@@ -152,9 +150,6 @@ namespace ArpitaApp
                 using (var b = new PathGradientBrush(path) { CenterColor = Pixel(0xffa850, night ? 74 + beat % 3 * 5 : 40 + beat % 3 * 4), SurroundColors = new[] { Pixel(0xffa850, 0) } }) g.FillPath(b, path);
             }
             if (dressed != null) g.DrawImage(dressed, new RectangleF(0, 0, W, H), new RectangleF(0, 0, dressed.Width, dressed.Height), GraphicsUnit.Pixel);
-            // the arcade machine, with its name over the screen
-            foreach (var k in new[] { (65, 71, 24, 54, 0x3a2630), (67, 73, 20, 50, 0x961828), (68, 74, 18, 8, 0xfbd876), (69, 85, 16, 18, 0x141a3a), (70, 86, 14, 6, 0x7ec8f0), (70, 92, 14, 10, 0x4a4a5a), (76, 93, 2, 2, 0xffffff), (76, 98, 2, 3, 0xffffff), (73, 97, 8, 4, 0xc81e32), (74, 95, 6, 2, 0xc81e32), (73, 101, 2, 2, 0x141a3a), (79, 101, 2, 2, 0x141a3a), (66, 104, 22, 6, 0x3a2630), (71, 105, 2, 3, 0xffffff), (70, 103, 4, 3, 0xc81e32), (78, 106, 3, 3, 0xfbd876), (82, 106, 3, 3, 0x5fc8ff), (72, 113, 10, 8, 0x3a2630), (76, 115, 2, 3, 0xfbd876) }) Dot(g, Pixel(k.Item5), k.Item1, k.Item2, k.Item3, k.Item4);
-            Theme.TextCentered(g, "ARPADRIVE", Theme.F(12), Theme.Crimson, new RectangleF(272, 296, 72, 32));
             // the two of them on the rug
             art.DrawPortrait(g, "arpita", new RectangleF(372, 364, 100, 190), time, 2);
             art.DrawPortrait(g, "manny", new RectangleF(478, 354, 110, 200), time + 0.7, 2, "idle", false);
@@ -174,15 +169,6 @@ namespace ArpitaApp
             {
                 ui.Add("letter", RectangleF.Inflate(Envelope, 8, 8), () => { Showing = Page.Letter; scroll = 0; });
                 if (ui.IsHover("letter")) using (var pen = new Pen(Theme.Gold, 4)) g.DrawRectangle(pen, Envelope.X - 4, Envelope.Y - 4, Envelope.Width + 8, Envelope.Height + 8);
-            }
-            if (Showing == Page.Room)
-            {
-                ui.Add("arcade", Cabinet, () =>
-                {
-                    try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Arcade) { UseShellExecute = true }); }
-                    catch (Exception ex) { Log.Write("Couldn't open ArpaDrive: " + ex.Message); }
-                });
-                if (ui.IsHover("arcade")) using (var pen = new Pen(Theme.Gold, 4)) g.DrawRectangle(pen, Cabinet.X - 4, Cabinet.Y - 4, Cabinet.Width + 8, Cabinet.Height + 8);
             }
             SpecialDay next = Pack.Coming(today).FirstOrDefault();
             if (next != null)
