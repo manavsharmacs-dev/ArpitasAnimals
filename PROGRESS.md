@@ -59,3 +59,19 @@ Tater, Pudding, Pebble, Sprout, Bandit and Bubbles redrawn in the Zorro/Bruno re
 
 ## Next requested
 - **Cow:** swims, and jumps out of the water together with Bubbles. Needs a 16th roster slot (the grid is full at 15). See WORKLOG.
+
+## Mancade Windows integration
+
+The three catalog entries are playable on feature/mancade-integration. See
+[the host contract](docs/mancade/architecture.md) for the pointer input addition
+and outstanding sprite work. The Windows smoke suite exercises the cottage cabinet,
+all three game lifecycles and the reserved host controls.
+
+The art integration includes all six game images from Claude’s commit 08acfdb.
+The Windows host uses the cabinet animation sheets, six selection cards, motion
+preference and pause, help and results panels. See docs/mancade/architecture.md
+for asset and sound decisions.
+
+Floppy Cow replaces Flappy Quacky in the first playable slot. Existing best scores carry forward via the original catalog ID. The host uses Arpa on the card, and the three games load the final sprite variants.
+
+Windows release checks and the final desktop checklist are documented in [the release handoff](docs/mancade/release.md). The integration PR requires owner approval before publication.
