@@ -70,6 +70,7 @@ jobs:
         with:
           name: ArpitasAnimals-Windows
           path: out/ArpitasAnimals.exe
+          retention-days: 1
 
       - uses: actions/upload-artifact@v4
         with:
@@ -98,10 +99,16 @@ jobs:
           name: ArpitasAnimals-Windows
           path: site
 
+      - name: Lock the download with the password
+        env:
+          DOWNLOAD_PASSWORD: ${{ secrets.DOWNLOAD_PASSWORD }}
+        run: node tools/lock_download.mjs site
+
       - name: Check the site has everything
         run: |
           test -f site/index.html
-          test -f site/ArpitasAnimals.exe
+          test -f site/ArpitasAnimals.locked
+          test ! -e site/ArpitasAnimals.exe
           ls -la site site/art
 
       - uses: actions/configure-pages@v5

@@ -83,6 +83,12 @@
     box-shadow: 0 5px 0 var(--crimson-dark);
   }
   .download:hover { background: var(--red); }
+  .download:disabled { opacity: 0.6; cursor: wait; }
+  #password {
+    display: block; width: min(320px, 100%); margin: 0 auto 14px; box-sizing: border-box;
+    font: inherit; font-size: 19px; text-align: center; padding: 11px 14px;
+    border: 3px solid var(--crimson); border-radius: 12px; background: #fff; color: var(--ink);
+  }
   .download:active { translate: 0 3px; box-shadow: 0 2px 0 var(--crimson-dark); }
   .download svg { width: 22px; height: 22px; }
   .small { color: var(--ink-soft); font-size: 15px; margin-top: 12px; }
@@ -121,10 +127,14 @@
   <div class="card" id="card" aria-live="polite">
     <p class="message">HI BABY! Here's one of my Christmas gifts for you</p>
     <div class="sig">Love, Manav<svg viewBox="0 0 7 6" shape-rendering="crispEdges" aria-hidden="true"><path fill="#620C18" d="M1 0h2v1H1zM4 0h2v1H4zM0 1h1v2H0zM6 1h1v2H6zM3 1h1v1H3zM1 3h1v1H1zM5 3h1v1H5zM2 4h1v1H2zM4 4h1v1H4zM3 5h1v1H3z"/><path fill="#D6283A" d="M1 1h2v2H1zM4 1h2v2H4zM3 2h1v2H3zM2 3h1v1H2zM4 3h1v1H4z"/><path fill="#fff" d="M1 1h1v1H1z"/></svg></div>
-    <a class="download" id="download" href="ArpitasAnimals.exe" download="ArpitasAnimals.exe">
+    <form id="lock">
+      <input id="password" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+      <button class="download" id="download">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M6 10l6 6 6-6M4 21h16"/></svg>
       Download your animals
-    </a>
+      </button>
+      <div class="small" id="lockNote" role="status">Manav has the password</div>
+    </form>
     <div class="small">For your Windows laptop · one small file · nothing else to install</div>
     <div class="phone">Open this page on your laptop to download them 💻</div>
     <details>
@@ -168,6 +178,33 @@
 </main>
 <canvas id="confetti"></canvas>
 
+<script src="unlock.js"></script>
+<script>
+document.getElementById("lock").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  var button = document.getElementById("download"), note = document.getElementById("lockNote"), password = document.getElementById("password");
+  button.disabled = true; note.textContent = "Unwrapping…";
+  try {
+    var reply = await fetch("ArpitasAnimals.locked", { cache: "no-cache" });
+    if (!reply.ok) throw new Error("missing");
+    var data = await reply.arrayBuffer();
+    try {
+      var app = await unlock(data, password.value);
+    } catch (wrong) {
+      note.textContent = "That password isn't right. Try again?"; password.select(); return;
+    }
+    var link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([app], { type: "application/octet-stream" }));
+    link.download = "ArpitasAnimals.exe";
+    link.click();
+    note.textContent = "Downloading! Check your Downloads folder.";
+  } catch (problem) {
+    note.textContent = "The download couldn't be fetched. Check the wifi and try again.";
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
 <script>
 (function () {
   "use strict";
